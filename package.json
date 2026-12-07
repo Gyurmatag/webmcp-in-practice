@@ -11,11 +11,16 @@
     "build:bank": "pnpm --filter bank build",
     "test:contract": "pnpm --filter contract-tests test",
     "typecheck": "pnpm -r typecheck",
-    "check:devtools": "node scripts/devtools-mcp-check.mjs",
+    "check:devtools": "node scripts/devtools-mcp-check-dispatch.mjs",
     "reset:bank": "curl -s -X POST http://localhost:3000/api/dev/reset",
     "bench": "pnpm --filter bench bench",
     "bench:selftest": "pnpm --filter bench selftest",
-    "bench:mcp-check": "pnpm --filter bench mcp-check"
+    "bench:mcp-check": "pnpm --filter bench mcp-check",
+    "dev:dispatch": "pnpm --filter dispatch dev",
+    "build:dispatch": "pnpm --filter dispatch build",
+    "reset:dispatch": "curl -s -X POST http://localhost:3000/api/dev/reset",
+    "test:contract:bank": "pnpm --filter contract-tests test:bank",
+    "check:devtools:bank": "node scripts/devtools-mcp-check.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2"

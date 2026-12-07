@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { BUDGETS, checkToolBudgets } from './budgets';
-import { isFixableError, isToolErrorResult, toolError } from './errors';
-import { emitToolActivity, newCallId } from './telemetry';
+import { toolError } from './errors';
+import { instrumentTool } from './instrument';
 
 export interface ToolSpec<S extends z.ZodObject> {
   name: string;
@@ -34,63 +33,21 @@ export function formatIssues(issues: z.core.$ZodIssue[]): string {
 }
 
 /**
- * Typed registerTool definition: zod → JSON Schema, input validation, fixable errors as
- * `{ isError: true }`, output budget warning, and telemetry for an audit log.
+ * Typed registerTool definition from a zod schema: zod → JSON Schema, input validation, then the
+ * same runtime as instrumentTool (fixable errors as `{ isError: true }`, budgets, telemetry).
+ * The result is returned as is; the browser serializes it.
  */
 export function defineTool<S extends z.ZodObject>(spec: ToolSpec<S>): DefinedTool {
-  const inputSchema = toInputSchema(spec.input);
-  const tool: DefinedTool = {
+  return instrumentTool<DefinedTool>({
     name: spec.name,
     ...(spec.title ? { title: spec.title } : {}),
     description: spec.description,
-    inputSchema,
+    inputSchema: toInputSchema(spec.input),
     ...(spec.annotations ? { annotations: spec.annotations } : {}),
     async execute(raw, { signal }) {
-      const id = newCallId();
-      const started = performance.now();
-      emitToolActivity({ type: 'start', tool: spec.name, id, at: Date.now() });
-      const finish = (ok: boolean, message?: string) =>
-        emitToolActivity({
-          type: 'end',
-          tool: spec.name,
-          id,
-          at: Date.now(),
-          ok,
-          ms: Math.round(performance.now() - started),
-          ...(message ? { message } : {}),
-        });
-
       const parsed = spec.input.safeParse(raw ?? {});
-      if (!parsed.success) {
-        const message = formatIssues(parsed.error.issues);
-        finish(false, message);
-        return toolError(message);
-      }
-      try {
-        const result = await spec.execute(parsed.data, { signal });
-        if (isToolErrorResult(result)) {
-          finish(false, result.content[0]?.text);
-          return result;
-        }
-        const output = typeof result === 'string' ? result : JSON.stringify(result);
-        if (output.length > BUDGETS.output)
-          console.warn(`[webmcp-kit] ${spec.name} returned ${output.length} chars (budget ${BUDGETS.output})`);
-        finish(true);
-        return output;
-      } catch (error) {
-        if (isFixableError(error)) {
-          finish(false, error.message);
-          return toolError(error.message);
-        }
-        finish(false, error instanceof Error ? error.message : String(error));
-        throw error; // a bug or a cancellation: let the caller see it
-      }
+      if (!parsed.success) return toolError(formatIssues(parsed.error.issues));
+      return spec.execute(parsed.data, { signal });
     },
-  };
-
-  if (process.env.NODE_ENV !== 'production') {
-    const problems = checkToolBudgets(tool);
-    if (problems.length) console.warn(`[webmcp-kit] ${spec.name}: ${problems.join('; ')}`);
-  }
-  return tool;
+  });
 }

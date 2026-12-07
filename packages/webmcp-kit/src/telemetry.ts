@@ -1,8 +1,8 @@
 import { getModelContext } from './shim';
 
 export type ToolActivity =
-  | { type: 'start'; tool: string; id: number; at: number }
-  | { type: 'end'; tool: string; id: number; at: number; ok: boolean; ms: number; message?: string }
+  | { type: 'start'; tool: string; id: number; at: number; input?: unknown }
+  | { type: 'end'; tool: string; id: number; at: number; ok: boolean; ms: number; input?: unknown; message?: string }
   | { type: 'activated' | 'cancel'; tool: string; at: number };
 
 type Listener = (event: ToolActivity) => void;

@@ -1,14 +1,14 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = Number(process.env.BANK_PORT ?? 3100);
+const PORT = Number(process.env.DISPATCH_PORT ?? 3200);
 
 /**
- * Contract tests for the WebMCP tools. A dedicated project launches Chromium with
- * --enable-features=WebMCP, so flag changes cannot break other suites.
+ * Contract tests for the dispatch board's WebMCP tools (Demo 1). The bank app has its own config,
+ * playwright.bank.config.ts. A dedicated project launches Chromium with --enable-features=WebMCP.
  * Tests share one SQLite file, so they run serially and reset the seed before each test.
  */
 export default defineConfig({
-  testDir: '.',
+  testDir: './dispatch',
   testMatch: '**/*.spec.ts',
   fullyParallel: false,
   workers: 1,
@@ -20,7 +20,6 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
-    acceptDownloads: true,
   },
   projects: [
     {
@@ -29,9 +28,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm --filter bank build && pnpm --filter bank start:test',
+    command: 'pnpm --filter dispatch build && pnpm --filter dispatch start:test',
     cwd: '../..',
-    url: `http://localhost:${PORT}/accounts`,
+    url: `http://localhost:${PORT}/board`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
     stdout: 'ignore',

@@ -55,6 +55,49 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1
 
+  apps/dispatch:
+    dependencies:
+      '@webmcp-in-practice/webmcp-kit':
+        specifier: workspace:*
+        version: link:../../packages/webmcp-kit
+      next:
+        specifier: 16.5.1
+        version: 16.5.1(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@types/node':
+        specifier: ^24
+        version: 24.19.4
+      '@types/react':
+        specifier: ^19
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.3)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      webmcp-types:
+        specifier: ^0.2.1
+        version: 0.2.1
+
   packages/bench:
     dependencies:
       '@modelcontextprotocol/sdk':

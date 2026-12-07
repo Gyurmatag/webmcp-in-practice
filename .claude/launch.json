@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "dispatch",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "dispatch", "dev"],
+      "port": 3000
+    },
+    {
       "name": "bank",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "bank", "dev"],
