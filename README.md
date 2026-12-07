@@ -9,7 +9,7 @@ rules for working on the code are in [CLAUDE.md](CLAUDE.md).
 | `packages/webmcp-kit` | `defineTool` (zod → JSON Schema, fixable errors, budgets, telemetry), `useWebMCPTools` React hook, readiness signal, feature detection | Phase 1 ✅ |
 | `tests/contract` | Playwright `page.webmcp` contract tests (own project with `--enable-features=WebMCP`) | Phase 1 ✅ |
 | `scripts/devtools-mcp-check.mjs` | Runs every bank tool through Chrome DevTools MCP (`list_webmcp_tools`, `execute_webmcp_tool`) | Phase 1 ✅ |
-| `packages/bench` | Benchmark harness: 10 tasks, UI automation (Playwright MCP) vs WebMCP (DevTools MCP), DB-checked | Phase 2 (harness ✅, numbers pending) |
+| `packages/bench` | Benchmark harness: 10 tasks, UI automation (Playwright MCP) vs WebMCP (DevTools MCP), DB-checked | Phase 2 ✅ (N=10, Sonnet 5.5: `packages/bench/results/2026-12-07-claude-sonnet-5-5-n10`) |
 | `apps/cms`, CI | CMS demo, GitHub Actions | Phases 3–4 |
 
 ## Requirements

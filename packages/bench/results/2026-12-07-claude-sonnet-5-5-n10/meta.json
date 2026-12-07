@@ -1,0 +1,66 @@
+{
+  "app_today": "2026-12-09",
+  "expected": {
+    "mainAccountId": "acc_main",
+    "restaurantsLastMonth": 83110,
+    "largestCardPaymentLastMonth": {
+      "merchant": "ELECTRONICS STORE",
+      "amount": 189990,
+      "currency": "HUF",
+      "runnerUp": 27660
+    },
+    "subscriptionsRenewed": [
+      "MUSIC SUBSCRIPTION",
+      "STREAMING SUBSCRIPTION",
+      "VPN SERVICE"
+    ],
+    "subscriptionsNotYet": [
+      "CLOUD STORAGE",
+      "NEWS SUBSCRIPTION"
+    ],
+    "totalBalanceHuf": 5749311.31,
+    "septemberRent": {
+      "accountId": "acc_main",
+      "payeeId": "pay_landlord",
+      "amountMinor": 25200000,
+      "currency": "HUF",
+      "reference": "Rent September 2026"
+    }
+  },
+  "sessions": [
+    {
+      "started_at": "2026-12-07T15:55:50.356Z",
+      "agent": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "default",
+      "n": 10,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "modes": [
+        "A = ui_automation",
+        "B = webmcp"
+      ],
+      "concurrency": 2,
+      "timeout_s": 480,
+      "headed": false,
+      "claude_cli": "2.1.332 (Claude Code)",
+      "node": "v26.3.0",
+      "platform": "darwin 25.6.0 arm64",
+      "playwright_mcp": "0.0.86",
+      "chrome_devtools_mcp": "1.15.0",
+      "playwright_core": "1.65.2",
+      "git_commit": "d16ebcd",
+      "git_dirty": false
+    }
+  ]
+}
