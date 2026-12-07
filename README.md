@@ -9,7 +9,8 @@ rules for working on the code are in [CLAUDE.md](CLAUDE.md).
 | `packages/webmcp-kit` | `defineTool` (zod → JSON Schema, fixable errors, budgets, telemetry), `useWebMCPTools` React hook, readiness signal, feature detection | Phase 1 ✅ |
 | `tests/contract` | Playwright `page.webmcp` contract tests (own project with `--enable-features=WebMCP`) | Phase 1 ✅ |
 | `scripts/devtools-mcp-check.mjs` | Runs every bank tool through Chrome DevTools MCP (`list_webmcp_tools`, `execute_webmcp_tool`) | Phase 1 ✅ |
-| `packages/bench`, `apps/cms`, CI | Benchmark harness, CMS demo, GitHub Actions | Phases 2–4 |
+| `packages/bench` | Benchmark harness: 10 tasks, UI automation (Playwright MCP) vs WebMCP (DevTools MCP), DB-checked | Phase 2 (harness ✅, numbers pending) |
+| `apps/cms`, CI | CMS demo, GitHub Actions | Phases 3–4 |
 
 ## Requirements
 
@@ -72,6 +73,16 @@ example: "Open http://localhost:3000/accounts, list the WebMCP tools and run get
 **By hand in Chrome**: open `chrome://flags`, enable `#enable-webmcp-testing` and `#devtools-webmcp-support`, relaunch,
 open http://localhost:3000/accounts, then DevTools → Application → WebMCP. The header badge in the app ("WebMCP · 3
 tools") shows the tools of the current page.
+
+## Benchmark
+
+```bash
+pnpm bench:selftest     # no model calls: proves the checker (oracle passes, no-op and saboteur fail)
+pnpm bench:mcp-check    # no model calls: what each mode's agent sees
+pnpm bench --n 3        # real runs with the Claude Code CLI (your login): 60 runs
+```
+
+Details, the prompt, every check and the CSV columns: [packages/bench/README.md](packages/bench/README.md).
 
 ## Dev-only endpoints
 

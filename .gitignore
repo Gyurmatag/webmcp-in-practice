@@ -16,3 +16,6 @@ blob-report/
 .wrangler/
 .open-next/
 next-env.d.ts
+# Benchmark: keep results.csv, summaries, meta and per-run JSON; not the raw transcripts or worker databases
+packages/bench/results/*/work/
+packages/bench/results/**/*.stream.jsonl

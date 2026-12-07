@@ -12,7 +12,10 @@
     "test:contract": "pnpm --filter contract-tests test",
     "typecheck": "pnpm -r typecheck",
     "check:devtools": "node scripts/devtools-mcp-check.mjs",
-    "reset:bank": "curl -s -X POST http://localhost:3000/api/dev/reset"
+    "reset:bank": "curl -s -X POST http://localhost:3000/api/dev/reset",
+    "bench": "pnpm --filter bench bench",
+    "bench:selftest": "pnpm --filter bench selftest",
+    "bench:mcp-check": "pnpm --filter bench mcp-check"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2"
