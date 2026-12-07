@@ -7,7 +7,7 @@ rules for working on the code are in [CLAUDE.md](CLAUDE.md).
 |---|---|---|
 | `apps/dispatch` | **Demo 1, Dispatch board (demo)**: a field-service board with 8 technicians, jobs, proposals (ghost blocks), role switch | Phase A ✅ |
 | `apps/bank` | **Demo 2, Online banking (demo)**: accounts, transactions, transfers, cards, statements; the loan application comes in Phase C | Phase 1 ✅, Phase C next |
-| `packages/webmcp-kit` | `defineTool`, `instrumentTool` (telemetry, fixable errors, budgets), `useWebMCPTools` React hook (slide 16), readiness signal, feature detection | ✅ |
+| `packages/webmcp-kit` | `defineTool`, `instrumentTool` (telemetry, fixable errors, budgets), `useWebMCPTools` React hook (slide 17), readiness signal, feature detection | ✅ |
 | `tests/contract` | Playwright `page.webmcp` contract tests (own project with `--enable-features=WebMCP`), one config per app | ✅ |
 | `scripts/devtools-mcp-check-dispatch.mjs` | Runs every dispatch tool through Chrome DevTools MCP (`list_webmcp_tools`, `execute_webmcp_tool`) | ✅ |
 | `packages/bench` | Benchmark harness, UI automation vs WebMCP, DB-checked | bank version ✅, dispatch version in Phase B |
@@ -72,8 +72,8 @@ browser tool event and every change.
 2. **Slide 14:** on `/team` run `report_absence` with
    `{"technician":"Technician 3","date":"2026-12-10","reason":"sick"}`. The form fills and Save absence glows; click
    it. The call resolves with the result (the two affected jobs), and `/board` hatches Technician 3's Thursday.
-3. **Slide 17:** `/board` shows 4 tools, `/jobs/1042` shows 3; switch to Viewer and only the read-only ones stay.
-4. **Slide 27:** open `/jobs/1077`; its customer note is the injection. When an agent calls `cancel_job`, the dialog
+3. **Slide 18:** `/board` shows 4 tools, `/jobs/1042` shows 3; switch to Viewer and only the read-only ones stay.
+4. **Slide 28:** open `/jobs/1077`; its customer note is the injection. When an agent calls `cancel_job`, the dialog
    opens; click Keep job. Nothing is cancelled and `/audit` shows the refused call with its input.
 
 `pnpm reset:dispatch` between runs.
@@ -86,8 +86,8 @@ pnpm test:contract          # dispatch: builds the app, starts it on port 3200 w
 pnpm test:contract:bank     # bank: port 3100
 ```
 
-Each test resets the seed and gets a fresh browser context. `tests/contract/dispatch/slide37.spec.ts` is the test from
-slide 37; `team.spec.ts` checks that a `report_absence` call resolves with the `respondWith` result when the *user*
+Each test resets the seed and gets a fresh browser context. `tests/contract/dispatch/slide38.spec.ts` is the test from
+slide 38; `team.spec.ts` checks that a `report_absence` call resolves with the `respondWith` result when the *user*
 clicks Save (`agentInvoked` is true on that submit).
 
 ### Check the tools with Chrome DevTools MCP
@@ -144,12 +144,17 @@ server services (`apps/bank/src/server/services`). Input contracts are shared zo
 `tests/contract/bank/slide28.spec.ts` is the contract test from the earlier deck. `pnpm check:devtools:bank` runs every
 bank tool through Chrome DevTools MCP.
 
-## Benchmark
+## Benchmark (on the dispatch board)
+
+A = Playwright MCP with `--no-webmcp` (Chrome with WebMCP off), B = the same Playwright MCP with the page's tools
+(Chrome with `--enable-features=WebMCP`). Ten dispatcher tasks; the harness plays the dispatcher's clicks.
 
 ```bash
 pnpm bench:selftest     # no model calls: proves the checker (oracle passes, no-op and saboteur fail)
 pnpm bench:mcp-check    # no model calls: what each mode's agent sees
+pnpm bench:evals        # no model calls: the tool evals (slide 37) as a smoke run on the live pages
 pnpm bench --n 3        # real runs with the Claude Code CLI (your login): 60 runs
+pnpm bench:e2e          # end-to-end eval: task 4, 20 prompts × 5 runs in mode B, pass rate (your login)
 ```
 
 Details, the prompt, every check and the CSV columns: [packages/bench/README.md](packages/bench/README.md).

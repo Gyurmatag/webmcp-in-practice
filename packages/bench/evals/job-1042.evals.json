@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Read this job",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Summarize this job for me."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_job",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Slots for this job",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "When could this job be done on Thursday?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_free_slots",
+        "arguments": {
+          "when": {
+            "$pattern": "Thursday"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cancel this job",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "The customer called it off. Cancel this job."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "cancel_job",
+        "arguments": {
+          "job": {
+            "$pattern": "1042$"
+          },
+          "reason": {
+            "$type": "string"
+          }
+        }
+      }
+    ],
+    "smoke": false
+  }
+]

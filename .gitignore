@@ -17,5 +17,10 @@ blob-report/
 .open-next/
 next-env.d.ts
 # Benchmark: keep results.csv, summaries, meta and per-run JSON; not the raw transcripts or worker databases
-packages/bench/results/*/work/
+packages/bench/results/**/work/
 packages/bench/results/**/*.stream.jsonl
+
+# Notes between the Cowork session and Claude Code (never committed)
+.cowork/
+# webmcp-evals reports (evals:local)
+packages/bench/.evals/

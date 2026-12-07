@@ -4,7 +4,8 @@ import { MODES, type Mode } from './chrome.ts';
 import { RESULTS_DIR } from './paths.ts';
 import { runBench, type AgentKind } from './run.ts';
 
-const HELP = `Benchmark: UI automation (A, Playwright MCP) vs WebMCP (B, Chrome DevTools MCP) on the banking demo.
+const HELP = `Benchmark on the dispatch board (apps/dispatch): UI automation (A, Playwright MCP --no-webmcp) vs WebMCP
+(B, the same Playwright MCP with the page's tools). Start page /board, the agent works for the dispatcher.
 
 Usage: pnpm bench [options]
 
@@ -14,12 +15,12 @@ Usage: pnpm bench [options]
   --model <id>          model for both modes (default claude-sonnet-5-5)
   --effort <level>      low | medium | high | xhigh | max (default: the CLI's default)
   --concurrency <K>     parallel workers, each with its own app server, database and Chrome (default 2)
-  --out <dir>           results folder (default packages/bench/results/<date>-<model>-n<N>)
+  --out <dir>           results folder (default packages/bench/results/<date>-dispatch-<model>-n<N>)
   --resume              continue an interrupted run in --out (skips rows already in results.csv)
   --timeout <s>         per-run limit in seconds (default 480)
   --max-budget-usd <x>  per-run spending cap passed to claude (default 2)
   --headed              show the browser windows (for recordings)
-  --no-build            reuse the existing apps/bank production build
+  --no-build            reuse the existing apps/dispatch production build
   --agent <kind>        claude (default) | oracle | noop | saboteur (scripted, no model calls)
   --claude <bin>        Claude Code CLI to run (default: claude)
 `;
@@ -74,7 +75,7 @@ try {
     model: values.model,
     effort: values.effort,
     concurrency: Number(values.concurrency),
-    outDir: values.out ? path.resolve(values.out) : path.join(RESULTS_DIR, `${date}-${label}-n${n}`),
+    outDir: values.out ? path.resolve(values.out) : path.join(RESULTS_DIR, `${date}-dispatch-${label}-n${n}`),
     resume: values.resume,
     timeoutMs: Number(values.timeout) * 1000,
     maxBudgetUsd: agent === 'claude' ? Number(values['max-budget-usd']) : undefined,

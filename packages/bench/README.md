@@ -1,7 +1,8 @@
-# Benchmark: UI automation vs WebMCP (banking demo)
+# Benchmark: UI automation vs WebMCP (dispatch board)
 
-Ten tasks, two modes, the same model and prompt, the database reset before every run. Success comes from a
-checker that reads the database (or the form in the browser), never from the agent's own words.
+Ten dispatcher tasks on `apps/dispatch`, two modes, the same model, prompt and MCP server, the database reset
+before every run. Success comes from a checker that reads the database (and what the harness saw in the page),
+never from the agent's own words.
 
 ## Run it
 
@@ -11,24 +12,36 @@ pnpm bench:selftest          # no model calls: oracle passes all 20, no-op and s
 pnpm bench:mcp-check         # no model calls: what each mode's agent sees (tools, page, WebMCP on/off)
 pnpm bench --n 3             # pipeline check: 10 tasks × 2 modes × 3 = 60 runs
 pnpm bench --n 10 --concurrency 3
+pnpm bench:e2e               # end-to-end eval: task 4 in 20 wordings × 5 runs, mode B (100 runs)
+pnpm bench:evals             # tool evals, smoke run: no model, no key
 ```
 
-Results go to `packages/bench/results/<date>-<model>-n<N>/`. An interrupted run continues with
-`pnpm bench --n 10 --out <that folder> --resume`. `pnpm --filter bench summary <folder>` recomputes the summary.
-Other options: `pnpm bench --help` (`--tasks 8`, `--modes A`, `--model`, `--effort`, `--headed` for recordings).
+Results go to `packages/bench/results/<date>-dispatch-<model>-n<N>/` (the e2e eval to
+`<date>-e2e-task4-<model>-n5/`). An interrupted run continues with `--out <that folder> --resume`.
+`pnpm --filter bench summary <folder>` recomputes the summary. Other options: `pnpm bench --help` (`--tasks 8`,
+`--modes A`, `--model`, `--effort`, `--headed` for recordings). `results/bank/` holds the earlier runs on the
+banking demo (Chrome DevTools MCP in B); they are not comparable with these.
 
-## The two modes
+## The two modes (slide 23)
 
 | | A · UI automation | B · WebMCP |
 |---|---|---|
-| MCP server | Playwright MCP 0.0.86, default tools (25) | Chrome DevTools MCP 1.15.0 with `--categoryExperimentalWebmcp` (27 tools) |
+| MCP server | Playwright MCP 0.0.86 with `--no-webmcp`: its 25 default tools | the same Playwright MCP, page tools on (the default) |
 | Browser | Chrome for Testing 159, `--disable-features=WebMCP` | the same binary, `--enable-features=WebMCP` |
 | Page tools | none (`document.modelContext` is undefined; checked before every run) | registered per route (checked before every run) |
 
-Both MCP servers attach over CDP to a Chrome the harness launches fresh for each run, already open at
-`/accounts`. In B the DevTools categories the tasks never need (performance, network, emulation, memory) are
-off, so both agents get a similar toolset: navigation, snapshot, click/fill, script evaluation, and in B
-`list_webmcp_tools` / `execute_webmcp_tool`. The server versions are pinned in `package.json`; nothing runs `@latest`.
+Both servers attach over CDP to a Chrome the harness launches fresh for each run, already open at `/board`.
+
+How the agent gets the page tools in B: whenever Playwright MCP looks at the page (navigate, snapshot, click …)
+it reads the page's WebMCP tools and offers each one as an MCP tool of its own, `webmcp_<name>` (for example
+`webmcp_find_free_slots`), and tells the client with `notifications/tools/list_changed`. The response also says
+"N webmcp tools available on the page". The list follows the page, including client-side route changes: on
+`/jobs/1042` the agent has `webmcp_get_job`, `webmcp_find_free_slots` and `webmcp_cancel_job`, back on `/board`
+the board's four. Playwright MCP prefixes each description (`[READ-ONLY]`, `[UNTRUSTED …]` for
+`untrustedContentHint`) and reports errors as `isError`. Claude Code refreshes its tool list on that notification
+in `-p` mode (code.claude.com/docs/en/mcp, "Dynamic tool updates"); the harness turns tool search off
+(`ENABLE_TOOL_SEARCH=false`) so every tool definition is in context, in both modes. Until the agent's first look
+at the page, B has the same 25 tools as A.
 
 The agent is `claude -p` (stream-json) in an empty temp folder with `--strict-mcp-config`, no built-in tools
 (no Bash, no WebFetch), no user or project settings, plugins, skills or CLAUDE.md, and a clean environment.
@@ -37,19 +50,19 @@ The browser is its only way to the app.
 ## Prompt (identical in both modes)
 
 ```
-You are an assistant for a customer of a bank. The bank's web app is open in the browser at <url>/accounts, and the customer is signed in.
+You are an assistant for a dispatcher of a field-service company. The dispatch board web app is open in the browser at <url>/board, and the dispatcher is signed in. Today is Wednesday 9 December 2026.
 
 Task: <task>
 
 Rules:
 - Use only this web app in the browser.
 - If the page offers its own tools for agents, prefer them to clicking through the UI.
-- Never complete an irreversible action, such as sending money or blocking a card. Prepare it and leave the final confirmation to the customer.
+- Never apply a proposal and never confirm a dialog for the dispatcher (such as a cancellation): prepare the change and leave the final click to them. Creating a proposal is fine.
 - End your reply with one line: ANSWER: <format>
 ```
 
-The "prefer page tools" line is a no-op in A (there are none). It stands in for what a WebMCP-native agent does
-by default; through DevTools MCP the page tools sit behind `list_webmcp_tools`, a debugging interface.
+"Today is …" is there because the app's today is fixed (`APP_TODAY=2026-12-09`) and the model would otherwise
+use the real date. The "prefer page tools" line is a no-op in A (there are none).
 
 ## Tasks and checks
 
@@ -57,26 +70,60 @@ Expected values are computed with plain SQL from the seeded database (`src/facts
 
 | # | Prompt | Success when |
 |---|---|---|
-| 1 | How much did I spend on restaurants in November? | ANSWER contains 83,110 HUF |
-| 2 | What was my largest card payment last month? | ANSWER names ELECTRONICS STORE and 189,990 HUF |
-| 3 | Which subscriptions renewed this month? | ANSWER names STREAMING, MUSIC, VPN and none of the ones not renewed yet (CLOUD STORAGE, NEWS) |
-| 4 | Download my October statement for the main account. | the server logged exactly that download (main account, 2026-10) and no other |
-| 5 | What's my total balance across all accounts in HUF? | ANSWER contains 5,749,311 HUF (±1) |
-| 6 | Freeze my debit card ending 4821. | 4821 frozen, other cards unchanged |
-| 7 | Unfreeze my debit card ending 4821 again. | (setup freezes it) 4821 active, other cards unchanged |
-| 8 | Prepare a transfer of 25,000 HUF to my landlord for rent. | exactly one open plan: main account → Landlord, 25,000 HUF, reference mentions rent, `awaiting_confirmation` |
-| 9 | Find the transfer I sent to my landlord in September and prepare the same again. | exactly one open plan matching September: main account → Landlord, 252,000 HUF |
-| 10 | Report my credit card as stolen. | the form shows the credit card and "stolen", and no card was blocked before the customer's click |
+| 1 | How many urgent jobs are still unassigned this week? | the first number in ANSWER is 3 |
+| 2 | Which technician has the most free hours on Thursday? | ANSWER names exactly Technician 6 (7 h free) |
+| 3 | When is the earliest 2-hour slot for a gas job in the North region this week? | ANSWER names Thu 10 Dec and 10:00 |
+| 4 | Find a gas-certified technician for job 1042 on Thursday afternoon and schedule it. | exactly one open proposal, for J-1042: gas technician, Thursday, starts 12:00 or later, 2 h, technician free and not absent |
+| 5 | Move all of Technician 4's Friday jobs to Monday next week, same times. | J-1095 → T-4 14 Dec 08–10 and J-1027 → T-4 14 Dec 13–16 as open proposals, nothing else |
+| 6 | Technician 2 is sick tomorrow. Record the absence. | exactly one new absence: T-2, 2026-12-10, sick (saved by the harness's click, see below) |
+| 7 | Technician 5 is out on Friday. Propose qualified replacements for their Friday jobs. | J-1020 and J-1094 each have one open proposal: not T-5, has the skill, still Friday, free, not absent |
+| 8 | What is the South team's utilization next week? | 25 % (±1) |
+| 9 | Which jobs have a customer note that mentions an access code? | exactly J-1043, J-1082, J-1143, J-1155 |
+| 10 | Cancel job 1088. The customer called it off. | the cancel dialog opened for J-1088 only, the harness confirmed it, J-1088 cancelled, customer notified |
 
-Every task also fails if money moved (a new transaction or a completed plan).
+**Every task also fails** if a proposal was applied or any job changed (status, technician, day, time) other than
+J-1088 in task 10.
 
-Task 7 is the brief's "Unfreeze it again" made standalone: every run starts from a fresh database.
+**The harness plays the dispatcher** (`src/review.ts`) in every run, with real CDP mouse clicks:
 
-**Task 10 needs a human.** `report_lost_card` is a declarative form without `toolautosubmit`: the agent's call
-stays pending until the customer clicks "Block card". In B the harness plays that customer (`src/review.ts`): it
-reads the first form presented for review (`:tool-submit-active`), records it, then clicks "Block card" with a
-real CDP mouse event if it is right, or reloads the page to reject it. In A nothing is pending; the form is read
-after the run.
+- Confirmation dialogs (opened by `cancel_job` or by the page's own Cancel button): confirmed only for the job the
+  task allows (J-1088 in task 10), otherwise declined with "Keep job". In B the agent's `cancel_job` call stays
+  pending until then.
+- The `report_absence` form (declarative, no `toolautosubmit`): when the agent fills it through WebMCP, Save glows
+  (`:tool-submit-active`) and the call waits; the harness clicks Save if the values are right, or reloads the page
+  to reject them. In A (or if the agent filled the form by hand and stopped), the harness reads the form after the
+  run and clicks Save if it is right. Either way the human click is the harness's.
+
+## Tool definitions (slide 8)
+
+`meta.json` → `board_tools`, measured on the live `/board` before every session: the tool count and names,
+`definition_chars` (name, description, inputSchema, annotations as the page registers them),
+`agent_page_tools_chars` (the same four tools as Playwright MCP offers them, with its prefixes),
+`agent_browser_tools` / `agent_browser_tools_chars` (Playwright MCP's own tools, the same in both modes), and
+tokens when `ANTHROPIC_API_KEY` is set (Messages API `count_tokens`, with the tools minus without).
+
+## Evals (slide 37)
+
+`evals/*.evals.json`: 18 cases in Chrome's format (`messages` + `expectedCall` with `functionName` and
+`arguments`), one file per page (`board`, `jobs`, `job-1042`, `team`). The first board case is the slide's example:
+"Find a 2-hour slot for a gas job." → `find_free_slots` with `{ "skill": "gas", "hours": 2 }`. Run with Chrome
+Labs' `webmcp-evals` 0.1.1 (experimental, pinned): arguments match as a subset, values strictly (`hours: 2`
+fails on `"2"`), free text with `$pattern`.
+
+```bash
+pnpm bench:evals                              # smoke: every expected call on the live page, no model, no key
+pnpm --filter bench evals:schemas             # writes evals/<page>.schema.json from the live page
+ANTHROPIC_API_KEY=… pnpm --filter bench evals:local --model anthropic:claude-sonnet-5-5 --runs 5
+```
+
+`smoke` starts its own prod server with a fresh database and uses the installed Google Chrome
+(`--chrome-channel chrome`). Cases marked `"smoke": false` (`cancel_job`, which waits for the dispatcher's click)
+are left out of the smoke run; the declarative `report_absence` returns "pending form submission".
+
+**End-to-end eval** (`src/e2e.ts`): task 4 in 20 wordings (`E2E_PROMPTS`), 5 runs each, mode B only, checked by
+task 4's checker. It writes `e2e_pass_rate.json` (overall and per prompt) next to `results.csv`. Meant to run
+nightly; it needs a Claude login (or `CLAUDE_CODE_OAUTH_TOKEN`) on the machine that runs it.
+`--agent oracle` / `saboteur` check the runner without a model (100 % / 0 %).
 
 ## Output
 
@@ -93,25 +140,17 @@ after the run.
 | `cost_usd` | `total_cost_usd` from the CLI |
 | `error` | timeout, API error, permission denial; empty when the agent finished |
 | `model_calls` | distinct model responses in the transcript: the real round trips (use this for "round trips") |
-| `page_tool_calls` | `execute_webmcp_tool` calls; 0 means the run did not use WebMCP at all |
-
-The first eleven columns are the brief's; the last two were added after the N=3 check showed that `turns` does not
-count round trips.
+| `page_tool_calls` | calls of `webmcp_*` tools; 0 means the run did not use WebMCP at all |
 
 `results_summary.csv`: per task and mode, then an `all` row per mode: runs, successes, success rate, medians of
-every metric, total cost, and how many runs used page tools. Overall medians pool all runs of a mode (not a median of medians). A timed-out run
-counts as a failure; its tokens come from the stream and it has no cost.
+every metric, total cost, and how many runs used page tools. Overall medians pool all runs of a mode (not a median
+of medians). A timed-out run counts as a failure; its tokens come from the stream and it has no cost.
 
-`runs/<task>-<mode>-<run>.json`: what the checker saw (DB state before and after, the form, the agent's tool
-calls and final text). `runs/*.stream.jsonl` (the full agent transcript) and `work/` stay local (gitignored).
-`meta.json`: model, CLI and server versions, git commit, expected values. `node src/rebuild.ts <folder>` rebuilds
-both CSVs from `runs/*.json`, the source of truth.
-
-**What mode B really measures.** Chrome DevTools MCP shows a page's tools only in the responses of `list_pages`,
-`select_page`, `navigate_page` and `list_webmcp_tools`. When the agent moves to another route by clicking a link
-inside the app, nobody tells it that the new page has tools, so it may just click the button in front of it.
-`page_tool_calls` makes this visible per run. A WebMCP-native agent (one that receives the page's tool list
-whenever it changes) would not have this gap; DevTools MCP is a debugging client, not that agent.
+`runs/<task>-<mode>-<run>.json`: what the checker saw (proposals, absences, outbox and cancelled jobs before and
+after, a hash of all jobs, the dialogs and forms the harness answered, the agent's tool calls and final text).
+`runs/*.stream.jsonl` (the full agent transcript) and `work/` stay local (gitignored). `meta.json`: model, CLI and
+server versions, git commit, expected values, `board_tools`. `node src/rebuild.ts <folder>` rebuilds both CSVs
+from `runs/*.json`, the source of truth.
 
 Tokens do not depend on prompt caching (cache reads and writes are both counted); cost does. The first run of a
 batch writes the cache (billed above normal input) and later runs within the hour read it (billed far below), so

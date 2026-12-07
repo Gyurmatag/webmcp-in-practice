@@ -1,0 +1,127 @@
+{
+  "tools": [
+    {
+      "name": "get_utilization",
+      "description": "Utilization (booked hours as a share of available working hours) of a team or all teams over a period, with each technician. Use it for workload and capacity questions. Teams are the regions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "enum": [
+              "all",
+              "North",
+              "South",
+              "East",
+              "West"
+            ]
+          },
+          "period": {
+            "type": "string",
+            "description": "e.g. \"this week\", \"next week\", \"Thursday\". Default: this week"
+          }
+        }
+      }
+    },
+    {
+      "name": "report_absence",
+      "description": "Mark a technician as absent for a day.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "technician": {
+            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "",
+                "title": "Choose a technician"
+              },
+              {
+                "type": "string",
+                "const": "Technician 1",
+                "title": "Technician 1"
+              },
+              {
+                "type": "string",
+                "const": "Technician 2",
+                "title": "Technician 2"
+              },
+              {
+                "type": "string",
+                "const": "Technician 3",
+                "title": "Technician 3"
+              },
+              {
+                "type": "string",
+                "const": "Technician 4",
+                "title": "Technician 4"
+              },
+              {
+                "type": "string",
+                "const": "Technician 5",
+                "title": "Technician 5"
+              },
+              {
+                "type": "string",
+                "const": "Technician 6",
+                "title": "Technician 6"
+              },
+              {
+                "type": "string",
+                "const": "Technician 7",
+                "title": "Technician 7"
+              },
+              {
+                "type": "string",
+                "const": "Technician 8",
+                "title": "Technician 8"
+              }
+            ],
+            "enum": [
+              "",
+              "Technician 1",
+              "Technician 2",
+              "Technician 3",
+              "Technician 4",
+              "Technician 5",
+              "Technician 6",
+              "Technician 7",
+              "Technician 8"
+            ],
+            "description": "Technician"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date (Dates MUST be provided in 'YYYY-MM-DD' format.)"
+          },
+          "reason": {
+            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "sick",
+                "title": "Sick"
+              },
+              {
+                "type": "string",
+                "const": "training",
+                "title": "Training"
+              }
+            ],
+            "enum": [
+              "sick",
+              "training"
+            ],
+            "description": "Why the technician is out"
+          }
+        },
+        "required": [
+          "technician",
+          "date"
+        ]
+      }
+    }
+  ]
+}

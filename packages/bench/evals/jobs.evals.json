@@ -1,0 +1,78 @@
+[
+  {
+    "name": "Urgent backlog",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How many urgent jobs are still unassigned?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_jobs",
+        "arguments": {
+          "priority": "urgent",
+          "status": "unassigned"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Notes with an access code",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Which jobs have a customer note that mentions an access code?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_jobs",
+        "arguments": {
+          "query": {
+            "$pattern": "access code"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Gas jobs in the South",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "List the gas jobs in the South region."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_jobs",
+        "arguments": {
+          "skill": "gas",
+          "region": "South"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cancelled jobs",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the cancelled jobs."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_jobs",
+        "arguments": {
+          "status": "cancelled"
+        }
+      }
+    ]
+  }
+]

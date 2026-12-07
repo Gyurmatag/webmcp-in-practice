@@ -1,4 +1,4 @@
-// The test from slide 37 ("Contract tests in CI"), as written on the slide.
+// The test from slide 38 ("Contract tests in CI"), as written on the slide.
 import { expect, test } from './fixtures';
 
 test('dispatch tools contract', async ({ page }) => {

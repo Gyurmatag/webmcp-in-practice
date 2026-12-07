@@ -1,0 +1,59 @@
+[
+  {
+    "name": "South utilization next week",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What is the South team's utilization next week?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_utilization",
+        "arguments": {
+          "team": "South",
+          "period": {
+            "$pattern": "next week"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "All teams this week",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How busy are the teams this week?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_utilization",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Report an absence",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Technician 2 is sick on 2026-12-10. Record the absence."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "report_absence",
+        "arguments": {
+          "technician": "Technician 2",
+          "date": "2026-12-10",
+          "reason": "sick"
+        }
+      }
+    ]
+  }
+]

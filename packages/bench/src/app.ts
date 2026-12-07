@@ -3,22 +3,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { waitFor } from './cdp.ts';
-import { BANK_DIR, REPO_DIR } from './paths.ts';
+import { DISPATCH_DIR, REPO_DIR } from './paths.ts';
 
-/** The demo customer's session token (apps/bank/src/domain/session.ts). */
-export const DEMO_SESSION = 'demo-session-u1';
-export const DEMO_USER = 'u_1';
+/** The dispatcher's session token (apps/dispatch/src/domain/session.ts). */
+export const DISPATCHER_SESSION = 'demo-dispatcher';
 
-export interface BankServer {
+export interface AppServer {
   baseUrl: string;
   dbPath: string;
   stop(): Promise<void>;
 }
 
-export async function buildBank(log: (s: string) => void): Promise<void> {
-  log('Building apps/bank (next build)…');
+export async function buildApp(log: (s: string) => void): Promise<void> {
+  log('Building apps/dispatch (next build)…');
   await new Promise<void>((resolve, reject) => {
-    const child = spawn('pnpm', ['--filter', 'bank', 'build'], { cwd: REPO_DIR, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('pnpm', ['--filter', 'dispatch', 'build'], { cwd: REPO_DIR, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d: Buffer) => (out += d.toString()));
     child.stderr.on('data', (d: Buffer) => (out += d.toString()));
@@ -26,13 +25,17 @@ export async function buildBank(log: (s: string) => void): Promise<void> {
   });
 }
 
-/** A production server of the bank app with its own database file, so workers never share state. */
-export async function startBank(opts: { port: number; dbPath: string; logPath: string }): Promise<BankServer> {
+export function hasBuild(): boolean {
+  return fs.existsSync(path.join(DISPATCH_DIR, '.next/BUILD_ID'));
+}
+
+/** A production server of the dispatch app with its own database file, so workers never share state. */
+export async function startApp(opts: { port: number; dbPath: string; logPath: string }): Promise<AppServer> {
   fs.mkdirSync(path.dirname(opts.dbPath), { recursive: true });
   const logFd = fs.openSync(opts.logPath, 'a');
-  const child = spawn(path.join(BANK_DIR, 'node_modules/.bin/next'), ['start', '--port', String(opts.port)], {
-    cwd: BANK_DIR,
-    env: { ...process.env, BANK_DEV_ENDPOINTS: '1', BANK_DB_PATH: opts.dbPath, NODE_ENV: 'production' },
+  const child = spawn(path.join(DISPATCH_DIR, 'node_modules/.bin/next'), ['start', '--port', String(opts.port)], {
+    cwd: DISPATCH_DIR,
+    env: { ...process.env, DISPATCH_DEV_ENDPOINTS: '1', DISPATCH_DB_PATH: opts.dbPath, NODE_ENV: 'production' },
     stdio: ['ignore', logFd, logFd],
   });
   const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
@@ -57,24 +60,31 @@ export async function startBank(opts: { port: number; dbPath: string; logPath: s
   return { baseUrl, dbPath: opts.dbPath, stop };
 }
 
-/** Call the app's own HTTP API as the signed-in demo customer (used for setup and the scripted agents). */
+/** Call the app's own HTTP API as the signed-in dispatcher (used for setup and the scripted agents). */
 export async function api<T = unknown>(baseUrl: string, route: string, init: { method?: string; body?: unknown; agent?: boolean } = {}): Promise<T> {
-  const res = await fetch(`${baseUrl}${route}`, {
-    method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-    headers: {
-      cookie: `bank_session=${DEMO_SESSION}`,
-      ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
-      ...(init.agent ? { 'x-initiator': 'agent' } : {}),
-    },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  const request = () =>
+    fetch(`${baseUrl}${route}`, {
+      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
+      headers: {
+        cookie: `dispatch_session=${DISPATCHER_SESSION}`,
+        ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(init.agent ? { 'x-initiator': 'agent' } : {}),
+      },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+  // A pooled keep-alive socket the server closed while idle fails with ECONNRESET before the request is
+  // processed: send it once more on a fresh connection.
+  const res = await request().catch((e: Error & { cause?: { code?: string } }) => {
+    if (e.cause?.code === 'ECONNRESET') return request();
+    throw e;
   });
   const type = res.headers.get('content-type') ?? '';
-  const data = type.includes('json') ? await res.json() : await res.arrayBuffer();
+  const data = type.includes('json') ? await res.json() : await res.text();
   if (!res.ok) throw new Error(`${route} → ${res.status} ${JSON.stringify(data)}`);
   return data as T;
 }
 
-export async function resetBank(baseUrl: string): Promise<void> {
+export async function resetApp(baseUrl: string): Promise<void> {
   await api(baseUrl, '/api/dev/reset', { method: 'POST' });
 }
 

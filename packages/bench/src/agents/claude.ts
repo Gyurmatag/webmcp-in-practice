@@ -25,8 +25,11 @@ export function agentEnv(): NodeJS.ProcessEnv {
     if (key === 'CLAUDE_CODE_OAUTH_TOKEN' || key === 'CLAUDE_CONFIG_DIR') continue;
     if (/^(CLAUDE|MCP_|ENABLE_TOOL_SEARCH)/.test(key)) delete env[key];
   }
-  // Bound any single browser tool call. Task 10's pending form is resolved by the reviewer long before this.
+  // Bound any single browser tool call. Tasks 6 and 10 wait for the dispatcher's click; the reviewer makes it in seconds.
   env.MCP_TOOL_TIMEOUT = '120000';
+  // Every tool definition in the context from the first turn, in both modes: no deferred tools (tool search), so
+  // the page tools Playwright MCP adds in mode B (tools/list_changed) reach the model directly, like its own tools.
+  env.ENABLE_TOOL_SEARCH = 'false';
   return env;
 }
 

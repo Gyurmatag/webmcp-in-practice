@@ -1,0 +1,174 @@
+[
+  {
+    "name": "Slide 37: 2-hour gas slot",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Find a 2-hour slot for a gas job."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_free_slots",
+        "arguments": {
+          "skill": "gas",
+          "hours": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "Electrical slot on Thursday afternoon",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Who could take a 3-hour electrical job on Thursday afternoon?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_free_slots",
+        "arguments": {
+          "skill": "electrical",
+          "hours": 3,
+          "when": {
+            "$pattern": "Thursday.*afternoon"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "One-hour HVAC slot next week",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Is there room for a one-hour HVAC visit next week?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_free_slots",
+        "arguments": {
+          "skill": "hvac",
+          "hours": 1,
+          "when": {
+            "$pattern": "next week"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "A technician's day",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What is Technician 3 doing tomorrow?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_schedule",
+        "arguments": {
+          "technician": {
+            "$pattern": "3$"
+          },
+          "when": {
+            "$pattern": "tomorrow"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "A region's day",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the North region's schedule for Friday."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_schedule",
+        "arguments": {
+          "region": "North",
+          "when": {
+            "$pattern": "Friday"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Today's plan",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What's on the board today?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_schedule",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Assign a job",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Give job J-1042 to Technician 2 on Thursday at 13:00."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "assign_job",
+        "arguments": {
+          "job": {
+            "$pattern": "1042$"
+          },
+          "technician": {
+            "$pattern": "2$"
+          },
+          "when": {
+            "$pattern": "Thursday.*13:00"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Move a job",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Move J-1095 to Monday 14 December at 08:00, same technician."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "reschedule_job",
+        "arguments": {
+          "job": {
+            "$pattern": "1095$"
+          },
+          "when": {
+            "$pattern": "Monday.*08:00"
+          }
+        }
+      }
+    ]
+  }
+]

@@ -1,19 +1,21 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { runClaude } from './agents/claude.ts';
 import { scriptedAgent, type ScriptedKind } from './agents/scripted.ts';
 import type { Agent, AgentOutcome } from './agents/types.ts';
-import { buildBank, resetBank, startBank, withDb, type BankServer } from './app.ts';
+import { buildApp, hasBuild, resetApp, startApp, withDb, type AppServer } from './app.ts';
 import { assertMode, launchChrome, MODE_LABEL, waitForApp, type Mode } from './chrome.ts';
 import { appendRow, readCsv, type ResultRow } from './csv.ts';
-import { readFacts, readState, type Facts } from './facts.ts';
-import { mcpConfigJson } from './mcp.ts';
-import { BANK_DIR, packageVersion, REPO_DIR } from './paths.ts';
-import { LostCardReviewer } from './review.ts';
+import { readFacts, readState, type DbState, type Facts } from './facts.ts';
+import { isPageToolCall, mcpConfigJson } from './mcp.ts';
+import { packageVersion, REPO_DIR } from './paths.ts';
+import { DispatcherReviewer } from './review.ts';
+import { boardToolDefinitions, type ToolDefinitions } from './tooldefs.ts';
 import { printSummary, writeSummary } from './summarize.ts';
-import { checkRun, isRightLostCardForm, renderPrompt, START_PATH, TASKS, type Task } from './tasks.ts';
+import { checkRun, renderPrompt, START_PATH, TASKS, type Task } from './tasks.ts';
 
 export type AgentKind = 'claude' | ScriptedKind;
 
@@ -35,6 +37,8 @@ export interface BenchOptions {
   appPort: number;
   cdpPort: number;
   quiet?: boolean;
+  /** Run these tasks instead of TASKS (the end-to-end eval runs prompt variants of task 4). */
+  taskList?: Task[];
 }
 
 interface Item {
@@ -83,25 +87,28 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
   const resultsCsv = path.join(outDir, 'results.csv');
 
   if (!o.resume && fs.existsSync(resultsCsv)) throw new Error(`${resultsCsv} exists; pass --resume to continue it or choose another --out`);
+  const metaPath = path.join(outDir, 'meta.json');
+  if (fs.existsSync(metaPath) && (JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { app?: string }).app !== 'dispatch')
+    throw new Error(`${outDir} holds results of another app (the earlier banking benchmark); choose another --out`);
   const done = new Set(readCsv(resultsCsv).map((r) => `${r.task}|${r.mode}|${r.run}`));
 
   const items: Item[] = [];
   for (let run = 1; run <= o.n; run++)
     for (const id of o.tasks)
       for (const mode of o.modes) {
-        const task = TASKS.find((t) => t.id === id);
+        const task = (o.taskList ?? TASKS).find((t) => t.id === id);
         if (!task) throw new Error(`unknown task ${id}`);
         if (!done.has(`${id}|${MODE_LABEL[mode]}|${run}`)) items.push({ task, mode, run });
       }
 
-  if (o.build) await buildBank(log);
-  else if (!fs.existsSync(path.join(BANK_DIR, '.next/BUILD_ID'))) throw new Error('apps/bank has no production build; drop --no-build');
+  if (o.build) await buildApp(log);
+  else if (!hasBuild()) throw new Error('apps/dispatch has no production build; drop --no-build');
 
   const workers = Math.max(1, Math.min(o.concurrency, items.length || 1));
-  log(`Starting ${workers} bank server(s)…`);
-  const servers: BankServer[] = await Promise.all(
+  log(`Starting ${workers} app server(s)…`);
+  const servers: AppServer[] = await Promise.all(
     Array.from({ length: workers }, (_, k) =>
-      startBank({ port: o.appPort + k, dbPath: path.join(workDir, `worker-${k}.db`), logPath: path.join(workDir, `worker-${k}.log`) }),
+      startApp({ port: o.appPort + k, dbPath: path.join(workDir, `worker-${k}.db`), logPath: path.join(workDir, `worker-${k}.log`) }),
     ),
   );
 
@@ -110,13 +117,15 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
     // Expected values from the seed, once per worker database: they must be identical (deterministic seed).
     const factsPerWorker: Facts[] = [];
     for (const s of servers) {
-      await resetBank(s.baseUrl);
+      await resetApp(s.baseUrl);
       factsPerWorker.push(withDb(s.dbPath, readFacts));
     }
     const facts = factsPerWorker[0]!;
     if (factsPerWorker.some((f) => JSON.stringify(f) !== JSON.stringify(facts))) throw new Error('Seed is not deterministic: workers disagree on expected values');
 
-    writeMeta(o, outDir, facts);
+    // Slide 8: how many tools /board registers and how big their definitions are (read from the live page)
+    const toolDefs = await boardToolDefinitions(servers[0]!.baseUrl, o.cdpPort + workers).catch((e: Error) => ({ error: e.message }) as const);
+    writeMeta(o, outDir, facts, toolDefs);
     log(`${items.length} run(s) to go (${done.size} already in ${path.relative(process.cwd(), resultsCsv) || resultsCsv}); agent ${o.agent}${o.agent === 'claude' ? `, model ${o.model}` : ''}`);
 
     let next = 0;
@@ -186,22 +195,22 @@ export function toRow(record: Pick<RunRecord, 'task' | 'mode' | 'run' | 'success
     cost_usd: record.metrics.cost_usd,
     error: record.error,
     model_calls: record.metrics.api_calls,
-    page_tool_calls: record.tool_calls.filter((c) => c === 'execute_webmcp_tool').length,
+    page_tool_calls: record.tool_calls.filter(isPageToolCall).length,
   };
 }
 
 /** One task × mode × run. Returns null when the API failed and the item should be retried. */
-async function runOne(o: BenchOptions, item: Item, server: BankServer, facts: Facts, k: number, attempt: number): Promise<RunRecord | null> {
+async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Facts, k: number, attempt: number): Promise<RunRecord | null> {
   const { task, mode, run } = item;
   const startedAt = new Date();
-  await resetBank(server.baseUrl);
-  await task.setup?.(server.baseUrl);
+  await resetApp(server.baseUrl);
   const before = withDb(server.dbPath, readState);
 
   const chrome = await launchChrome({ mode, port: o.cdpPort + k, startUrl: server.baseUrl + START_PATH, headed: o.headed });
   // The agent works in an empty folder outside the repo: no CLAUDE.md, no project settings, no app sources.
   const runDir = fs.mkdtempSync(path.join(os.tmpdir(), `bench-run-${task.id}${mode}-`));
-  const reviewer = task.needsReviewer ? new LostCardReviewer(chrome.cdpUrl, server.dbPath, isRightLostCardForm) : null;
+  // The harness plays the dispatcher in every run: it declines dialogs the task does not allow, too.
+  const reviewer = new DispatcherReviewer({ cdpUrl: chrome.cdpUrl, baseUrl: server.baseUrl, dbPath: server.dbPath, policy: task.review ?? {} });
   try {
     const probe = await waitForApp(chrome.cdpUrl, mode, START_PATH);
     try {
@@ -214,7 +223,7 @@ async function runOne(o: BenchOptions, item: Item, server: BankServer, facts: Fa
     fs.writeFileSync(mcpConfigPath, mcpConfigJson(mode, chrome.cdpUrl, runDir));
     const prompt = renderPrompt(task, server.baseUrl);
     const id = `t${String(task.id).padStart(2, '0')}-${MODE_LABEL[mode]}-r${String(run).padStart(2, '0')}`;
-    const ctx = { mode, taskId: task.id, prompt, baseUrl: server.baseUrl, cdpUrl: chrome.cdpUrl, runDir, mcpConfigPath };
+    const ctx = { mode, taskId: task.script ?? task.id, prompt, baseUrl: server.baseUrl, cdpUrl: chrome.cdpUrl, runDir, mcpConfigPath };
 
     const agent: Agent =
       o.agent === 'claude'
@@ -232,7 +241,7 @@ async function runOne(o: BenchOptions, item: Item, server: BankServer, facts: Fa
             })
         : scriptedAgent(o.agent, facts);
 
-    reviewer?.start();
+    reviewer.start();
     const t0 = Date.now();
     let outcome: AgentOutcome;
     try {
@@ -244,9 +253,9 @@ async function runOne(o: BenchOptions, item: Item, server: BankServer, facts: Fa
     if (outcome.fatal) throw new FatalError(`task ${task.id} · ${mode}: ${outcome.error}`);
     if (outcome.retryable) return null;
 
-    const form = reviewer ? await reviewer.evidence() : null;
+    const review = await reviewer.finish();
     const after = withDb(server.dbPath, readState);
-    const check = checkRun(task, { finalText: outcome.finalText, facts, before, after, form });
+    const check = checkRun(task, { finalText: outcome.finalText, facts, before, after, review });
 
     const record: RunRecord = {
       task: task.id,
@@ -264,16 +273,16 @@ async function runOne(o: BenchOptions, item: Item, server: BankServer, facts: Fa
       wall_ms: wallMs,
       attempts: attempt,
     };
-    fs.writeFileSync(path.join(o.outDir, 'runs', `${id}.json`), JSON.stringify({ ...record, prompt, chrome: chrome.version, form, before, after }, null, 2));
+    fs.writeFileSync(path.join(o.outDir, 'runs', `${id}.json`), JSON.stringify({ ...record, prompt, chrome: chrome.version, review, before: summarizeState(before), after: summarizeState(after) }, null, 2));
     return record;
   } finally {
-    reviewer?.stop();
+    reviewer.stop();
     await chrome.close();
     fs.rmSync(runDir, { recursive: true, force: true });
   }
 }
 
-function writeMeta(o: BenchOptions, outDir: string, facts: Facts) {
+function writeMeta(o: BenchOptions, outDir: string, facts: Facts, toolDefs: ToolDefinitions | { error: string }) {
   const metaPath = path.join(outDir, 'meta.json');
   const previous = fs.existsSync(metaPath) ? (JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { sessions?: unknown[] }) : null;
   const session = {
@@ -291,10 +300,24 @@ function writeMeta(o: BenchOptions, outDir: string, facts: Facts) {
     node: process.version,
     platform: `${os.platform()} ${os.release()} ${os.arch()}`,
     playwright_mcp: packageVersion('@playwright/mcp'),
-    chrome_devtools_mcp: packageVersion('chrome-devtools-mcp'),
+    mcp_modes: 'A: Playwright MCP --no-webmcp, Chrome --disable-features=WebMCP; B: Playwright MCP (page tools on), Chrome --enable-features=WebMCP',
     playwright_core: packageVersion('playwright-core'),
     git_commit: sh('git', ['rev-parse', '--short', 'HEAD']),
     git_dirty: sh('git', ['status', '--porcelain']).length > 0,
   };
-  fs.writeFileSync(metaPath, JSON.stringify({ app_today: process.env.APP_TODAY ?? '2026-12-09', expected: facts, sessions: [...(previous?.sessions ?? []), session] }, null, 2));
+  fs.writeFileSync(
+    metaPath,
+    JSON.stringify({ app: 'dispatch', app_today: process.env.APP_TODAY ?? '2026-12-09', expected: facts, board_tools: toolDefs, sessions: [...(previous?.sessions ?? []), session] }, null, 2),
+  );
+}
+
+/** The run file keeps what can change: not the 158 unchanged jobs. */
+function summarizeState(state: DbState) {
+  return {
+    proposals: state.proposals,
+    absences: state.absences,
+    outbox: state.outbox,
+    cancelled: state.jobs.filter((j) => j.status === 'cancelled').map((j) => j.id),
+    jobs_sha256: createHash('sha256').update(JSON.stringify(state.jobs.map((j) => [j.id, j.status, j.technician_id, j.date, j.start_hour]))).digest('hex').slice(0, 16),
+  };
 }

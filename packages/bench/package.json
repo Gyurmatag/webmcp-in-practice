@@ -2,22 +2,26 @@
   "name": "bench",
   "private": true,
   "type": "module",
-  "description": "Benchmark harness: UI automation (Playwright MCP) vs WebMCP (Chrome DevTools MCP) on the banking demo",
+  "description": "Benchmark harness on the dispatch board: UI automation vs WebMCP, both through Playwright MCP",
   "scripts": {
     "bench": "node src/cli.ts",
     "selftest": "node src/selftest.ts",
     "mcp-check": "node src/mcp-check.ts",
+    "e2e": "node src/e2e.ts",
+    "evals:smoke": "node src/evals.ts smoke",
+    "evals:schemas": "node src/evals.ts schemas",
+    "evals:local": "node src/evals.ts local",
     "summary": "node src/summarize.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@playwright/mcp": "0.0.86",
-    "chrome-devtools-mcp": "1.15.0",
     "playwright-core": "1.65.2"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "webmcp-evals": "0.1.1"
   }
 }
