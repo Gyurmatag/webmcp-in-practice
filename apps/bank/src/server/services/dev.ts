@@ -3,6 +3,7 @@ import { getDb, resetDatabase } from '../db';
 import { forbidden } from '../errors';
 import { accountsSummary } from './accounts';
 import { listCards } from './cards';
+import { loanState } from './loans';
 
 /** Test and benchmark hooks. Off unless BANK_DEV_ENDPOINTS=1; never enable in production. */
 export function assertDevEndpoints() {
@@ -16,7 +17,7 @@ export function resetDemoData() {
 /** A DB probe: what changed, without trusting the agent's word. */
 export async function demoState(userId: string) {
   const db = getDb();
-  const [summary, cards, plans, transactions, downloads, audit] = await Promise.all([
+  const [summary, cards, plans, transactions, downloads, audit, loanApplications] = await Promise.all([
     accountsSummary(userId),
     listCards(userId),
     db.all(
@@ -26,6 +27,7 @@ export async function demoState(userId: string) {
     db.first<{ n: number }>('SELECT COUNT(*) AS n FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE a.user_id = ?', userId),
     db.all('SELECT account_id, month, at FROM statement_downloads WHERE user_id = ? ORDER BY id', userId),
     db.all('SELECT tool, ok, ms, message, at FROM tool_audit WHERE user_id = ? ORDER BY id', userId),
+    loanState(userId),
   ]);
   return {
     accounts: summary.accounts,
@@ -35,5 +37,6 @@ export async function demoState(userId: string) {
     transaction_count: transactions!.n,
     statement_downloads: downloads,
     tool_audit: audit,
+    loan_applications: loanApplications,
   };
 }

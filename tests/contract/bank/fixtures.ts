@@ -19,6 +19,19 @@ export interface DemoState {
   transaction_count: number;
   statement_downloads: { account_id: string; month: string }[];
   tool_audit: { tool: string; ok: number; message: string | null }[];
+  loan_applications: {
+    id: string;
+    status: 'draft' | 'submitted';
+    step: number;
+    product: string | null;
+    amount: number | null;
+    term_months: number | null;
+    personal: Record<string, string> | null;
+    income: Record<string, string | number> | null;
+    filled_by: Record<string, 'assistant' | 'customer'>;
+    documents: { doc_type: string; file_name: string }[];
+    submitted_at: string | null;
+  }[];
 }
 
 /** Wait until the page hydrated and every pending registerTool() settled. */

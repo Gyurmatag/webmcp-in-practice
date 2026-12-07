@@ -10,8 +10,10 @@ const bricolage = Bricolage_Grotesque({ subsets: ['latin'], weight: ['600', '700
 const manrope = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-manrope' });
 
 export const metadata: Metadata = {
-  title: { default: 'Banking demo', template: '%s · Banking demo' },
+  title: { default: 'Online banking (demo)', template: '%s · Online banking (demo)' },
   description: 'A demo bank that exposes WebMCP tools to AI agents.',
+  // No favicon (no logos), and no /favicon.ico 404 in the console that agents read
+  icons: { icon: 'data:,' },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

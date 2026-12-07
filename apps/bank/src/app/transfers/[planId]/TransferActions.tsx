@@ -82,7 +82,7 @@ export function TransferActions({ planId, summary, editHref }: Props) {
           <div className="mt-5 rounded-xl bg-navy p-4 text-white" data-testid="mock-phone">
             <div className="text-[11px] font-semibold tracking-wide text-white/50 uppercase">Phone notification · demo</div>
             <div className="mt-1 text-sm">
-              Banking demo: your code for {summary} is{' '}
+              Online banking (demo): your code for {summary} is{' '}
               <span className="tabular font-mono text-base font-bold tracking-widest" data-testid="sca-code-hint">
                 {phoneCode ?? '······'}
               </span>

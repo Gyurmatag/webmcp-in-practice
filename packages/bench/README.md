@@ -14,7 +14,14 @@ pnpm bench --n 3             # pipeline check: 10 tasks × 2 modes × 3 = 60 run
 pnpm bench --n 10 --concurrency 3
 pnpm bench:e2e               # end-to-end eval: task 4 in 20 wordings × 5 runs, mode B (100 runs)
 pnpm bench:evals             # tool evals, smoke run: no model, no key
+pnpm bench:loan-check        # no model calls: Demo 2's live script (slide 35) through the same Playwright MCP
 ```
+
+`bench:loan-check` is a dry run of the loan application on `apps/bank`: the harness calls the page tools the way the
+agent would (`webmcp_calculate_installment`, `webmcp_check_eligibility`, then the three step forms) and plays the
+customer, clicking Next with real CDP mouse events. Playwright MCP 0.0.86 offers the next step's form tool only after
+the agent's next look at the page (snapshot, click or navigation), not right after the call returns; the step result
+tells the agent to list the tools again.
 
 Results go to `packages/bench/results/<date>-dispatch-<model>-n<N>/` (the e2e eval to
 `<date>-e2e-task4-<model>-n5/`). An interrupted run continues with `--out <that folder> --resume`.

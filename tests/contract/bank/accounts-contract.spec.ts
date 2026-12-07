@@ -1,4 +1,4 @@
-// The test from slide 28 ("Contract tests in CI"), as written on the slide.
+// The contract test from an earlier version of the deck (accounts and transfers; no longer on a slide).
 import { expect, test } from './fixtures';
 
 test('banking tools contract', async ({ page }) => {

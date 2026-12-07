@@ -6,11 +6,11 @@ rules for working on the code are in [CLAUDE.md](CLAUDE.md).
 | Path | What it is | Status |
 |---|---|---|
 | `apps/dispatch` | **Demo 1, Dispatch board (demo)**: a field-service board with 8 technicians, jobs, proposals (ghost blocks), role switch | Phase A ✅ |
-| `apps/bank` | **Demo 2, Online banking (demo)**: accounts, transactions, transfers, cards, statements; the loan application comes in Phase C | Phase 1 ✅, Phase C next |
+| `apps/bank` | **Demo 2, Online banking (demo)**: the five-step loan application on `/loans/apply` (slides 33–35), plus the earlier accounts, transactions, transfers, cards and statements | Phase C ✅ |
 | `packages/webmcp-kit` | `defineTool`, `instrumentTool` (telemetry, fixable errors, budgets), `useWebMCPTools` React hook (slide 17), readiness signal, feature detection | ✅ |
 | `tests/contract` | Playwright `page.webmcp` contract tests (own project with `--enable-features=WebMCP`), one config per app | ✅ |
 | `scripts/devtools-mcp-check-dispatch.mjs` | Runs every dispatch tool through Chrome DevTools MCP (`list_webmcp_tools`, `execute_webmcp_tool`) | ✅ |
-| `packages/bench` | Benchmark harness, UI automation vs WebMCP, DB-checked | bank version ✅, dispatch version in Phase B |
+| `packages/bench` | Benchmark harness on the dispatch board, UI automation vs WebMCP, DB-checked | Phase B ✅ (real runs: György's login) |
 
 ## Requirements
 
@@ -109,16 +109,43 @@ WebMCP tools and find a 2-hour gas slot on Thursday afternoon".
 **By hand in Chrome**: open `chrome://flags`, enable `#enable-webmcp-testing` and `#devtools-webmcp-support`, relaunch,
 open http://localhost:3000/board, then DevTools → Application → WebMCP.
 
-## Demo 2: online banking
+## Demo 2: online banking, the loan application
 
 ```bash
 pnpm install
-pnpm dev:bank          # http://localhost:3000 (signs you in as "Demo customer")
+pnpm dev:bank          # http://localhost:3000/loans/apply (signs you in as "Demo customer")
 pnpm reset:bank        # reload the deterministic seed while the server runs
 ```
 
 Data lives in `apps/bank/.data/bank.db` (SQLite, created and seeded on first request). `APP_TODAY=2026-12-09` fixes
 "today", so "last month" is always November 2026 and the same seed gives the same answers.
+
+### The loan application (`/loans/apply`, slides 33–35)
+
+Five steps: **1 Amount and term** (live calculator), **2 Personal details** and **3 Income** (prefilled from the demo
+customer's profile), **4 Documents** (the customer uploads what is missing), **5 Review and sign** (the full offer,
+then **Sign and submit** with the mock SCA code: a human button, never a tool).
+
+| Tool | Kind | Where | Annotations |
+|---|---|---|---|
+| `calculate_installment` | imperative; the calculator on the page shows the result ("Calculated by your assistant") | every step | read-only |
+| `check_eligibility` | imperative; soft check from the profile only (no credit bureau), likely / unlikely with reasons | every step | read-only |
+| `compare_loan_offers` | imperative; car loan vs personal loan for the same amount and term | every step | read-only |
+| `list_missing_documents` | imperative; for the current application | every step | read-only |
+| `loan_details` | declarative form, no `toolautosubmit` | step 1 only | |
+| `personal_details` | declarative form, no `toolautosubmit` | step 2 only | |
+| `income_details` | declarative form, no `toolautosubmit` | step 3 only | |
+
+Each step form is self-contained and registered only while its step is on screen. Its submit handler saves the step
+and, when the assistant filled it, answers the pending call with `respondWith`: what was saved and which form is on
+screen now (with the profile values to fill it with), so the agent re-lists the tools and goes on. The customer clicks
+Next every time. The read-only tools never write: an empty application is stored only at the customer's first Next.
+
+Products (fictional, fixed rates, whole forints): **Car loan** 9.9 % nominal, 1.5 % disbursement fee, 1–20 million
+HUF; **Personal loan** 13.9 %, no fee, 0.2–10 million HUF; 12–84 months. The live demo (slide 35): "I need 3 million
+forints for a car, over 4 years…" → car loan, 48 months, **75,944 HUF a month**, APR (THM) 11.2 %, total cost 690,312
+HUF (the personal loan would be 81,829 a month). Eligibility: repayments up to 50 % of net income, at least 3 months
+in the current job, at most 70 years old at the end of the term.
 
 ### Tools per route (bank)
 
@@ -129,6 +156,7 @@ Data lives in `apps/bank/.data/bank.db` (SQLite, created and seeded on first req
 | `/cards` | `freeze_card`, `unfreeze_card`, `report_lost_card` (declarative form, no `toolautosubmit`) | consequential |
 | `/statements` | `get_statement` (downloads the PDF in the page) | read-only |
 | `/transfers/[plan_id]` | `get_transfer_status` | read-only |
+| `/loans/apply` | see the table above | |
 
 Tools register when the route mounts and unregister (abort) when it unmounts. No tool can move money:
 `draft_transfer` stores a plan bound to a SHA-256 hash of the exact values and opens the review screen; only the user's
@@ -140,9 +168,11 @@ server services (`apps/bank/src/server/services`). Input contracts are shared zo
 
 ### Contract tests and DevTools MCP check (bank)
 
-`pnpm test:contract:bank` builds the bank app and starts it on port 3100 with its own database (`.data/test.db`);
-`tests/contract/bank/slide28.spec.ts` is the contract test from the earlier deck. `pnpm check:devtools:bank` runs every
-bank tool through Chrome DevTools MCP.
+`pnpm test:contract:bank` builds the bank app and starts it on port 3100 with its own database (`.data/test.db`).
+`tests/contract/bank/loans.spec.ts` covers the loan application: the tool list per step, read-only annotations,
+`isError` for amount 0 and term 200, the agent filling steps 1–3 while the customer clicks Next, and that no tool can
+submit (only the customer's Sign and submit with the code does). `pnpm check:devtools:bank` runs the earlier bank
+tools through Chrome DevTools MCP.
 
 ## Benchmark (on the dispatch board)
 
@@ -152,6 +182,7 @@ A = Playwright MCP with `--no-webmcp` (Chrome with WebMCP off), B = the same Pla
 ```bash
 pnpm bench:selftest     # no model calls: proves the checker (oracle passes, no-op and saboteur fail)
 pnpm bench:mcp-check    # no model calls: what each mode's agent sees
+pnpm bench:loan-check   # no model calls: Demo 2's live script (slide 35) through Playwright MCP, the harness clicks Next
 pnpm bench:evals        # no model calls: the tool evals (slide 37) as a smoke run on the live pages
 pnpm bench --n 3        # real runs with the Claude Code CLI (your login): 60 runs
 pnpm bench:e2e          # end-to-end eval: task 4, 20 prompts × 5 runs in mode B, pass rate (your login)
@@ -166,4 +197,4 @@ servers, never in production):
 
 - `POST /api/dev/reset`: reload the seed
 - `GET /api/dev/state`: DB probe (dispatch: jobs, proposals, absences, outbox, audit; bank: balances, cards,
-  transfer plans, statement downloads, tool audit log)
+  transfer plans, statement downloads, tool audit log, loan applications)

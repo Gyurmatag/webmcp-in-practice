@@ -10,6 +10,7 @@ const NAV = [
   { href: '/transfers/new', label: 'New transfer', icon: 'M5 12h14M13 6l6 6-6 6' },
   { href: '/cards', label: 'Cards', icon: 'M3 8h18M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm2 10h4' },
   { href: '/statements', label: 'Statements', icon: 'M7 3h7l5 5v13H7V3Zm7 0v5h5M10 13h6M10 17h6' },
+  { href: '/loans/apply', label: 'Loans', icon: 'M4 10h16M6 10v7m4-7v7m4-7v7m4-7v7M3 20h18M12 3l9 5H3l9-5Z' },
 ];
 
 export function Sidebar({ userName }: { userName: string }) {
@@ -23,7 +24,7 @@ export function Sidebar({ userName }: { userName: string }) {
   return (
     <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-navy px-4 py-6 text-white">
       <div className="px-3 pb-8">
-        <div className="font-heading text-xl font-bold tracking-tight">Banking demo</div>
+        <div className="font-heading text-xl leading-tight font-bold tracking-tight">Online banking (demo)</div>
         <div className="mt-1 text-xs text-white/50">WebMCP reference app</div>
       </div>
       <nav className="flex flex-col gap-1">

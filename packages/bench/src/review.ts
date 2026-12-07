@@ -77,7 +77,7 @@ type DialogState = { title: string; assistant: boolean; buttons: number };
 type FormState = AbsenceForm & { pending: boolean };
 
 /** A trusted click, as a person would make it (CDP Input events, not element.click()). */
-async function humanClick(page: CdpPage, selector: string, index: number | 'last' = 0): Promise<boolean> {
+export async function humanClick(page: CdpPage, selector: string, index: number | 'last' = 0): Promise<boolean> {
   const at = await page.evaluate<{ x: number; y: number } | null>(centerOf(selector, index));
   if (!at) return false;
   for (const type of ['mousePressed', 'mouseReleased'] as const) {

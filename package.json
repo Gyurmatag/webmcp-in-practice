@@ -16,6 +16,7 @@
     "bench": "pnpm --filter bench bench",
     "bench:selftest": "pnpm --filter bench selftest",
     "bench:mcp-check": "pnpm --filter bench mcp-check",
+    "bench:loan-check": "pnpm --filter bench loan-check",
     "bench:e2e": "pnpm --filter bench e2e",
     "bench:evals": "pnpm --filter bench evals:smoke",
     "dev:dispatch": "pnpm --filter dispatch dev",

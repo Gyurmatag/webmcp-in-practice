@@ -19,10 +19,12 @@ export interface Db {
 class SqliteDb implements Db {
   constructor(readonly raw: DatabaseSync) {}
   async all<T>(sql: string, ...params: SQLInputValue[]) {
-    return this.raw.prepare(sql).all(...params) as T[];
+    // node:sqlite rows have a null prototype; React only passes plain objects to client components
+    return this.raw.prepare(sql).all(...params).map((row) => ({ ...row })) as T[];
   }
   async first<T>(sql: string, ...params: SQLInputValue[]) {
-    return (this.raw.prepare(sql).get(...params) as T | undefined) ?? null;
+    const row = this.raw.prepare(sql).get(...params);
+    return row ? ({ ...row } as T) : null;
   }
   async run(sql: string, ...params: SQLInputValue[]) {
     const result = this.raw.prepare(sql).run(...params);

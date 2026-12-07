@@ -77,7 +77,7 @@ export async function statementPdf(userId: string, accountId: string, month: str
   const s = await buildStatement(userId, accountId, month);
   const money = (m: number) => formatMinor(m, s.account.currency).replace('−', '-');
   const header: PdfLine[] = [
-    { text: 'Banking demo', bold: true, size: 16 },
+    { text: 'Online banking (demo)', bold: true, size: 16 },
     { text: `Account statement  ${monthLabel(month)}`, bold: true, size: 12, gap: 6 },
     { text: `${s.account.name}   ${maskIban(s.account.iban)}   ${s.account.currency}`, gap: 8 },
     { text: `Period ${s.from} to ${s.to}`, gap: 2 },

@@ -10,7 +10,7 @@ import { toMinor } from '../domain/money';
 import { DEMO_SESSION, OTHER_SESSION } from '../domain/session';
 
 /** Bump when the seed changes: open() reseeds databases with an older version. */
-export const SEED_VERSION = '2026-12-07.1';
+export const SEED_VERSION = '2026-12-07.2';
 
 export const SEED_START = '2026-06-01';
 
@@ -52,6 +52,22 @@ CREATE TABLE transfer_plans (
 );
 CREATE TABLE statement_downloads (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, account_id TEXT NOT NULL, month TEXT NOT NULL, at TEXT NOT NULL
+);
+CREATE TABLE customer_profiles (
+  user_id TEXT PRIMARY KEY REFERENCES users(id), full_name TEXT NOT NULL, date_of_birth TEXT NOT NULL,
+  address TEXT NOT NULL, phone TEXT NOT NULL, email TEXT NOT NULL, employer TEXT NOT NULL,
+  employment_type TEXT NOT NULL, employed_since TEXT NOT NULL, net_monthly_income INTEGER NOT NULL,
+  monthly_obligations INTEGER NOT NULL, documents_on_file TEXT NOT NULL
+);
+CREATE TABLE loan_applications (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL CHECK (status IN ('draft', 'submitted')), step INTEGER NOT NULL,
+  purpose TEXT, product TEXT, amount INTEGER, term_months INTEGER, personal TEXT, income TEXT,
+  filled_by TEXT NOT NULL DEFAULT '{}', sca_code TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, submitted_at TEXT
+);
+CREATE TABLE loan_documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, application_id TEXT NOT NULL REFERENCES loan_applications(id),
+  doc_type TEXT NOT NULL, file_name TEXT NOT NULL, size INTEGER NOT NULL, uploaded_at TEXT NOT NULL
 );
 CREATE TABLE tool_audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, at TEXT NOT NULL, tool TEXT NOT NULL,
@@ -191,6 +207,12 @@ export function seedDatabase(run: Run, today = APP_TODAY): void {
   payee('pay_internet', 'u_1', 'Internet provider', 'HU00 9990 0000 0000 0000 0000 7003', 'utilities', 'Internet', null, 3);
   payee('pay_savings', 'u_1', 'Savings account', 'HU00 9990 0000 0000 0000 0000 6789', 'savings', 'Monthly savings', 'acc_savings', 4);
   payee('pay_u2_landlord', 'u_2', 'Landlord', 'HU00 9990 0000 0000 0000 0000 7099', 'housing', 'Rent', null, 1);
+
+  // The customer profile the loan application prefills from (generic values; nothing real).
+  const profile = (user: string, p: (string | number)[]) =>
+    run('INSERT INTO customer_profiles VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', user, ...p);
+  profile('u_1', ['Demo customer', '1988-04-12', 'Example utca 12, 1111 Budapest', '+36 30 000 0000', 'demo.customer@example.com', 'Employer 1207', 'permanent', '2019-03-01', 720_000, 25_000, 'identity,address']);
+  profile('u_2', ['Other customer', '1975-09-30', 'Example utca 40, 1111 Budapest', '+36 30 000 0001', 'other.customer@example.com', 'Employer 3310', 'permanent', '2012-06-01', 540_000, 0, 'identity,address']);
 
   const txs = generateTransactions(today);
   txs.push(

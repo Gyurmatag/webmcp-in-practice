@@ -3,6 +3,7 @@
  * which call the same server services. One implementation, two callers.
  */
 import { ToolError } from '@webmcp-in-practice/webmcp-kit';
+import type { ApplicationView, DocumentType, Quote } from '@/domain/loans';
 import type { SearchTransactionsInput, SpendingSummaryInput, DraftTransferInput } from '@/domain/schemas';
 
 export class ApiError extends ToolError {
@@ -129,4 +130,26 @@ export const statements = {
 export const audit = {
   record: (entry: { tool: string; ok: boolean; ms: number; message?: string }) =>
     request<void>('/api/audit', { method: 'POST', body: entry }).catch(() => undefined),
+};
+
+type Raw = string | number | undefined;
+
+/** /loans/apply. The tools read; the step forms save on the customer's Next; only the customer signs. */
+export const loans = {
+  quote: (input: { amount?: Raw; term_months?: Raw; product?: string }, { signal }: WithSignal = {}) =>
+    request<Quote>(`/api/loans/quote${qs(input)}`, { signal }),
+  compare: (input: { amount?: Raw; term_months?: Raw }, { signal }: WithSignal = {}) =>
+    request<Record<string, unknown>>(`/api/loans/compare${qs(input)}`, { signal }),
+  eligibility: (input: { amount?: Raw; term_months?: Raw; product?: string }, { signal }: WithSignal = {}) =>
+    request<Record<string, unknown>>(`/api/loans/eligibility${qs(input)}`, { signal }),
+  missingDocuments: ({ signal }: WithSignal = {}) => request<Record<string, unknown>>('/api/loans/application/documents', { signal }),
+  application: () => request<ApplicationView>('/api/loans/application'),
+  save: (step: 'details' | 'personal' | 'income', values: Record<string, unknown>, { agent }: { agent?: boolean } = {}) =>
+    request<ApplicationView>(`/api/loans/application/${step}`, { method: 'POST', body: values, agent }),
+  upload: (doc_type: DocumentType, file: { name: string; size: number }) =>
+    request<ApplicationView>('/api/loans/application/upload', { method: 'POST', body: { doc_type, file_name: file.name, size: file.size } }),
+  goTo: (step: number) => request<ApplicationView>('/api/loans/application/step', { method: 'POST', body: { step } }),
+  requestCode: () => request<{ code: string }>('/api/loans/application/sign-code', { method: 'POST' }),
+  submit: (code: string) => request<ApplicationView & { message: string }>('/api/loans/application/submit', { method: 'POST', body: { code } }),
+  startNew: () => request<ApplicationView>('/api/loans/application/new', { method: 'POST' }),
 };
