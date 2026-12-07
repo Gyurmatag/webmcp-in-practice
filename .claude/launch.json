@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "bank",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "bank", "dev"],
+      "port": 3000
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "webmcp-in-practice",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.13.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:bank": "pnpm --filter bank dev",
+    "build:bank": "pnpm --filter bank build",
+    "test:contract": "pnpm --filter contract-tests test",
+    "typecheck": "pnpm -r typecheck",
+    "check:devtools": "node scripts/devtools-mcp-check.mjs",
+    "reset:bank": "curl -s -X POST http://localhost:3000/api/dev/reset"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  }
+}
