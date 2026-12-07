@@ -89,17 +89,33 @@ after the run.
 | `input_tokens` | all prompt tokens the model processed: uncached + cache reads + cache writes |
 | `output_tokens`, `total_tokens` | |
 | `duration_ms` | the CLI's wall time for the session |
-| `turns` | `num_turns` from the CLI (model round trips) |
+| `turns` | `num_turns` from the CLI. It is tool calls + 1, not model round trips: parallel tool calls inflate it |
 | `cost_usd` | `total_cost_usd` from the CLI |
 | `error` | timeout, API error, permission denial; empty when the agent finished |
+| `model_calls` | distinct model responses in the transcript: the real round trips (use this for "round trips") |
+| `page_tool_calls` | `execute_webmcp_tool` calls; 0 means the run did not use WebMCP at all |
+
+The first eleven columns are the brief's; the last two were added after the N=3 check showed that `turns` does not
+count round trips.
 
 `results_summary.csv`: per task and mode, then an `all` row per mode: runs, successes, success rate, medians of
-every metric, total cost. Overall medians pool all runs of a mode (not a median of medians). A timed-out run
+every metric, total cost, and how many runs used page tools. Overall medians pool all runs of a mode (not a median of medians). A timed-out run
 counts as a failure; its tokens come from the stream and it has no cost.
 
 `runs/<task>-<mode>-<run>.json`: what the checker saw (DB state before and after, the form, the agent's tool
 calls and final text). `runs/*.stream.jsonl` (the full agent transcript) and `work/` stay local (gitignored).
-`meta.json`: model, CLI and server versions, git commit, expected values.
+`meta.json`: model, CLI and server versions, git commit, expected values. `node src/rebuild.ts <folder>` rebuilds
+both CSVs from `runs/*.json`, the source of truth.
+
+**What mode B really measures.** Chrome DevTools MCP shows a page's tools only in the responses of `list_pages`,
+`select_page`, `navigate_page` and `list_webmcp_tools`. When the agent moves to another route by clicking a link
+inside the app, nobody tells it that the new page has tools, so it may just click the button in front of it.
+`page_tool_calls` makes this visible per run. A WebMCP-native agent (one that receives the page's tool list
+whenever it changes) would not have this gap; DevTools MCP is a debugging client, not that agent.
+
+Tokens do not depend on prompt caching (cache reads and writes are both counted); cost does. The first run of a
+batch writes the cache (billed above normal input) and later runs within the hour read it (billed far below), so
+compare cost on medians over several runs, not on a single run.
 
 Durations are affected by `--concurrency` (several Chromes and app servers at once). Modes interleave in the
 queue, so both see the same load; for the cleanest times use `--concurrency 1`.

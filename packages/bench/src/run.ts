@@ -7,7 +7,7 @@ import { scriptedAgent, type ScriptedKind } from './agents/scripted.ts';
 import type { Agent, AgentOutcome } from './agents/types.ts';
 import { buildBank, resetBank, startBank, withDb, type BankServer } from './app.ts';
 import { assertMode, launchChrome, MODE_LABEL, waitForApp, type Mode } from './chrome.ts';
-import { appendRow, readCsv } from './csv.ts';
+import { appendRow, readCsv, type ResultRow } from './csv.ts';
 import { readFacts, readState, type Facts } from './facts.ts';
 import { mcpConfigJson } from './mcp.ts';
 import { BANK_DIR, packageVersion, REPO_DIR } from './paths.ts';
@@ -145,26 +145,14 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
           return;
         }
         records.push(record);
-        appendRow(resultsCsv, {
-          task: record.task,
-          mode: record.mode,
-          run: record.run,
-          success: record.success ? 1 : 0,
-          input_tokens: record.metrics.input_tokens,
-          output_tokens: record.metrics.output_tokens,
-          total_tokens: record.metrics.total_tokens,
-          duration_ms: record.metrics.duration_ms,
-          turns: record.metrics.turns,
-          cost_usd: record.metrics.cost_usd,
-          error: record.error,
-        });
+        appendRow(resultsCsv, toRow(record));
         finished++;
         const m = record.metrics;
         log(
           `[${String(finished).padStart(String(total).length)}/${total}] task ${String(record.task).padStart(2)} · ${record.mode.padEnd(13)} · run ${record.run}  ${record.success ? '✓' : '✗'}` +
             (m.duration_ms !== undefined ? `  ${(m.duration_ms / 1000).toFixed(1)} s` : '') +
             (m.total_tokens !== undefined ? `  ${m.total_tokens.toLocaleString('en-US')} tok` : '') +
-            (m.turns !== undefined ? `  ${m.turns} turns` : '') +
+            (m.api_calls !== undefined ? `  ${m.api_calls} model calls` : '') +
             (m.cost_usd !== undefined ? `  $${m.cost_usd.toFixed(3)}` : '') +
             `  ${record.error ? `[${record.error}] ` : ''}${record.detail}`,
         );
@@ -182,6 +170,24 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
     printSummary(summary, log);
   }
   return { records, outDir };
+}
+
+export function toRow(record: Pick<RunRecord, 'task' | 'mode' | 'run' | 'success' | 'metrics' | 'error' | 'tool_calls'>): ResultRow {
+  return {
+    task: record.task,
+    mode: record.mode,
+    run: record.run,
+    success: record.success ? 1 : 0,
+    input_tokens: record.metrics.input_tokens,
+    output_tokens: record.metrics.output_tokens,
+    total_tokens: record.metrics.total_tokens,
+    duration_ms: record.metrics.duration_ms,
+    turns: record.metrics.turns,
+    cost_usd: record.metrics.cost_usd,
+    error: record.error,
+    model_calls: record.metrics.api_calls,
+    page_tool_calls: record.tool_calls.filter((c) => c === 'execute_webmcp_tool').length,
+  };
 }
 
 /** One task × mode × run. Returns null when the API failed and the item should be retried. */

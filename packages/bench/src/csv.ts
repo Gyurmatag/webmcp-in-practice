@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 
-export const RESULT_COLUMNS = ['task', 'mode', 'run', 'success', 'input_tokens', 'output_tokens', 'total_tokens', 'duration_ms', 'turns', 'cost_usd', 'error'] as const;
+/**
+ * The brief's columns, then two more: `model_calls` (distinct model responses: the real round trips; the CLI's
+ * `turns` is tool calls + 1) and `page_tool_calls` (execute_webmcp_tool calls: did the run use WebMCP at all).
+ */
+export const RESULT_COLUMNS = ['task', 'mode', 'run', 'success', 'input_tokens', 'output_tokens', 'total_tokens', 'duration_ms', 'turns', 'cost_usd', 'error', 'model_calls', 'page_tool_calls'] as const;
 export type ResultRow = Record<(typeof RESULT_COLUMNS)[number], string | number | null | undefined>;
 
 const cell = (v: unknown) => {

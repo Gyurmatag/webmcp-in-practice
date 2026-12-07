@@ -5,8 +5,8 @@ import { readCsv, toCsv } from './csv.ts';
 
 export const SUMMARY_COLUMNS = [
   'task', 'mode', 'runs', 'successes', 'success_rate',
-  'median_input_tokens', 'median_output_tokens', 'median_total_tokens', 'median_duration_ms', 'median_turns', 'median_cost_usd',
-  'total_cost_usd',
+  'median_input_tokens', 'median_output_tokens', 'median_total_tokens', 'median_duration_ms', 'median_model_calls', 'median_turns', 'median_cost_usd',
+  'total_cost_usd', 'runs_using_page_tools',
 ] as const;
 
 export function median(values: number[]): number | null {
@@ -32,9 +32,11 @@ function summarizeGroup(task: string, mode: string, rows: Record<string, string>
     median_output_tokens: round(median(nums(rows, 'output_tokens'))),
     median_total_tokens: round(median(nums(rows, 'total_tokens'))),
     median_duration_ms: round(median(nums(rows, 'duration_ms'))),
+    median_model_calls: round(median(nums(rows, 'model_calls')), 1),
     median_turns: round(median(nums(rows, 'turns')), 1),
     median_cost_usd: round(median(cost), 4),
     total_cost_usd: round(cost.reduce((s, c) => s + c, 0), 4),
+    runs_using_page_tools: rows.filter((r) => Number(r.page_tool_calls) > 0).length,
   };
 }
 
@@ -63,10 +65,12 @@ export function writeSummary(outDir: string) {
 
 export function printSummary(summary: ReturnType<typeof summarize>, log: (s: string) => void = console.log) {
   const fmt = (v: number | null, unit = '') => (v === null ? '–' : `${v.toLocaleString('en-US')}${unit}`);
-  log('task  mode            success   tokens(med)  time(med)  turns(med)  cost(med)');
+  log('task  mode            success   tokens(med)  time(med)  model calls(med)  cost(med)  used page tools');
   for (const s of summary) {
+    const time = fmt(s.median_duration_ms === null ? null : Math.round(s.median_duration_ms / 100) / 10, ' s');
+    const cost = s.median_cost_usd === null ? '–' : `$${s.median_cost_usd.toFixed(3)}`;
     log(
-      `${s.task.padEnd(5)} ${s.mode.padEnd(15)} ${`${s.successes}/${s.runs}`.padEnd(9)} ${fmt(s.median_total_tokens).padStart(11)}  ${fmt(s.median_duration_ms === null ? null : Math.round(s.median_duration_ms / 100) / 10, ' s').padStart(9)}  ${fmt(s.median_turns).padStart(10)}  ${s.median_cost_usd === null ? '–' : `$${s.median_cost_usd.toFixed(3)}`}`,
+      `${s.task.padEnd(5)} ${s.mode.padEnd(15)} ${`${s.successes}/${s.runs}`.padEnd(9)} ${fmt(s.median_total_tokens).padStart(11)}  ${time.padStart(9)}  ${fmt(s.median_model_calls).padStart(16)}  ${cost.padStart(9)}  ${s.runs_using_page_tools}/${s.runs}`,
     );
   }
 }
