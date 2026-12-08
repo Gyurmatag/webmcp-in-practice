@@ -4,7 +4,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
-const base = process.argv[2] ?? 'http://localhost:3000';
+const base = process.argv[2] ?? 'http://localhost:3001';
 const transport = new StdioClientTransport({
   command: 'npx',
   args: ['-y', 'chrome-devtools-mcp@latest', '--categoryExperimentalWebmcp', '--chromeArg=--enable-features=WebMCP', '--headless', '--isolated'],

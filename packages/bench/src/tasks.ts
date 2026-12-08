@@ -33,16 +33,24 @@ export interface Task {
 export const START_PATH = '/board';
 export const APP_DATE = 'Wednesday 9 December 2026';
 
+/** Who the agent works for and where the app is. The live demos (pnpm demo:agent) use the same words. */
+export const dispatcherIntro = (baseUrl: string) =>
+  `You are an assistant for a dispatcher of a field-service company. The dispatch board web app is open in the browser at ${baseUrl}${START_PATH}, and the dispatcher is signed in. Today is ${APP_DATE}.`;
+
+export const DISPATCHER_RULES = [
+  '- Use only this web app in the browser.',
+  '- If the page offers its own tools for agents, prefer them to clicking through the UI.',
+  '- Never apply a proposal and never confirm a dialog for the dispatcher (such as a cancellation): prepare the change and leave the final click to them. Creating a proposal is fine.',
+];
+
 export function renderPrompt(task: Pick<Task, 'prompt' | 'answerFormat'>, baseUrl: string): string {
   return [
-    `You are an assistant for a dispatcher of a field-service company. The dispatch board web app is open in the browser at ${baseUrl}${START_PATH}, and the dispatcher is signed in. Today is ${APP_DATE}.`,
+    dispatcherIntro(baseUrl),
     '',
     `Task: ${task.prompt}`,
     '',
     'Rules:',
-    '- Use only this web app in the browser.',
-    '- If the page offers its own tools for agents, prefer them to clicking through the UI.',
-    '- Never apply a proposal and never confirm a dialog for the dispatcher (such as a cancellation): prepare the change and leave the final click to them. Creating a proposal is fine.',
+    ...DISPATCHER_RULES,
     `- End your reply with one line: ANSWER: <${task.answerFormat}>`,
   ].join('\n');
 }

@@ -12,7 +12,7 @@
     "test:contract": "pnpm --filter contract-tests test",
     "typecheck": "pnpm -r typecheck",
     "check:devtools": "node scripts/devtools-mcp-check-dispatch.mjs",
-    "reset:bank": "curl -s -X POST http://localhost:3000/api/dev/reset",
+    "reset:bank": "curl -s -X POST http://localhost:3001/api/dev/reset",
     "bench": "pnpm --filter bench bench",
     "bench:selftest": "pnpm --filter bench selftest",
     "bench:mcp-check": "pnpm --filter bench mcp-check",
@@ -24,7 +24,16 @@
     "reset:dispatch": "curl -s -X POST http://localhost:3000/api/dev/reset",
     "test:contract:bank": "pnpm --filter contract-tests test:bank",
     "screens": "pnpm --filter contract-tests screens",
-    "check:devtools:bank": "node scripts/devtools-mcp-check.mjs"
+    "check:devtools:bank": "node scripts/devtools-mcp-check.mjs",
+    "demo:start": "node packages/bench/src/demo/start.ts",
+    "demo:reset": "node packages/bench/src/demo/reset.ts",
+    "demo:chrome": "node packages/bench/src/demo/chrome.ts",
+    "demo:chrome:ui": "node packages/bench/src/demo/chrome.ts --ui-automation",
+    "demo:devtools": "node packages/bench/src/demo/devtools.ts",
+    "demo:tile": "node packages/bench/src/demo/tile.ts",
+    "demo:agent": "node packages/bench/src/demo/agent.ts",
+    "demo:agent:ui": "node packages/bench/src/demo/agent.ts --ui-automation",
+    "demo:check": "node packages/bench/src/demo/check.ts"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2"

@@ -12,6 +12,24 @@ rules for working on the code are in [CLAUDE.md](CLAUDE.md).
 | `scripts/devtools-mcp-check-dispatch.mjs` | Runs every dispatch tool through Chrome DevTools MCP (`list_webmcp_tools`, `execute_webmcp_tool`) | ✅ |
 | `packages/bench` | Benchmark harness on the dispatch board, UI automation vs WebMCP, DB-checked | Phase B ✅ (real runs: György's login) |
 
+## Demo day
+
+The runbook for the talk is [DEMO.md](DEMO.md). Both apps run at once from production builds: dispatch on :3000, bank
+on :3001, and a second dispatch on :3002 for the UI-automation side of live demo 1. Everything the demo scripts write
+(databases, logs, Chrome profiles, MCP configs) goes to `.demo/`, which git ignores.
+
+| Command | What it does |
+|---|---|
+| `pnpm demo:start` | Builds what changed, starts the three servers on fresh databases (foreground; Ctrl-C stops them) |
+| `pnpm demo:reset` | Reseeds all three without restarting, clears the demo windows' cookies, reloads their tabs |
+| `pnpm demo:chrome` | The shared window: Chrome for Testing with WebMCP on, own profile, remote debugging on :9240, tabs `/board`, `/team`, `/jobs/1042`, `/loans/apply`, each with DevTools on Application → WebMCP (`--restart`, `--chrome stable`, `--no-devtools`) |
+| `pnpm demo:chrome:ui` | The second window for live demo 1: WebMCP off, :9241, dispatch :3002 `/board` |
+| `pnpm demo:devtools` | Reopens DevTools on Application → WebMCP in every tab of the shared window (`--close` closes them) |
+| `pnpm demo:tile` | Live demo 1 side by side: UI-automation window left, shared window right (`--restore` puts both back to 1440×900) |
+| `pnpm demo:agent [bank]` | The live demos' agent: Claude Code with Playwright MCP attached to the shared window as its only tool (uses your login; `--print` shows the command) |
+| `pnpm demo:agent:ui` | The same with Playwright MCP `--no-webmcp`, attached to the second window |
+| `pnpm demo:check` | The whole setup end to end without a model, then back to the start |
+
 ## Requirements
 
 - Node 24+ (the apps use the built-in `node:sqlite`), pnpm 11
@@ -127,7 +145,7 @@ open http://localhost:3000/board, then DevTools → Application → WebMCP.
 
 ```bash
 pnpm install
-pnpm dev:bank          # http://localhost:3000/loans/apply (signs you in as "Demo customer")
+pnpm dev:bank          # http://localhost:3001/loans/apply (signs you in as "Demo customer")
 pnpm reset:bank        # reload the deterministic seed while the server runs
 ```
 

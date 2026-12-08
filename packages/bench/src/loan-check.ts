@@ -1,5 +1,5 @@
 /**
- * Demo 2 dry run (slide 35), no model calls: the live script through the same Playwright MCP the agent uses, with
+ * Demo 2 dry run (live demo 2), no model calls: the live script through the same Playwright MCP the agent uses, with
  * the harness playing the customer (real CDP clicks on Next). It checks what the contract tests cannot: that the
  * agent sees each step's form tool as `webmcp_<name>` after Next, and that a declarative call simply waits for the
  * customer's click and then returns the respondWith text.
@@ -8,6 +8,10 @@
  *   → personal_details (Next) → income_details (Next) → list_missing_documents. Stops before Review and sign.
  *
  * Builds apps/bank if there is no build yet (or with --build). Add --headed to watch it.
+ *
+ * Against the demo setup (pnpm demo:check): --base http://localhost:3001 --cdp http://127.0.0.1:9240 uses the
+ * running bank and the visible demo Chrome instead of starting its own. Playwright MCP then selects the loan tab,
+ * as the live agent does, and the bank is reseeded before and after.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -24,7 +28,9 @@ import { humanClick } from './review.ts';
 
 const BANK_DIR = path.join(REPO_DIR, 'apps/bank');
 const PORT = 3391;
-const BASE = `http://localhost:${PORT}`;
+const argValue = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined);
+const ATTACH_CDP = argValue('--cdp');
+const BASE = argValue('--base') ?? `http://localhost:${PORT}`;
 const START = '/loans/apply';
 const READ_ONLY = ['calculate_installment', 'check_eligibility', 'compare_loan_offers', 'list_missing_documents'];
 
@@ -46,19 +52,21 @@ function run(cmd: string, args: string[], opts: { cwd: string; env?: NodeJS.Proc
   });
 }
 
-if (!fs.existsSync(path.join(BANK_DIR, '.next/BUILD_ID')) || process.argv.includes('--build')) {
+if (!ATTACH_CDP && (!fs.existsSync(path.join(BANK_DIR, '.next/BUILD_ID')) || process.argv.includes('--build'))) {
   console.log('Building apps/bank (next build)…');
   await run('pnpm', ['--filter', 'bank', 'build'], { cwd: REPO_DIR });
 }
 
 const logFd = fs.openSync(path.join(work, 'server.log'), 'a');
-const server = spawn(path.join(BANK_DIR, 'node_modules/.bin/next'), ['start', '--port', String(PORT)], {
-  cwd: BANK_DIR,
-  env: { ...process.env, BANK_DEV_ENDPOINTS: '1', BANK_DB_PATH: path.join(work, 'loan-check.db'), NODE_ENV: 'production' },
-  stdio: ['ignore', logFd, logFd],
-});
+const server = ATTACH_CDP
+  ? null
+  : spawn(path.join(BANK_DIR, 'node_modules/.bin/next'), ['start', '--port', String(PORT)], {
+      cwd: BANK_DIR,
+      env: { ...process.env, BANK_DEV_ENDPOINTS: '1', BANK_DB_PATH: path.join(work, 'loan-check.db'), NODE_ENV: 'production' },
+      stdio: ['ignore', logFd, logFd],
+    });
 const stopServer = async () => {
-  if (server.exitCode === null) server.kill('SIGTERM');
+  if (server && server.exitCode === null) server.kill('SIGTERM');
   await new Promise((r) => setTimeout(r, 300));
 };
 
@@ -66,17 +74,40 @@ const client = new Client({ name: 'bench-loan-check', version: '0.0.0' });
 let chrome: Awaited<ReturnType<typeof launchChrome>> | null = null;
 try {
   await waitFor(async () => {
-    if (server.exitCode !== null) throw new Error(`next start exited, see ${work}/server.log`);
+    if (server && server.exitCode !== null) throw new Error(`next start exited, see ${work}/server.log`);
     return (await fetch(`${BASE}/api/dev/state`)).ok;
   }, 60_000, 300);
   await fetch(`${BASE}/api/dev/reset`, { method: 'POST' });
 
-  chrome = await launchChrome({ mode: 'B', port: 9391, startUrl: BASE + START, headed: process.argv.includes('--headed') });
-  assertMode('B', await waitForApp(chrome.cdpUrl, 'B', START));
-  const customer = (await CdpPage.open(chrome.cdpUrl, (u) => u.includes(START)))!;
-  const mcp = mcpServer('B', chrome.cdpUrl, work);
+  let cdpUrl: string;
+  let version: string;
+  if (ATTACH_CDP) {
+    cdpUrl = ATTACH_CDP;
+    version = ((await (await fetch(`${cdpUrl}/json/version`)).json()) as { Browser: string }).Browser;
+    const tab = await CdpPage.open(cdpUrl, (u) => u.startsWith(BASE + START));
+    if (!tab) throw new Error(`no tab shows ${BASE + START} in the Chrome at ${cdpUrl}`);
+    await tab.send('Page.reload', { ignoreCache: true });
+    tab.close();
+  } else {
+    chrome = await launchChrome({ mode: 'B', port: 9391, startUrl: BASE + START, headed: process.argv.includes('--headed') });
+    cdpUrl = chrome.cdpUrl;
+    version = chrome.version;
+  }
+  assertMode('B', await waitForApp(cdpUrl, 'B', BASE + START));
+  const customer = (await CdpPage.open(cdpUrl, (u) => u.startsWith(BASE + START)))!;
+  const mcp = mcpServer('B', cdpUrl, work);
   await client.connect(new StdioClientTransport({ command: mcp.command, args: mcp.args, stderr: 'ignore' }));
-  console.log(`## Demo 2 dry run through Playwright MCP · ${chrome.version}\n`);
+  console.log(`## Demo 2 dry run through Playwright MCP · ${version}${ATTACH_CDP ? ` · attached to ${cdpUrl}` : ''}\n`);
+  if (ATTACH_CDP) {
+    // Other tabs are open: switch to the loan tab, as the live agent is told to.
+    const listing = text(await client.callTool({ name: 'browser_tabs', arguments: { action: 'list' } }));
+    const index = /- (\d+):.*\]\((.*)\)/g;
+    const tabs = [...listing.matchAll(index)].map((m) => ({ index: Number(m[1]), url: m[2]! }));
+    const loanTab = tabs.find((t) => t.url.startsWith(BASE + START));
+    ok(!!loanTab, `browser_tabs lists ${tabs.length} tab(s); the loan tab is ${loanTab ? `#${loanTab.index}` : 'missing'}`);
+    if (!loanTab) throw new Error('the loan tab is not listed');
+    await client.callTool({ name: 'browser_tabs', arguments: { action: 'select', index: loanTab.index } });
+  }
 
   const pageTools = async () =>
     (await client.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith(PAGE_TOOL_PREFIX)).map((n) => n.slice(PAGE_TOOL_PREFIX.length)).sort();
@@ -146,6 +177,11 @@ try {
   const state = (await (await fetch(`${BASE}/api/dev/state`)).json()) as { loan_applications: { status: string; step: number; filled_by: Record<string, string> }[] };
   const app = state.loan_applications[0];
   ok(app?.status === 'draft' && app.step === 4, `database: application ${app?.status}, step ${app?.step}, filled by ${JSON.stringify(app?.filled_by)}; nothing signed`);
+  if (ATTACH_CDP) {
+    // Leave the demo as it was: a fresh seed, the loan tab back on step 1.
+    await fetch(`${BASE}/api/dev/reset`, { method: 'POST' });
+    await customer.send('Page.reload', { ignoreCache: true });
+  }
   customer.close();
 } catch (e) {
   failed = true;
@@ -158,5 +194,5 @@ try {
   fs.rmSync(work, { recursive: true, force: true });
 }
 
-console.log(failed ? '\nLoan check FAILED.' : '\nThe slide 35 script works through Playwright MCP (the customer clicked Next three times).');
+console.log(failed ? '\nLoan check FAILED.' : '\nThe live demo 2 script works through Playwright MCP (the customer clicked Next three times).');
 process.exit(failed ? 1 : 0);
