@@ -63,8 +63,8 @@ async function pickShow(filmRaw: string, whenRaw: string): Promise<Showtime> {
   const list = (xs: Showtime[]) => xs.map((s) => `${s.time} (${s.show})`).join(', ');
   if (shows.length === 1) return shows[0]!;
   if (shows.length > 1) {
-    const days = new Set(shows.map((s) => s.day));
-    const text = days.size === 1 ? `${[...days][0]}: ${list(shows)}` : shows.map((s) => `${s.day} ${s.time} (${s.show})`).join(', ');
+    const oneDay = new Set(shows.map((s) => s.day)).size === 1;
+    const text = oneDay ? list(shows) : shows.map((s) => `${s.day} ${s.time} (${s.show})`).join(', ');
     throw invalid(`${f.title} has ${shows.length} shows in ${label}: ${text}. Say which one, e.g. "${shows[0]!.day} ${shows[0]!.time}".`);
   }
   if (sameDays.length) throw invalid(`${f.title} has no show at that time (${label}). Shows on ${sameDays[0]!.day}: ${list(sameDays.filter((s) => s.day === sameDays[0]!.day))}.`);
@@ -116,9 +116,11 @@ export function checkSeats(raw: string[], normalize: (s: unknown) => string | nu
   const out: string[] = [];
   for (const r of raw) {
     const seat = normalize(r);
-    if (!seat) throw invalid(`"${r}" is not a seat. Seats are a row letter A–L and a number, e.g. "F9".`);
-    const n = SEATS_IN_ROW[seatRow(seat)];
-    if (seatNumber(seat) < 1 || seatNumber(seat) > n) throw invalid(`There is no seat ${seat}: row ${seatRow(seat)} has seats 1–${n}.`);
+    if (!seat) {
+      const m = /^\s*([a-l])\s*-?\s*(\d{1,3})\s*$/i.exec(String(r));
+      if (m) throw invalid(`There is no seat ${m[1]!.toUpperCase()}${Number(m[2])}: row ${m[1]!.toUpperCase()} has seats 1–${SEATS_IN_ROW[m[1]!.toUpperCase() as Row]}.`);
+      throw invalid(`"${r}" is not a seat. Seats are a row letter A–L and a number, e.g. "F9".`);
+    }
     if (!out.includes(seat)) out.push(seat);
   }
   return out;
