@@ -2,12 +2,16 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { MODES, type Mode } from './chrome.ts';
 import { RESULTS_DIR } from './paths.ts';
+import { PROFILES } from './profile.ts';
 import { runBench, type AgentKind } from './run.ts';
 
-const HELP = `Benchmark on the dispatch board (apps/dispatch): UI automation (A, Playwright MCP --no-webmcp) vs WebMCP
-(B, the same Playwright MCP with the page's tools). Start page /board, the agent works for the dispatcher.
+const HELP = `Benchmark on the cinema app (apps/cinema; --app dispatch for the earlier dispatch board): UI automation
+(A, Playwright MCP --no-webmcp) vs WebMCP (B, the same Playwright MCP with the page's tools). Cinema: start page /,
+the agent works for the signed-in customer (task 9: a guest). Dispatch: start page /board, for the dispatcher.
 
 Usage: pnpm bench [options]
+
+  --app <name>          cinema (default) | dispatch
 
   --n <N>               runs per task and mode (default 3)
   --tasks <list>        e.g. 1-10, 1,2,8 (default 1-10)
@@ -15,12 +19,12 @@ Usage: pnpm bench [options]
   --model <id>          model for both modes (default claude-sonnet-5-5)
   --effort <level>      low | medium | high | xhigh | max (default: the CLI's default)
   --concurrency <K>     parallel workers, each with its own app server, database and Chrome (default 2)
-  --out <dir>           results folder (default packages/bench/results/<date>-dispatch-<model>-n<N>)
+  --out <dir>           results folder (default packages/bench/results/<date>-<app>-<model>-n<N>)
   --resume              continue an interrupted run in --out (skips rows already in results.csv)
   --timeout <s>         per-run limit in seconds (default 480)
   --max-budget-usd <x>  per-run spending cap passed to claude (default 2)
   --headed              show the browser windows (for recordings)
-  --no-build            reuse the existing apps/dispatch production build
+  --no-build            reuse the existing production build of the app
   --agent <kind>        claude (default) | oracle | noop | saboteur (scripted, no model calls)
   --claude <bin>        Claude Code CLI to run (default: claude)
 `;
@@ -35,6 +39,7 @@ function parseList(raw: string): number[] {
 
 const { values } = parseArgs({
   options: {
+    app: { type: 'string', default: 'cinema' },
     n: { type: 'string', default: '3' },
     tasks: { type: 'string', default: '1-10' },
     modes: { type: 'string', default: 'A,B' },
@@ -62,12 +67,15 @@ const agent = values.agent as AgentKind;
 if (!['claude', 'oracle', 'noop', 'saboteur'].includes(agent)) throw new Error(`--agent: unknown agent ${agent}`);
 const modes = values.modes.split(',').map((m) => m.trim().toUpperCase()) as Mode[];
 if (modes.some((m) => !MODES.includes(m))) throw new Error(`--modes: use A, B or A,B`);
+const profile = PROFILES[values.app as keyof typeof PROFILES];
+if (!profile) throw new Error(`--app: use cinema or dispatch`);
 const n = Number(values.n);
 const date = new Date().toISOString().slice(0, 10);
 const label = agent === 'claude' ? values.model : agent;
 
 try {
   await runBench({
+    profile,
     agent,
     n,
     tasks: parseList(values.tasks),
@@ -75,7 +83,7 @@ try {
     model: values.model,
     effort: values.effort,
     concurrency: Number(values.concurrency),
-    outDir: values.out ? path.resolve(values.out) : path.join(RESULTS_DIR, `${date}-dispatch-${label}-n${n}`),
+    outDir: values.out ? path.resolve(values.out) : path.join(RESULTS_DIR, `${date}-${profile.app}-${label}-n${n}`),
     resume: values.resume,
     timeoutMs: Number(values.timeout) * 1000,
     maxBudgetUsd: agent === 'claude' ? Number(values['max-budget-usd']) : undefined,

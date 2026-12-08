@@ -12,6 +12,7 @@ import { answers, DEMO_APPS, DEMO_DIR, url } from './config.ts';
 const SOURCES: Record<AppName, string[]> = {
   dispatch: ['apps/dispatch/src', 'apps/dispatch/package.json', 'apps/dispatch/next.config.ts', 'packages/webmcp-kit/src'],
   bank: ['apps/bank/src', 'apps/bank/package.json', 'apps/bank/next.config.ts', 'packages/webmcp-kit/src'],
+  cinema: ['apps/cinema/src', 'apps/cinema/package.json', 'apps/cinema/next.config.ts', 'packages/webmcp-kit/src'],
 };
 
 /** The newest modification time under these paths. */
@@ -68,7 +69,7 @@ try {
   process.exit(1);
 }
 
-const start: Record<AppName, string> = { dispatch: '/board', bank: '/loans/apply' };
+const start: Record<AppName, string> = { dispatch: '/board', bank: '/loans/apply', cinema: '/' };
 log('\nDemo servers are up (production builds, fresh seeds, APP_TODAY 2026-12-09):');
 for (const a of DEMO_APPS) log(`  ${a.label.padEnd(26)} ${url(a.port, start[a.app])}`);
 log(`Databases and logs: ${path.relative(REPO_DIR, DEMO_DIR)}/`);

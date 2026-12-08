@@ -35,7 +35,7 @@ const PAGES: Record<string, { app: AppName; route: string }> = {
   team: { app: 'dispatch', route: '/team' },
   'bank-loan': { app: 'bank', route: '/loans/apply' },
 };
-const PORTS: Record<AppName, number> = { dispatch: 3395, bank: 3396 };
+const PORTS: Record<AppName, number> = { dispatch: 3395, bank: 3396, cinema: 3397 };
 
 type EvalCase = { name: string; smoke?: boolean };
 

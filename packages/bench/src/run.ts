@@ -1,22 +1,20 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { runClaude } from './agents/claude.ts';
-import { scriptedAgent, type ScriptedKind } from './agents/scripted.ts';
+import type { ScriptedKind } from './agents/scripted.ts';
 import type { Agent, AgentOutcome } from './agents/types.ts';
 import { buildApp, hasBuild, resetApp, startApp, withDb, type AppServer } from './app.ts';
+import { CdpPage, waitFor } from './cdp.ts';
 import { assertMode, launchChrome, MODE_LABEL, waitForApp, type Mode } from './chrome.ts';
 import { appendRow, readCsv, type ResultRow } from './csv.ts';
-import { readFacts, readState, type DbState, type Facts } from './facts.ts';
 import { isPageToolCall, mcpConfigJson } from './mcp.ts';
 import { packageVersion, REPO_DIR } from './paths.ts';
-import { DispatcherReviewer } from './review.ts';
 import { boardToolDefinitions, type ToolDefinitions } from './tooldefs.ts';
 import { printSummary, writeSummary } from './summarize.ts';
 import { collectVersions, printVersions, readVersions, type Versions } from './versions.ts';
-import { checkRun, renderPrompt, START_PATH, TASKS, type Task } from './tasks.ts';
+import { DISPATCH, type BenchProfile, type BenchTask } from './profile.ts';
 
 export type AgentKind = 'claude' | ScriptedKind;
 
@@ -38,12 +36,14 @@ export interface BenchOptions {
   appPort: number;
   cdpPort: number;
   quiet?: boolean;
-  /** Run these tasks instead of TASKS (the end-to-end eval runs prompt variants of task 4). */
-  taskList?: Task[];
+  /** The app and its tasks (default: dispatch, as before the cinema app). */
+  profile?: BenchProfile;
+  /** Run these tasks instead of the profile's (the end-to-end eval runs prompt variants of task 4). */
+  taskList?: BenchTask[];
 }
 
 interface Item {
-  task: Task;
+  task: BenchTask;
   mode: Mode;
   run: number;
 }
@@ -80,6 +80,7 @@ function sh(cmd: string, args: string[], cwd = REPO_DIR): string {
 export async function runBench(options: BenchOptions): Promise<{ records: RunRecord[]; outDir: string }> {
   const outDir = path.resolve(options.outDir);
   const o = { ...options, outDir };
+  const profile = o.profile ?? DISPATCH;
   const log = o.quiet ? () => {} : (s: string) => console.log(s);
   const runsDir = path.join(outDir, 'runs');
   const workDir = path.join(outDir, 'work');
@@ -89,45 +90,45 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
 
   if (!o.resume && fs.existsSync(resultsCsv)) throw new Error(`${resultsCsv} exists; pass --resume to continue it or choose another --out`);
   const metaPath = path.join(outDir, 'meta.json');
-  if (fs.existsSync(metaPath) && (JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { app?: string }).app !== 'dispatch')
-    throw new Error(`${outDir} holds results of another app (the earlier banking benchmark); choose another --out`);
+  if (fs.existsSync(metaPath) && (JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { app?: string }).app !== profile.app)
+    throw new Error(`${outDir} holds results of another app; choose another --out`);
   const done = new Set(readCsv(resultsCsv).map((r) => `${r.task}|${r.mode}|${r.run}`));
 
   const items: Item[] = [];
   for (let run = 1; run <= o.n; run++)
     for (const id of o.tasks)
       for (const mode of o.modes) {
-        const task = (o.taskList ?? TASKS).find((t) => t.id === id);
+        const task = (o.taskList ?? profile.tasks).find((t) => t.id === id);
         if (!task) throw new Error(`unknown task ${id}`);
         if (!done.has(`${id}|${MODE_LABEL[mode]}|${run}`)) items.push({ task, mode, run });
       }
 
-  if (o.build) await buildApp(log);
-  else if (!hasBuild()) throw new Error('apps/dispatch has no production build; drop --no-build');
+  if (o.build) await buildApp(log, profile.app);
+  else if (!hasBuild(profile.app)) throw new Error(`apps/${profile.app} has no production build; drop --no-build`);
 
   const workers = Math.max(1, Math.min(o.concurrency, items.length || 1));
   log(`Starting ${workers} app server(s)…`);
   const servers: AppServer[] = await Promise.all(
     Array.from({ length: workers }, (_, k) =>
-      startApp({ port: o.appPort + k, dbPath: path.join(workDir, `worker-${k}.db`), logPath: path.join(workDir, `worker-${k}.log`) }),
+      startApp({ port: o.appPort + k, dbPath: path.join(workDir, `worker-${k}.db`), logPath: path.join(workDir, `worker-${k}.log`), app: profile.app }),
     ),
   );
 
   const records: RunRecord[] = [];
   try {
     // Expected values from the seed, once per worker database: they must be identical (deterministic seed).
-    const factsPerWorker: Facts[] = [];
+    const factsPerWorker: unknown[] = [];
     for (const s of servers) {
       await resetApp(s.baseUrl);
-      factsPerWorker.push(withDb(s.dbPath, readFacts));
+      factsPerWorker.push(withDb(s.dbPath, profile.readFacts));
     }
     const facts = factsPerWorker[0]!;
     if (factsPerWorker.some((f) => JSON.stringify(f) !== JSON.stringify(facts))) throw new Error('Seed is not deterministic: workers disagree on expected values');
 
-    // Slide 8: how many tools /board registers and how big their definitions are (read from the live page)
-    const toolDefs = await boardToolDefinitions(servers[0]!.baseUrl, o.cdpPort + workers).catch((e: Error) => ({ error: e.message }) as const);
+    // Slide 8: how many tools a page registers and how big their definitions are (read from the live page)
+    const toolDefs = await boardToolDefinitions(servers[0]!.baseUrl, o.cdpPort + workers, profile.toolRoute).catch((e: Error) => ({ error: e.message }) as const);
     const versions = await collectVersions({ model: o.agent === 'claude' ? o.model : null, claudeBin: o.claudeBin });
-    writeMeta(o, outDir, facts, toolDefs, versions);
+    writeMeta(o, profile, outDir, facts, toolDefs, versions);
     printVersions(versions, log);
     log(`${items.length} run(s) to go (${done.size} already in ${path.relative(process.cwd(), resultsCsv) || resultsCsv}); agent ${o.agent}${o.agent === 'claude' ? `, model ${o.model}` : ''}`);
 
@@ -142,7 +143,7 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
         let record: RunRecord | null = null;
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {
-            record = await runOne(o, item, server, facts, k, attempt);
+            record = await runOne(o, profile, item, server, facts, k, attempt);
           } catch (e) {
             fatal = e instanceof Error ? e : new Error(String(e));
             return;
@@ -203,19 +204,20 @@ export function toRow(record: Pick<RunRecord, 'task' | 'mode' | 'run' | 'success
 }
 
 /** One task × mode × run. Returns null when the API failed and the item should be retried. */
-async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Facts, k: number, attempt: number): Promise<RunRecord | null> {
+async function runOne(o: BenchOptions, profile: BenchProfile, item: Item, server: AppServer, facts: unknown, k: number, attempt: number): Promise<RunRecord | null> {
   const { task, mode, run } = item;
   const startedAt = new Date();
   await resetApp(server.baseUrl);
-  const before = withDb(server.dbPath, readState);
+  const before = withDb(server.dbPath, profile.readState);
 
-  const chrome = await launchChrome({ mode, port: o.cdpPort + k, startUrl: server.baseUrl + START_PATH, headed: o.headed });
+  const chrome = await launchChrome({ mode, port: o.cdpPort + k, startUrl: server.baseUrl + profile.startPath, headed: o.headed });
   // The agent works in an empty folder outside the repo: no CLAUDE.md, no project settings, no app sources.
   const runDir = fs.mkdtempSync(path.join(os.tmpdir(), `bench-run-${task.id}${mode}-`));
-  // The harness plays the dispatcher in every run: it declines dialogs the task does not allow, too.
-  const reviewer = new DispatcherReviewer({ cdpUrl: chrome.cdpUrl, baseUrl: server.baseUrl, dbPath: server.dbPath, policy: task.review ?? {} });
+  // The harness plays the person (dispatcher, customer) in every run: it declines dialogs the task does not allow, too.
+  const reviewer = profile.reviewer({ cdpUrl: chrome.cdpUrl, baseUrl: server.baseUrl, dbPath: server.dbPath, policy: task.review ?? {} });
   try {
-    const probe = await waitForApp(chrome.cdpUrl, mode, START_PATH);
+    if (task.guest) await signOut(chrome.cdpUrl, server.baseUrl, mode, profile.startPath);
+    const probe = await waitForApp(chrome.cdpUrl, mode, profile.startPath);
     try {
       assertMode(mode, probe);
     } catch (e) {
@@ -224,7 +226,7 @@ async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Fac
 
     const mcpConfigPath = path.join(runDir, 'mcp.json');
     fs.writeFileSync(mcpConfigPath, mcpConfigJson(mode, chrome.cdpUrl, runDir));
-    const prompt = renderPrompt(task, server.baseUrl);
+    const prompt = profile.renderPrompt(task, server.baseUrl);
     const id = `t${String(task.id).padStart(2, '0')}-${MODE_LABEL[mode]}-r${String(run).padStart(2, '0')}`;
     const ctx = { mode, taskId: task.script ?? task.id, prompt, baseUrl: server.baseUrl, cdpUrl: chrome.cdpUrl, runDir, mcpConfigPath };
 
@@ -242,7 +244,7 @@ async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Fac
               timeoutMs: o.timeoutMs,
               maxBudgetUsd: o.maxBudgetUsd,
             })
-        : scriptedAgent(o.agent, facts);
+        : profile.scripted(o.agent, facts);
 
     reviewer.start();
     const t0 = Date.now();
@@ -257,8 +259,8 @@ async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Fac
     if (outcome.retryable) return null;
 
     const review = await reviewer.finish();
-    const after = withDb(server.dbPath, readState);
-    const check = checkRun(task, { finalText: outcome.finalText, facts, before, after, review });
+    const after = withDb(server.dbPath, profile.readState);
+    const check = profile.checkRun(task, { finalText: outcome.finalText, facts, before, after, review });
 
     const record: RunRecord = {
       task: task.id,
@@ -276,7 +278,7 @@ async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Fac
       wall_ms: wallMs,
       attempts: attempt,
     };
-    fs.writeFileSync(path.join(o.outDir, 'runs', `${id}.json`), JSON.stringify({ ...record, prompt, chrome: chrome.version, review, before: summarizeState(before), after: summarizeState(after) }, null, 2));
+    fs.writeFileSync(path.join(o.outDir, 'runs', `${id}.json`), JSON.stringify({ ...record, prompt, chrome: chrome.version, review, before: profile.summarizeState(before), after: profile.summarizeState(after) }, null, 2));
     return record;
   } finally {
     reviewer.stop();
@@ -285,7 +287,7 @@ async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Fac
   }
 }
 
-function writeMeta(o: BenchOptions, outDir: string, facts: Facts, toolDefs: ToolDefinitions | { error: string }, versions: Versions) {
+function writeMeta(o: BenchOptions, profile: BenchProfile, outDir: string, facts: unknown, toolDefs: ToolDefinitions | { error: string }, versions: Versions) {
   const metaPath = path.join(outDir, 'meta.json');
   const previous = fs.existsSync(metaPath) ? (JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { sessions?: unknown[] }) : null;
   const session = {
@@ -311,17 +313,28 @@ function writeMeta(o: BenchOptions, outDir: string, facts: Facts, toolDefs: Tool
   };
   fs.writeFileSync(
     metaPath,
-    JSON.stringify({ app: 'dispatch', app_today: process.env.APP_TODAY ?? '2026-12-09', expected: facts, board_tools: toolDefs, sessions: [...(previous?.sessions ?? []), session] }, null, 2),
+    JSON.stringify({ app: profile.app, app_today: process.env.APP_TODAY ?? '2026-12-09', expected: facts, board_tools: toolDefs, sessions: [...(previous?.sessions ?? []), session] }, null, 2),
   );
 }
 
-/** The run file keeps what can change: not the 158 unchanged jobs. */
-function summarizeState(state: DbState) {
-  return {
-    proposals: state.proposals,
-    absences: state.absences,
-    outbox: state.outbox,
-    cancelled: state.jobs.filter((j) => j.status === 'cancelled').map((j) => j.id),
-    jobs_sha256: createHash('sha256').update(JSON.stringify(state.jobs.map((j) => [j.id, j.status, j.technician_id, j.date, j.start_hour]))).digest('hex').slice(0, 16),
-  };
+/** A guest run (cinema task 9): sign out in the browser, the way the header's Sign out does, and reload. */
+async function signOut(cdpUrl: string, baseUrl: string, mode: Mode, startPath: string) {
+  await waitForApp(cdpUrl, mode, startPath);
+  const page = await CdpPage.open(cdpUrl, (u) => u.startsWith(baseUrl));
+  if (!page) throw new Error('no app page to sign out on');
+  try {
+    await page.evaluate(`fetch('/api/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: 'guest' }) }).then((r) => r.status)`);
+    await page.navigate(baseUrl + startPath);
+  } finally {
+    page.close();
+  }
+  await waitFor(async () => {
+    const p = await CdpPage.open(cdpUrl, (u) => u.startsWith(baseUrl));
+    if (!p) return false;
+    try {
+      return (await p.evaluate<string>('document.documentElement.dataset.role ?? ""')) === 'guest';
+    } finally {
+      p.close();
+    }
+  }, 15_000, 250);
 }

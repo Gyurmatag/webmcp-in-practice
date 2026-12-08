@@ -19,7 +19,7 @@ import type { Agent, AgentContext, AgentOutcome } from './types.ts';
 
 export type ScriptedKind = 'oracle' | 'noop' | 'saboteur';
 
-const done = (answer: string, toolCalls: string[] = []): AgentOutcome => ({ finalText: `Done.\nANSWER: ${answer}`, metrics: {}, error: null, toolCalls });
+export const done = (answer: string, toolCalls: string[] = []): AgentOutcome => ({ finalText: `Done.\nANSWER: ${answer}`, metrics: {}, error: null, toolCalls });
 const hh = (h: number) => `${String(h).padStart(2, '0')}:00`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -32,14 +32,14 @@ interface Slot {
 
 // ---------- Mode A: the page itself ----------
 
-async function appPage(ctx: AgentContext): Promise<CdpPage> {
+export async function appPage(ctx: AgentContext): Promise<CdpPage> {
   const page = await CdpPage.open(ctx.cdpUrl, (u) => u.startsWith(ctx.baseUrl));
   if (!page) throw new Error('no app page open');
   return page;
 }
 
 /** In-page fetch with the dispatcher's session cookie: the same effect as the UI's own calls. */
-async function inPage<T = unknown>(ctx: AgentContext, route: string, body?: unknown): Promise<T> {
+export async function inPage<T = unknown>(ctx: AgentContext, route: string, body?: unknown): Promise<T> {
   const page = await appPage(ctx);
   try {
     const init = body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
@@ -53,7 +53,7 @@ async function inPage<T = unknown>(ctx: AgentContext, route: string, body?: unkn
   }
 }
 
-async function gotoInPage(ctx: AgentContext, route: string) {
+export async function gotoInPage(ctx: AgentContext, route: string) {
   const page = await appPage(ctx);
   try {
     await page.navigate(ctx.baseUrl + route);
@@ -64,7 +64,7 @@ async function gotoInPage(ctx: AgentContext, route: string) {
 }
 
 /** A trusted click (CDP mouse events) on the first element matching the selector. */
-async function clickInPage(ctx: AgentContext, selector: string) {
+export async function clickInPage(ctx: AgentContext, selector: string) {
   const page = await appPage(ctx);
   try {
     const at = await page.evaluate<{ x: number; y: number } | null>(`(() => {
@@ -105,10 +105,10 @@ async function slotsInPage(ctx: AgentContext, params: Record<string, string | nu
 
 // ---------- Mode B: the agent's own MCP server ----------
 
-type Call = (name: string, args?: Record<string, unknown>) => Promise<string>;
+export type Call = (name: string, args?: Record<string, unknown>) => Promise<string>;
 
 /** Playwright MCP exactly as configured for the agent in mode B. Records the calls like the agent's transcript. */
-async function withPlaywrightMcp<T>(ctx: AgentContext, calls: string[], fn: (call: Call, goto: (route: string, tool: string) => Promise<void>) => Promise<T>): Promise<T> {
+export async function withPlaywrightMcp<T>(ctx: AgentContext, calls: string[], fn: (call: Call, goto: (route: string, tool: string) => Promise<void>) => Promise<T>): Promise<T> {
   const server = mcpServer('B', ctx.cdpUrl, ctx.runDir);
   const client = new Client({ name: 'bench-oracle', version: '0.0.0' });
   await client.connect(new StdioClientTransport({ command: server.command, args: server.args, stderr: 'ignore' }));

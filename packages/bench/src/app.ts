@@ -14,11 +14,13 @@ export interface AppServer {
   stop(): Promise<void>;
 }
 
-export type AppName = 'dispatch' | 'bank';
-const APP_DIR = (app: AppName) => (app === 'dispatch' ? DISPATCH_DIR : path.join(REPO_DIR, 'apps/bank'));
+export type AppName = 'dispatch' | 'bank' | 'cinema';
+const APP_DIR = (app: AppName) => (app === 'dispatch' ? DISPATCH_DIR : path.join(REPO_DIR, `apps/${app}`));
 /** Each app's dev endpoints (/api/dev/reset, /api/dev/state) and database path come from its own variables. */
-const APP_ENV = (app: AppName, dbPath: string) =>
-  app === 'dispatch' ? { DISPATCH_DEV_ENDPOINTS: '1', DISPATCH_DB_PATH: dbPath } : { BANK_DEV_ENDPOINTS: '1', BANK_DB_PATH: dbPath };
+const APP_ENV = (app: AppName, dbPath: string) => {
+  const p = app.toUpperCase();
+  return { [`${p}_DEV_ENDPOINTS`]: '1', [`${p}_DB_PATH`]: dbPath };
+};
 
 export async function buildApp(log: (s: string) => void, app: AppName = 'dispatch'): Promise<void> {
   log(`Building apps/${app} (next build)…`);
