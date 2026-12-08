@@ -9,7 +9,6 @@ const SIGNED_IN = {
   [`/shows/${LIVE_SHOW}`]: ['find_seats', 'get_film', 'hold_seats'],
   '/bookings': ['cancel_booking', 'list_bookings', 'request_refund'],
   '/films/space-drama': ['get_film'],
-  '/audit': [],
 };
 const GUEST = {
   '/': ['find_seats', 'find_showtimes', 'list_bookings'],
@@ -69,4 +68,11 @@ test('annotations and Chrome\'s size budgets', async ({ page }) => {
       expect((def.description ?? '').length, `${name}.${param}`).toBeLessThanOrEqual(BUDGETS.paramDescription);
     }
   }
+});
+
+test('the audit log turns page tools off with Permissions-Policy: tools=()', async ({ page }) => {
+  const response = await page.goto('/audit');
+  expect(response?.headers()['permissions-policy']).toBe('tools=()');
+  await expect(page.webmcp.tools()).rejects.toThrow(/disallowed by permissions policy/);
+  await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
 });
