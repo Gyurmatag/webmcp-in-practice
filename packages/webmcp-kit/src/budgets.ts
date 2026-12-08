@@ -1,4 +1,7 @@
-/** Character budgets from the Chrome WebMCP guidance. */
+/**
+ * Character budgets from Chrome's WebMCP guidance, "Set character budgets" in
+ * https://developer.chrome.com/docs/ai/webmcp/secure-tools (recommended limits; the page says they may change).
+ */
 export const BUDGETS = {
   name: 30,
   description: 500,

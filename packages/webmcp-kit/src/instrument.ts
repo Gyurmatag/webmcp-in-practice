@@ -48,7 +48,10 @@ export function instrumentTool<T extends WebMCP.ModelContextTool>(tool: T): T {
           return toolError(error.message);
         }
         finish(false, error instanceof Error ? error.message : String(error));
-        throw error; // a bug or a cancellation: let the caller see it
+        // The agent gave up or the page is going away: nothing to answer.
+        if (options?.signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw error;
+        // Our side failed (a bug, HTTP 5xx). Chrome does not pass a thrown error's message to the agent, so say it.
+        return toolError(`${tool.name} failed on the page's side${error instanceof Error && error.message ? `: ${error.message}` : ''}. Try once more; if it fails again, tell the user.`);
       }
     },
   };

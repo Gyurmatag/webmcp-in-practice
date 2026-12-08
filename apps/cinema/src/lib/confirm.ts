@@ -30,18 +30,20 @@ export function requestConfirmation(
   request: Omit<ConfirmRequest, 'id' | 'answer'>,
   signal?: AbortSignal,
 ): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
+    // The agent gave up before the dialog opened: open nothing.
+    if (signal?.aborted) return reject(signal.reason);
     const id = nextId++;
-    const finish = (ok: boolean) => {
-      if (current?.id !== id) return;
+    const close = () => {
+      if (current?.id !== id) return false;
       current = null;
       notify();
-      resolve(ok);
+      return true;
     };
-    current = { ...request, id, answer: finish };
+    current = { ...request, id, answer: (ok) => close() && resolve(ok) };
     notify();
-    // The agent gave up (or the page is going away): close the dialog, nothing happens
-    signal?.addEventListener('abort', () => finish(false), { once: true });
+    // The agent gave up (or the page is going away): close the dialog. That is not the customer's answer.
+    signal?.addEventListener('abort', () => close() && reject(signal.reason), { once: true });
   });
 }
 

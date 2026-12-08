@@ -29,13 +29,10 @@ export function onToolActivity(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
-/**
- * Forward `toolactivated` / `toolcancel` into the activity stream. From Chrome 156 they fire on
- * `document.modelContext`; older builds fire them on `window`.
- */
+/** Forward `toolactivated` / `toolcancel` into the activity stream. They fire on `document.modelContext` (Chrome 156+). */
 export function watchBrowserToolEvents(): () => void {
   const mc = getModelContext();
-  const target: EventTarget | undefined = mc && 'addEventListener' in mc ? mc : typeof window !== 'undefined' ? window : undefined;
+  const target = mc && 'addEventListener' in mc ? (mc as EventTarget) : undefined;
   if (!target) return () => {};
   const onActivated = (e: Event) =>
     emitToolActivity({ type: 'activated', tool: (e as Event & { toolName?: string }).toolName ?? '?', at: Date.now() });

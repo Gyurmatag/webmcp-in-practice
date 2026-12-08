@@ -1,5 +1,5 @@
 // Mini demo 3: the tools follow the page and the role. A guest gets the read-only tools only.
-import { LIVE_SHOW, expect, signInAs, test, toolNames } from './fixtures';
+import { LIVE_SHOW, expect, signInAs, test, toolNames, toolsReady } from './fixtures';
 
 /** Chrome's recommendations (packages/webmcp-kit/src/budgets.ts). */
 const BUDGETS = { name: 30, description: 500, paramDescription: 150 };
@@ -59,6 +59,15 @@ test('annotations and Chrome\'s size budgets', async ({ page }) => {
   expect(seen.get('get_film').annotations?.untrustedContent).toBe(true);
   expect(seen.get('cancel_booking').annotations?.consequential).toBe(true);
   expect(seen.get('hold_seats').annotations?.readOnly ?? false).toBe(false);
+  // A hold is a proposal the customer confirms, not a consequential change
+  expect(seen.get('hold_seats').annotations?.consequential ?? false).toBe(false);
+  const refund = seen.get('request_refund');
+  const refundSchema = typeof refund.inputSchema === 'string' ? JSON.parse(refund.inputSchema) : refund.inputSchema;
+  expect(refundSchema.required?.slice().sort()).toEqual(['booking', 'reason']);
+  expect(refundSchema.properties.reason.enum).toEqual(["Can't make it", 'Seat problem', 'Other']);
+  // The placeholder options ("Choose a booking") are not values an agent can pick
+  expect(refundSchema.properties.reason.enum).not.toContain('');
+  expect([...refundSchema.properties.booking.enum].sort()).toEqual(['B-1998', 'B-2001', 'B-2002', 'B-2003', 'B-2004']);
   for (const [name, t] of seen) {
     expect(name.length, name).toBeLessThanOrEqual(BUDGETS.name);
     expect((t.description ?? '').length, name).toBeLessThanOrEqual(BUDGETS.description);
@@ -75,4 +84,42 @@ test('the audit log turns page tools off with Permissions-Policy: tools=()', asy
   expect(response?.headers()['permissions-policy']).toBe('tools=()');
   await expect(page.webmcp.tools()).rejects.toThrow(/disallowed by permissions policy/);
   await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
+});
+
+test('the header link to the audit log loads it afresh, so its policy applies', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Audit log' }).click();
+  await page.waitForURL((u) => u.pathname === '/audit');
+  await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
+  await expect(page.webmcp.tools()).rejects.toThrow(/disallowed by permissions policy/);
+});
+
+test('leaving the audit log is a full page load too: the next page has its tools', async ({ page }) => {
+  await page.goto('/audit');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Showtimes' }).click();
+  await page.waitForURL((u) => u.pathname === '/');
+  await toolsReady(page);
+  expect(await toolNames(page)).toEqual(SIGNED_IN['/']);
+});
+
+test('a client-side route change swaps the tools: / to a show page', async ({ page }) => {
+  await page.goto('/?day=2026-12-11');
+  await page.evaluate(() => ((window as unknown as { sameDocument: boolean }).sameDocument = true));
+  await page.locator(`a[href="/shows/${LIVE_SHOW}"]`).first().click();
+  await page.waitForURL((u) => u.pathname === `/shows/${LIVE_SHOW}`);
+  await expect.poll(() => toolNames(page)).toEqual(SIGNED_IN[`/shows/${LIVE_SHOW}`]);
+  // Still the same document: the old route's tools were unregistered by their AbortSignal, not by a page load
+  expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
+});
+
+test('a write without the session cookie is a guest, and a POST must be JSON', async ({ playwright, baseURL }) => {
+  const anonymous = await playwright.request.newContext({ baseURL });
+  const noCookie = await anonymous.post('/api/bookings/B-2002/cancel', { data: {} });
+  expect(noCookie.status()).toBe(403);
+  const asForm = await anonymous.post('/api/holds', {
+    headers: { 'content-type': 'text/plain', cookie: 'cinema_session=demo-customer' },
+    data: JSON.stringify({ show: LIVE_SHOW, seats: ['F9', 'F10'] }),
+  });
+  expect(asForm.status()).toBe(415);
+  await anonymous.dispose();
 });

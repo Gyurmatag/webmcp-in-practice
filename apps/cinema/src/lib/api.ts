@@ -40,7 +40,8 @@ async function request<T>(path: string, { method = 'GET', body, signal, agent }:
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const message: string = data?.error?.message ?? `Request failed with HTTP ${response.status}`;
-    // 4xx: the caller can fix it (an isError result for agents). 5xx: our bug, throw.
+    // 4xx: the caller can fix it (an isError result for agents). 5xx: our side failed; instrumentTool turns the
+    // throw into an isError result too, because Chrome does not pass a thrown error's message to the agent.
     if (response.status < 500) throw new ApiError(message, response.status, data?.error?.code);
     throw new Error(message);
   }

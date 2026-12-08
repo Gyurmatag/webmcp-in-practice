@@ -1,6 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { DEFAULT_SESSION, SESSION_COOKIE, type Role } from '@/domain/session';
+import { SESSION_COOKIE, SESSION_FOR_ROLE, type Role } from '@/domain/session';
 import { getDb } from './db';
 import { forbidden, unauthorized } from './errors';
 
@@ -10,9 +10,12 @@ export interface User {
   role: Role;
 }
 
-/** Every service call starts here: no session, no data. */
+/**
+ * Every service call starts here. No session cookie means a guest (read-only): the demo sign-in sets the cookie on
+ * page loads (proxy.ts), so a request without it (another site's form, a script) never acts for the customer.
+ */
 export async function currentUser(): Promise<User> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? DEFAULT_SESSION;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? SESSION_FOR_ROLE.guest;
   const user = await getDb().first<User>('SELECT u.id, u.label, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?', token);
   if (!user) throw unauthorized();
   return user;

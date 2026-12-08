@@ -21,30 +21,54 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
   const toast = useToast();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // The assistant's fill waits for Send. Cancel (a reset) aborts its call, but Chrome 159 fires no toolcancel for
-  // that, so report the customer's cancel ourselves: the audit log and the toast still show it.
+  // The assistant's fill waits for Send. Cancel (a reset) aborts its call. Chrome's docs say the reset fires
+  // toolcancel, but Chrome 159 fires none, so if no toolcancel for this form follows within a moment, report the
+  // customer's cancel ourselves: the audit log and the toast show it once either way.
   useEffect(() => {
     const form = ref.current!;
     let agentFillPending = false;
+    let browserCancel = false;
+    let pendingReport: ReturnType<typeof setTimeout> | undefined;
+    // No placeholder <option value="">: the browser would offer "" to agents as a value. The selects start empty
+    // instead (selectedIndex -1, so a required select is :invalid and <Placeholder> shows its text), also after a reset.
+    const clear = () => form.querySelectorAll<HTMLSelectElement>('select[data-placeholder]').forEach((el) => (el.selectedIndex = -1));
+    clear();
     const onReset = () => {
-      if (agentFillPending) emitToolActivity({ type: 'cancel', tool: 'request_refund', at: Date.now() });
+      setTimeout(clear, 0);
+      if (agentFillPending) {
+        browserCancel = false;
+        pendingReport = setTimeout(() => {
+          if (!browserCancel) emitToolActivity({ type: 'cancel', tool: 'request_refund', at: Date.now() });
+        }, 50);
+      }
       agentFillPending = false;
     };
     const onSubmitted = () => (agentFillPending = false);
     form.addEventListener('reset', onReset);
     form.addEventListener('submit', onSubmitted);
     const mc = getModelContext() as (EventTarget & object) | undefined;
+    const toolName = (e: Event) => (e as Event & { toolName?: string }).toolName;
     const onActivated = (e: Event) => {
-      if ((e as Event & { toolName?: string }).toolName === 'request_refund') {
+      if (toolName(e) === 'request_refund') {
         agentFillPending = true;
         setMessage(null);
       }
     };
-    if (mc && 'addEventListener' in mc) mc.addEventListener('toolactivated', onActivated);
+    const onCancel = (e: Event) => {
+      if (toolName(e) === 'request_refund') browserCancel = true;
+    };
+    if (mc && 'addEventListener' in mc) {
+      mc.addEventListener('toolactivated', onActivated);
+      mc.addEventListener('toolcancel', onCancel);
+    }
     return () => {
+      clearTimeout(pendingReport);
       form.removeEventListener('reset', onReset);
       form.removeEventListener('submit', onSubmitted);
-      if (mc && 'removeEventListener' in mc) mc.removeEventListener('toolactivated', onActivated);
+      if (mc && 'removeEventListener' in mc) {
+        mc.removeEventListener('toolactivated', onActivated);
+        mc.removeEventListener('toolcancel', onCancel);
+      }
     };
   }, []);
 
@@ -103,29 +127,27 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
         <AssistantFilledLine />
         <label className="block space-y-2">
           <span className="block text-sm font-semibold">Booking</span>
-          <select name="booking" required className={selectClass} defaultValue="" toolparamdescription="The booking id, e.g. B-2003">
-            <option value="" disabled>
-              Choose a booking
-            </option>
-            {bookings.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.label}
-              </option>
-            ))}
-          </select>
+          <Placeholder text="Choose a booking">
+            <select name="booking" required data-placeholder className={`peer ${selectClass}`} toolparamdescription="The booking id, e.g. B-2003">
+              {bookings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </Placeholder>
         </label>
         <label className="block space-y-2">
           <span className="block text-sm font-semibold">Reason</span>
-          <select name="reason" required className={selectClass} defaultValue="" toolparamdescription="Why the customer wants the money back">
-            <option value="" disabled>
-              Choose a reason
-            </option>
-            {REFUND_REASONS.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
+          <Placeholder text="Choose a reason">
+            <select name="reason" required data-placeholder className={`peer ${selectClass}`} toolparamdescription="Why the customer wants the money back">
+              {REFUND_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </Placeholder>
         </label>
         <label className="block space-y-2">
           <span className="block text-sm font-semibold">Note</span>
@@ -151,5 +173,17 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
         </div>
       </form>
     </section>
+  );
+}
+
+/** Placeholder text over an empty required select (shown while it is :invalid). */
+function Placeholder({ text, children }: { text: string; children: React.ReactNode }) {
+  return (
+    <span className="relative block">
+      {children}
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 hidden items-center text-base text-muted-foreground peer-invalid:flex md:text-sm">
+        {text}
+      </span>
+    </span>
   );
 }

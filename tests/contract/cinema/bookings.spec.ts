@@ -86,6 +86,25 @@ test('mini demo 2: request_refund fills the form, waits for Send request, resolv
   await expect(page.locator('[data-booking="B-2003"]').getByTestId('refund-status')).toContainText('R-1');
 });
 
+test('request_refund: no toolautosubmit; Cancel ends the call with an error, sends nothing, logs one cancel', async ({ page, state }) => {
+  await page.goto('/bookings');
+  const form = page.getByTestId('refund-form');
+  expect(await form.getAttribute('toolautosubmit')).toBeNull();
+  // The reset aborts the pending call: Playwright's callTool rejects with an AbortError
+  const call = page.webmcp.callTool('request_refund', { booking: 'B-2003', reason: "Can't make it" }).then(
+    () => 'resolved',
+    (e: Error) => e.message,
+  );
+  await expect.poll(() => form.getByRole('button', { name: 'Send request' }).evaluate((b) => b.matches(':tool-submit-active'))).toBe(true);
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  expect(await call).toMatch(/abort/i);
+  await expect.poll(async () => (await state()).audit.filter((a) => a.action === 'request_refund · cancel').length).toBe(1);
+  await page.waitForTimeout(300);
+  const s = await state();
+  expect(s.refunds).toEqual([]);
+  expect(s.audit.filter((a) => a.action === 'request_refund · cancel')).toHaveLength(1);
+});
+
 test('request_refund: a second request for the same booking comes back as isError', async ({ page }) => {
   await page.goto('/bookings');
   const first = page.webmcp.callTool('request_refund', { booking: 'B-2003', reason: "Can't make it" });

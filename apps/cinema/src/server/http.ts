@@ -2,7 +2,7 @@ import 'server-only';
 import { formatIssues } from '@webmcp-in-practice/webmcp-kit';
 import type { z } from 'zod';
 import { WhenError } from '@/domain/when';
-import { ServiceError, invalid } from './errors';
+import { ServiceError, invalid, unsupported } from './errors';
 
 /** Validate with the shared schema; errors read like "hours must be at most 8, got 12." */
 export function parseInput<S extends z.ZodType>(schema: S, data: unknown): z.output<S> {
@@ -34,7 +34,9 @@ export function handler<C = unknown>(fn: (request: Request, context: C) => Promi
   };
 }
 
+/** A POST body must be sent as JSON: a cross-site form (text/plain, form-encoded) is refused before it is read. */
 export async function readJson(request: Request): Promise<unknown> {
+  if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) throw unsupported();
   try {
     return await request.json();
   } catch {

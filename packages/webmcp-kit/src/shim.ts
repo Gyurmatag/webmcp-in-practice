@@ -1,13 +1,12 @@
 /// <reference types="webmcp-types" />
 
 /**
- * Feature detection. `document.modelContext` is the current entry point;
- * `navigator.modelContext` is deprecated since Chrome 150 and kept only for older builds.
+ * Feature detection. `document.modelContext` is the entry point (`navigator.modelContext` was removed in Chrome 152).
+ * Undefined on the server, in a browser without WebMCP, and where `Permissions-Policy: tools=()` turns tools off.
  */
 export function getModelContext(): WebMCP.ModelContext | undefined {
   if (typeof document === 'undefined') return undefined;
-  const legacy = (globalThis.navigator as unknown as { modelContext?: WebMCP.ModelContext } | undefined)?.modelContext;
-  return document.modelContext ?? legacy;
+  return document.modelContext;
 }
 
 export function isWebMCPAvailable(): boolean {

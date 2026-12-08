@@ -67,7 +67,7 @@ export function holdSeatsTool(page: { show: string; label: string }) {
     inputSchema: {
       type: 'object',
       properties: {
-        show: { type: 'string', description: `Must be ${page.show}, the show on this page` },
+        show: { type: 'string', enum: [page.show], description: 'The show on this page' },
         seats: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 10, description: 'Seats, e.g. ["F9", "F10"]' },
       },
       required: ['show', 'seats'],
@@ -76,14 +76,16 @@ export function holdSeatsTool(page: { show: string; label: string }) {
       const show = normalizeShowId(input.show);
       if (show !== page.show)
         throw new ToolError(`This page is ${page.show} (${page.label}); hold_seats only holds seats for it. Open /shows/${show ?? '<show id>'} to hold seats for another show.`);
-      return holds.create({ show, seats: input.seats }, { signal, agent: true });
+      // The hash binds the customer's Confirm click to these exact seats; the agent has no use for it.
+      const { hash: _hash, ...held } = await holds.create({ show, seats: input.seats }, { signal, agent: true });
+      return held;
     },
   } satisfies WebMCP.ModelContextTool;
 }
 
 export const listBookings = {
   name: 'list_bookings',
-  description: "List the customer's bookings: booking id, film, day, time and seats. Use it to find the booking to cancel, move or refund.",
+  description: "List the customer's bookings: booking id, film, day, time and seats. Use it to find the booking to cancel or to ask a refund for.",
   inputSchema: {
     type: 'object',
     properties: {
