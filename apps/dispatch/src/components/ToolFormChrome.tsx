@@ -1,15 +1,17 @@
 import { BotIcon } from 'lucide-react';
 
 /**
- * What a WebMCP declarative form shows while an assistant fills it: a labelled dashed outline, and a pulsing ring
- * plus "Waiting for you" on the submit button (no toolautosubmit: the person submits).
+ * What a WebMCP declarative form shows while an assistant fills it: a labelled dashed outline, a pulsing ring
+ * plus "Waiting for you" on the submit button (no toolautosubmit: the person submits), and a Cancel that resets
+ * the form, which ends the agent's call with an AbortError (the form reports the cancel itself: Chrome 159 fires
+ * no toolcancel for a reset).
  * Inline because the CSS optimizer does not know these pseudo-classes yet. A browser without WebMCP drops every
  * rule with an unknown pseudo-class, so the chip and the caption stay hidden there.
  * Motion instead of a static ring: a thin static ring turns into a thick border in a compressed stream.
  */
 export const TOOL_FORM_CSS = `
 form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 12px; border-radius: 0.75rem; }
-form:tool-form-active [data-tool-chip] { display: inline-flex; }
+form:tool-form-active [data-tool-chip], form:tool-form-active [data-tool-cancel] { display: inline-flex; }
 button:tool-submit-active { box-shadow: 0 0 0 2px #fff, 0 0 0 5px rgb(229 31 64 / 0.5); animation: tool-submit-wait 1.6s ease-out infinite; }
 button:tool-submit-active ~ [data-tool-waiting] { display: inline-flex; }
 button:tool-submit-active ~ [data-tool-idle] { display: none; }

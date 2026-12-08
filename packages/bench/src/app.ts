@@ -14,10 +14,16 @@ export interface AppServer {
   stop(): Promise<void>;
 }
 
-export async function buildApp(log: (s: string) => void): Promise<void> {
-  log('Building apps/dispatch (next build)…');
+export type AppName = 'dispatch' | 'bank';
+const APP_DIR = (app: AppName) => (app === 'dispatch' ? DISPATCH_DIR : path.join(REPO_DIR, 'apps/bank'));
+/** Each app's dev endpoints (/api/dev/reset, /api/dev/state) and database path come from its own variables. */
+const APP_ENV = (app: AppName, dbPath: string) =>
+  app === 'dispatch' ? { DISPATCH_DEV_ENDPOINTS: '1', DISPATCH_DB_PATH: dbPath } : { BANK_DEV_ENDPOINTS: '1', BANK_DB_PATH: dbPath };
+
+export async function buildApp(log: (s: string) => void, app: AppName = 'dispatch'): Promise<void> {
+  log(`Building apps/${app} (next build)…`);
   await new Promise<void>((resolve, reject) => {
-    const child = spawn('pnpm', ['--filter', 'dispatch', 'build'], { cwd: REPO_DIR, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('pnpm', ['--filter', app, 'build'], { cwd: REPO_DIR, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     child.stdout.on('data', (d: Buffer) => (out += d.toString()));
     child.stderr.on('data', (d: Buffer) => (out += d.toString()));
@@ -25,17 +31,18 @@ export async function buildApp(log: (s: string) => void): Promise<void> {
   });
 }
 
-export function hasBuild(): boolean {
-  return fs.existsSync(path.join(DISPATCH_DIR, '.next/BUILD_ID'));
+export function hasBuild(app: AppName = 'dispatch'): boolean {
+  return fs.existsSync(path.join(APP_DIR(app), '.next/BUILD_ID'));
 }
 
-/** A production server of the dispatch app with its own database file, so workers never share state. */
-export async function startApp(opts: { port: number; dbPath: string; logPath: string }): Promise<AppServer> {
+/** A production server of an app (dispatch by default) with its own database file, so workers never share state. */
+export async function startApp(opts: { port: number; dbPath: string; logPath: string; app?: AppName }): Promise<AppServer> {
+  const app = opts.app ?? 'dispatch';
   fs.mkdirSync(path.dirname(opts.dbPath), { recursive: true });
   const logFd = fs.openSync(opts.logPath, 'a');
-  const child = spawn(path.join(DISPATCH_DIR, 'node_modules/.bin/next'), ['start', '--port', String(opts.port)], {
-    cwd: DISPATCH_DIR,
-    env: { ...process.env, DISPATCH_DEV_ENDPOINTS: '1', DISPATCH_DB_PATH: opts.dbPath, NODE_ENV: 'production' },
+  const child = spawn(path.join(APP_DIR(app), 'node_modules/.bin/next'), ['start', '--port', String(opts.port)], {
+    cwd: APP_DIR(app),
+    env: { ...process.env, ...APP_ENV(app, opts.dbPath), NODE_ENV: 'production' },
     stdio: ['ignore', logFd, logFd],
   });
   const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));

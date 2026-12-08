@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readCsv, toCsv } from './csv.ts';
+import { printVersions, readVersions, type Versions } from './versions.ts';
 
 export const SUMMARY_COLUMNS = [
   'task', 'mode', 'runs', 'successes', 'success_rate',
@@ -56,14 +57,22 @@ export function summarize(rows: Record<string, string>[]) {
   return out;
 }
 
+/**
+ * results_summary.csv stays a plain table (spreadsheets and charts read it); results_summary.txt is the same
+ * table as printed, with the run's versions block at the top.
+ */
 export function writeSummary(outDir: string) {
   const rows = readCsv(path.join(outDir, 'results.csv'));
   const summary = summarize(rows);
   fs.writeFileSync(path.join(outDir, 'results_summary.csv'), toCsv(SUMMARY_COLUMNS, summary));
+  const lines: string[] = [];
+  printSummary(summary, (s) => lines.push(s), readVersions(outDir));
+  fs.writeFileSync(path.join(outDir, 'results_summary.txt'), `${lines.join('\n')}\n`);
   return summary;
 }
 
-export function printSummary(summary: ReturnType<typeof summarize>, log: (s: string) => void = console.log) {
+export function printSummary(summary: ReturnType<typeof summarize>, log: (s: string) => void = console.log, versions: Versions | null = null) {
+  if (versions) printVersions(versions, log);
   const fmt = (v: number | null, unit = '') => (v === null ? '–' : `${v.toLocaleString('en-US')}${unit}`);
   log('task  mode            success   tokens(med)  time(med)  model calls(med)  cost(med)  used page tools');
   for (const s of summary) {
@@ -82,5 +91,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     console.error('usage: node src/summarize.ts <results dir>');
     process.exit(2);
   }
-  printSummary(writeSummary(path.resolve(dir)));
+  printSummary(writeSummary(path.resolve(dir)), console.log, readVersions(path.resolve(dir)));
 }

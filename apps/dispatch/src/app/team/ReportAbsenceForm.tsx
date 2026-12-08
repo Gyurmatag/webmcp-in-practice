@@ -1,6 +1,6 @@
 'use client';
 
-import { getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
+import { emitToolActivity, getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toasts';
 import { AssistantFillingChip, ToolFormStyles, WaitingCaption } from '@/components/ToolFormChrome';
@@ -29,17 +29,32 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
     const form = ref.current!;
     const read = () => setDate((form.elements.namedItem('date') as HTMLInputElement).value);
     const later = () => setTimeout(read, 0);
+    // The assistant's fill waits for Save. Cancel (a reset) aborts its call, but Chrome 159 fires no toolcancel
+    // for that, so report the user's cancel ourselves: the audit log and the toast still show it.
+    let agentFillPending = false;
+    const onReset = () => {
+      later();
+      if (agentFillPending) emitToolActivity({ type: 'cancel', tool: 'report_absence', at: Date.now() });
+      agentFillPending = false;
+    };
+    const onSubmitted = () => (agentFillPending = false);
     form.addEventListener('input', read);
     form.addEventListener('change', read);
-    form.addEventListener('reset', later);
+    form.addEventListener('reset', onReset);
+    form.addEventListener('submit', onSubmitted);
     // Some builds fill the fields without input events: read them when the tool runs, too.
     const mc = getModelContext() as (EventTarget & object) | undefined;
-    const onActivated = (e: Event) => (e as Event & { toolName?: string }).toolName === 'report_absence' && later();
+    const onActivated = (e: Event) => {
+      if ((e as Event & { toolName?: string }).toolName !== 'report_absence') return;
+      agentFillPending = true;
+      later();
+    };
     if (mc && 'addEventListener' in mc) mc.addEventListener('toolactivated', onActivated);
     return () => {
       form.removeEventListener('input', read);
       form.removeEventListener('change', read);
-      form.removeEventListener('reset', later);
+      form.removeEventListener('reset', onReset);
+      form.removeEventListener('submit', onSubmitted);
       if (mc && 'removeEventListener' in mc) mc.removeEventListener('toolactivated', onActivated);
     };
   }, []);
@@ -135,6 +150,10 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
         )}
         <div className="flex items-center gap-4 pt-1">
           <Button size="lg">Save absence</Button> {/* no toolautosubmit */}
+          {/* Only while the assistant's fill waits: the reset ends its call with an error and saves nothing */}
+          <Button type="reset" size="lg" variant="ghost" data-tool-cancel className="hidden">
+            Cancel
+          </Button>
           <WaitingCaption />
           <span data-tool-idle className="text-sm text-muted-foreground">
             The board greys out the day.

@@ -30,7 +30,7 @@ export function WebMCPRuntime() {
         audit.record({ tool: event.tool, ok: true, ms: 0, event: 'activated', message: 'form filled by the assistant, waiting for the user' });
       if (event.type === 'cancel') {
         audit.record({ tool: event.tool, ok: false, ms: 0, event: 'cancel', message: 'cancelled' });
-        toast({ tone: 'info', title: `Assistant cancelled ${event.tool}` });
+        toast({ tone: 'info', title: `${event.tool} cancelled`, body: 'Nothing was saved.' });
       }
     });
     const stopChanged = on('changed', (change) => {

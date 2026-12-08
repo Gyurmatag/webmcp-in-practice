@@ -195,9 +195,24 @@ export async function createProposal(user: User, input: ProposalInput, initiator
 async function loadOpen(id: string): Promise<{ row: ProposalRow; job: Job }> {
   const row = await getDb().first<ProposalRow>('SELECT * FROM proposals WHERE id = ?', id);
   if (!row) throw notFound(`No proposal ${id}.`);
-  if (row.status !== 'open') throw conflict(`Proposal ${id} is already ${row.status}.`);
+  if (row.status !== 'open') throw conflict(await closedMessage(row));
   const job = await loadJob(row.job_id);
   return { row, job };
+}
+
+/** Why a proposal can no longer be decided, and what the board says now (a stale tab, a second click). */
+async function closedMessage(row: ProposalRow): Promise<string> {
+  const job = await loadJob(row.job_id);
+  const now =
+    job.status === 'scheduled' && job.technician_id && job.date && job.start_hour !== null
+      ? `${job.id} is booked for ${technicianLabel(job.technician_id)} on ${formatDay(job.date)}, ${timeRange(job.start_hour, job.start_hour + job.hours)}`
+      : `${job.id} is ${job.status}`;
+  if (row.status === 'applied') return `Proposal ${row.id} is already applied: ${now}. Nothing changed.`;
+  if (row.status === 'rejected') return `Proposal ${row.id} is already rejected; ${now}.`;
+  // superseded: a newer proposal for the job, or the job was cancelled
+  if (job.status === 'cancelled') return `Proposal ${row.id} was closed because ${job.id} was cancelled.`;
+  const newer = await getDb().first<{ id: string; status: string }>('SELECT id, status FROM proposals WHERE job_id = ? AND seq > ? ORDER BY seq LIMIT 1', row.job_id, row.seq);
+  return `Proposal ${row.id} was replaced by ${newer ? `${newer.id} (${newer.status})` : 'a newer proposal'}, so it can't be applied. Now ${now}. Review the board again.`;
 }
 
 /** The dispatcher's click. Re-checks everything against the current state, then commits and notifies the customer. */
@@ -215,11 +230,17 @@ export async function applyProposal(user: User, id: string, hash: string): Promi
 
   const now = new Date().toISOString();
   const notified = `Your ${job.title.toLowerCase()} (${job.id}) is booked for ${formatDay(row.date)}, ${timeRange(row.start_hour, row.end_hour)}. ${technicianLabel(row.technician_id)} will come.`;
-  await getDb().batch([
-    ["UPDATE jobs SET status = 'scheduled', technician_id = ?, date = ?, start_hour = ?, updated_at = ? WHERE id = ?", row.technician_id, row.date, row.start_hour, now, job.id],
-    ["UPDATE proposals SET status = 'applied', decided_at = ? WHERE id = ?", now, row.id],
-    ['INSERT INTO outbox (job_id, customer, message, created_at) VALUES (?, ?, ?, ?)', job.id, job.customer, notified, now],
-  ]);
+  // The claim makes Apply idempotent: the proposal id plus its hash is the key. Of two clicks (a double click,
+  // two tabs) exactly one applies; the other gets "already applied" and writes nothing, not even an audit entry.
+  const applied = await getDb().batch(
+    [
+      ["UPDATE proposals SET status = 'applied', decided_at = ? WHERE id = ? AND hash = ? AND status = 'open'", now, row.id, row.hash],
+      ["UPDATE jobs SET status = 'scheduled', technician_id = ?, date = ?, start_hour = ?, updated_at = ? WHERE id = ?", row.technician_id, row.date, row.start_hour, now, job.id],
+      ['INSERT INTO outbox (job_id, customer, message, created_at) VALUES (?, ?, ?, ?)', job.id, job.customer, notified, now],
+    ],
+    { claim: true },
+  );
+  if (!applied) throw conflict(await closedMessage((await getDb().first<ProposalRow>('SELECT * FROM proposals WHERE id = ?', row.id))!));
   await record({ actor: user.label, source: 'app', action: 'proposal.applied', job_id: job.id, ok: true, detail: `${row.id}: ${describe(row, job.title)}. ${job.customer} notified.` });
   return { ...view({ ...row, status: 'applied' }, job.title), notified: `${job.customer}: ${notified}` };
 }
@@ -228,7 +249,8 @@ export async function rejectProposal(user: User, id: string): Promise<Proposal> 
   requireDispatcher(user);
   const { row, job } = await loadOpen(id);
   const now = new Date().toISOString();
-  await getDb().run("UPDATE proposals SET status = 'rejected', decided_at = ? WHERE id = ?", now, row.id);
+  const { changes } = await getDb().run("UPDATE proposals SET status = 'rejected', decided_at = ? WHERE id = ? AND status = 'open'", now, row.id);
+  if (changes !== 1) throw conflict(await closedMessage((await getDb().first<ProposalRow>('SELECT * FROM proposals WHERE id = ?', row.id))!));
   await record({ actor: user.label, source: 'app', action: 'proposal.rejected', job_id: job.id, ok: true, detail: `${row.id}: ${describe(row, job.title)}` });
   return view({ ...row, status: 'rejected' }, job.title);
 }

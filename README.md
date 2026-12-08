@@ -90,6 +90,20 @@ Each test resets the seed and gets a fresh browser context. `tests/contract/disp
 slide 38; `team.spec.ts` checks that a `report_absence` call resolves with the `respondWith` result when the *user*
 clicks Save (`agentInvoked` is true on that submit).
 
+`time-travel.spec.ts` (both apps; Chrome's eval guidance) moves the world between the agent's call and the human's
+click: a stale proposal is refused with what changed (booked from another tab, technician absent, job cancelled);
+apply, then move back, leaves board, tools and audit log in step; an abandoned form call (the user leaves, reloads,
+clicks Cancel, or clicks Back in the loan wizard) ends at once with `AbortError: Tool execution aborted`, saves
+nothing, and the next call works; a double Apply books once (the proposal id plus its hash is the idempotency key)
+and the second gets "already applied" with no second audit entry; browser back and forward re-register the page's
+tools (`toolchange` fires), and loan step 3 → Back → Back lists `loan_details` again with the saved values. These
+run at the `page.webmcp` level.
+
+Through Playwright MCP 0.0.86 (checked by hand, 8 Dec 2026) a page tool call that waits for a human ends after a
+fixed 30 s: the agent gets `isError` "browserBackend.callTool: Timeout 30000ms exceeded." (`--timeout-action` does not
+change it). The page keeps waiting, though: the form stays filled, and a later Save still saves it, marked "filled
+by the assistant", although the agent was told the call failed. In the live demos, click Save or Next within 30 s.
+
 ### Check the tools with Chrome DevTools MCP
 
 ```bash

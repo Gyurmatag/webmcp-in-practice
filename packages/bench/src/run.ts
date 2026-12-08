@@ -15,6 +15,7 @@ import { packageVersion, REPO_DIR } from './paths.ts';
 import { DispatcherReviewer } from './review.ts';
 import { boardToolDefinitions, type ToolDefinitions } from './tooldefs.ts';
 import { printSummary, writeSummary } from './summarize.ts';
+import { collectVersions, printVersions, readVersions, type Versions } from './versions.ts';
 import { checkRun, renderPrompt, START_PATH, TASKS, type Task } from './tasks.ts';
 
 export type AgentKind = 'claude' | ScriptedKind;
@@ -125,7 +126,9 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
 
     // Slide 8: how many tools /board registers and how big their definitions are (read from the live page)
     const toolDefs = await boardToolDefinitions(servers[0]!.baseUrl, o.cdpPort + workers).catch((e: Error) => ({ error: e.message }) as const);
-    writeMeta(o, outDir, facts, toolDefs);
+    const versions = await collectVersions({ model: o.agent === 'claude' ? o.model : null, claudeBin: o.claudeBin });
+    writeMeta(o, outDir, facts, toolDefs, versions);
+    printVersions(versions, log);
     log(`${items.length} run(s) to go (${done.size} already in ${path.relative(process.cwd(), resultsCsv) || resultsCsv}); agent ${o.agent}${o.agent === 'claude' ? `, model ${o.model}` : ''}`);
 
     let next = 0;
@@ -176,7 +179,7 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
   if (fs.existsSync(resultsCsv)) {
     const summary = writeSummary(outDir);
     log('');
-    printSummary(summary, log);
+    printSummary(summary, log, readVersions(outDir));
   }
   return { records, outDir };
 }
@@ -282,7 +285,7 @@ async function runOne(o: BenchOptions, item: Item, server: AppServer, facts: Fac
   }
 }
 
-function writeMeta(o: BenchOptions, outDir: string, facts: Facts, toolDefs: ToolDefinitions | { error: string }) {
+function writeMeta(o: BenchOptions, outDir: string, facts: Facts, toolDefs: ToolDefinitions | { error: string }, versions: Versions) {
   const metaPath = path.join(outDir, 'meta.json');
   const previous = fs.existsSync(metaPath) ? (JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { sessions?: unknown[] }) : null;
   const session = {
@@ -304,6 +307,7 @@ function writeMeta(o: BenchOptions, outDir: string, facts: Facts, toolDefs: Tool
     playwright_core: packageVersion('playwright-core'),
     git_commit: sh('git', ['rev-parse', '--short', 'HEAD']),
     git_dirty: sh('git', ['status', '--porcelain']).length > 0,
+    versions,
   };
   fs.writeFileSync(
     metaPath,

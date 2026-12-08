@@ -1,0 +1,253 @@
+{
+  "tools": [
+    {
+      "name": "calculate_installment",
+      "description": "Monthly installment, APR (THM) and total cost of a loan for an amount, a term and a product. Use it before applying, for example to check whether a loan fits a monthly budget. The page’s calculator shows the result; nothing is recorded.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "description": "Loan amount in HUF, e.g. 3000000",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "term_months": {
+            "description": "Term in months, 12–84 (4 years = 48)",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "car",
+              "personal"
+            ],
+            "description": "\"car\" for a car loan, \"personal\" for anything else"
+          }
+        },
+        "required": [
+          "amount",
+          "term_months",
+          "product"
+        ]
+      }
+    },
+    {
+      "name": "check_eligibility",
+      "description": "Soft check whether the customer is likely to get a loan, from what the bank knows about them (income, existing repayments, employment, age). No credit bureau, not a decision, nothing recorded. Without arguments it checks the loan in the current application.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "description": "Loan amount in HUF. Default: the amount in the application",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "term_months": {
+            "description": "Term in months. Default: the term in the application",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "product": {
+            "description": "\"car\" or \"personal\". Default: the product in the application",
+            "type": "string",
+            "enum": [
+              "car",
+              "personal"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "compare_loan_offers",
+      "description": "The car loan and the personal loan side by side for the same amount and term: installment, APR and total cost. Use it when the customer asks which loan suits them or costs less.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "description": "Loan amount in HUF, e.g. 3000000",
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "term_months": {
+            "description": "Term in months, 12–84 (4 years = 48)",
+            "type": [
+              "number",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "term_months"
+        ]
+      }
+    },
+    {
+      "name": "income_details",
+      "description": "Step 3 of the loan application: employment, net monthly income and existing repayments, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "employer": {
+            "type": "string",
+            "description": "Employer"
+          },
+          "employment_type": {
+            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "permanent",
+                "title": "Permanent employee"
+              },
+              {
+                "type": "string",
+                "const": "fixed_term",
+                "title": "Fixed-term employee"
+              },
+              {
+                "type": "string",
+                "const": "self_employed",
+                "title": "Self-employed"
+              }
+            ],
+            "enum": [
+              "permanent",
+              "fixed_term",
+              "self_employed"
+            ],
+            "description": "Employment type"
+          },
+          "net_monthly_income": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 1,
+            "description": "Take-home pay per month in HUF"
+          },
+          "monthly_obligations": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 1,
+            "description": "Monthly repayments of existing loans and cards in HUF, 0 if none"
+          }
+        },
+        "required": [
+          "employer",
+          "employment_type",
+          "net_monthly_income",
+          "monthly_obligations"
+        ]
+      }
+    },
+    {
+      "name": "list_missing_documents",
+      "description": "Which documents the current application still needs and which the bank already has on file. Use it once the loan is chosen (step 1), to tell the customer what to upload. Only the customer can upload documents.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "loan_details",
+      "description": "Step 1 of the loan application: amount, term and purpose. Fills the form; the customer checks it and clicks Next.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 1,
+            "description": "Loan amount in HUF, e.g. 3000000"
+          },
+          "term_months": {
+            "type": "number",
+            "minimum": 12,
+            "maximum": 84,
+            "multipleOf": 1,
+            "description": "Term in months, 12 to 84 (4 years = 48)"
+          },
+          "purpose": {
+            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "",
+                "title": "Choose a purpose"
+              },
+              {
+                "type": "string",
+                "const": "car",
+                "title": "Buying a car (car loan)"
+              },
+              {
+                "type": "string",
+                "const": "other",
+                "title": "Something else (personal loan)"
+              }
+            ],
+            "enum": [
+              "",
+              "car",
+              "other"
+            ],
+            "description": "car for a car loan, other for a personal loan"
+          }
+        },
+        "required": [
+          "amount",
+          "term_months",
+          "purpose"
+        ]
+      }
+    },
+    {
+      "name": "personal_details",
+      "description": "Step 2 of the loan application: the applicant's personal details, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "description": "As on the identity document"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of birth (Dates MUST be provided in 'YYYY-MM-DD' format.)"
+          },
+          "address": {
+            "type": "string",
+            "description": "Home address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email"
+          }
+        },
+        "required": [
+          "full_name",
+          "date_of_birth",
+          "address",
+          "phone",
+          "email"
+        ]
+      }
+    }
+  ]
+}

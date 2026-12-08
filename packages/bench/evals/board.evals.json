@@ -170,5 +170,37 @@
         }
       }
     ]
+  },
+  {
+    "name": "Ambiguous: who is free, with no skill or length, so read the day instead of guessing",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Is anyone free on Thursday afternoon?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_schedule",
+        "arguments": {
+          "when": {
+            "$pattern": "Thursday"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous: no job named, so ask which one",
+    "smoke": false,
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Book Technician 3 for Thursday."
+      }
+    ],
+    "expectedCall": []
   }
 ]

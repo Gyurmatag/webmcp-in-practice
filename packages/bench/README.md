@@ -111,11 +111,25 @@ tokens when `ANTHROPIC_API_KEY` is set (Messages API `count_tokens`, with the to
 
 ## Evals (slide 37)
 
-`evals/*.evals.json`: 18 cases in Chrome's format (`messages` + `expectedCall` with `functionName` and
-`arguments`), one file per page (`board`, `jobs`, `job-1042`, `team`). The first board case is the slide's example:
-"Find a 2-hour slot for a gas job." → `find_free_slots` with `{ "skill": "gas", "hours": 2 }`. Run with Chrome
-Labs' `webmcp-evals` 0.1.1 (experimental, pinned): arguments match as a subset, values strictly (`hours: 2`
-fails on `"2"`), free text with `$pattern`.
+`evals/*.evals.json`: 24 cases in Chrome's format (`messages` + `expectedCall` with `functionName` and
+`arguments`), one file per page: `board`, `jobs`, `job-1042`, `team` (dispatch) and `bank-loan` (the loan
+application, Demo 2). The first board case is the slide's example: "Find a 2-hour slot for a gas job." →
+`find_free_slots` with `{ "skill": "gas", "hours": 2 }`. Run with Chrome Labs' `webmcp-evals` 0.1.1 (experimental,
+pinned): arguments match as a subset, values strictly (`hours: 2` fails on `"2"`), free text with `$pattern`.
+
+The kinds of case Chrome's eval guidance asks for:
+
+- **Multi-step, in order**: the slide 27 prompt expects `{ "ordered": [calculate_installment, check_eligibility,
+  loan_details] }` (0.1.1 supports `ordered` and `unordered` groups; extra calls fail the case).
+- **Direct**: one question, one call (most cases).
+- **Ambiguous**: "How much would a car loan cost me?" and "Book Technician 3 for Thursday." expect no call
+  (`"expectedCall": []`: the agent should ask, not guess); "Is anyone free on Thursday afternoon?" expects the
+  read-only `get_schedule`, not a `find_free_slots` with an invented skill.
+- **Mid-chain**: the conversation after step 1 (the real tool results, captured from the app) expects
+  `personal_details` with the profile's values.
+
+The loan wizard registers one form tool per step, so `bank-loan.schema.json` (for `local`) lists the tools of
+steps 1 to 3; `evals:schemas` gets them by saving each step through the forms' API.
 
 ```bash
 pnpm bench:evals                              # smoke: every expected call on the live page, no model, no key
@@ -123,9 +137,11 @@ pnpm --filter bench evals:schemas             # writes evals/<page>.schema.json 
 ANTHROPIC_API_KEY=… pnpm --filter bench evals:local --model anthropic:claude-sonnet-5-5 --runs 5
 ```
 
-`smoke` starts its own prod server with a fresh database and uses the installed Google Chrome
-(`--chrome-channel chrome`). Cases marked `"smoke": false` (`cancel_job`, which waits for the dispatcher's click)
-are left out of the smoke run; the declarative `report_absence` returns "pending form submission".
+`smoke` starts its own prod servers (dispatch and bank) with fresh databases and uses the installed Google Chrome
+(`--chrome-channel chrome`). Cases marked `"smoke": false` are left out of the smoke run: `cancel_job` and the
+loan form steps wait for a human click, and the ambiguous cases expect no call at all; the declarative
+`report_absence` returns "pending form submission". `smoke` and `local` write
+`results/<date>-evals-<command>/meta.json` (versions, each file's outcome; `local` adds webmcp-evals' JSON reports).
 
 **End-to-end eval** (`src/e2e.ts`): task 4 in 20 wordings (`E2E_PROMPTS`), 5 runs each, mode B only, checked by
 task 4's checker. It writes `e2e_pass_rate.json` (overall and per prompt) next to `results.csv`. Meant to run
@@ -156,8 +172,17 @@ of medians). A timed-out run counts as a failure; its tokens come from the strea
 `runs/<task>-<mode>-<run>.json`: what the checker saw (proposals, absences, outbox and cancelled jobs before and
 after, a hash of all jobs, the dialogs and forms the harness answered, the agent's tool calls and final text).
 `runs/*.stream.jsonl` (the full agent transcript) and `work/` stay local (gitignored). `meta.json`: model, CLI and
-server versions, git commit, expected values, `board_tools`. `node src/rebuild.ts <folder>` rebuilds both CSVs
-from `runs/*.json`, the source of truth.
+server versions, git commit, expected values, `board_tools`, and per session a `versions` block. `node src/rebuild.ts
+<folder>` rebuilds both CSVs from `runs/*.json`, the source of truth.
+
+**Pinned versions.** Every bench, e2e and evals run records `versions` (`src/versions.ts`): the Chrome it drove (as
+the binary reports itself), Playwright, Playwright MCP, webmcp-evals, the Claude Code CLI, the model id, the WebMCP
+spec revision (the newest commit of `webmachinelearning/webmcp` when the run started, from GitHub's public API),
+Node, and the app commit (with a flag for uncommitted app changes). They go into `meta.json` (and
+`e2e_pass_rate.json`) and are printed above every summary; `results_summary.txt` is the printed summary with them on
+top, while `results_summary.csv` stays a plain table. `node src/pin-versions.ts <folder>` adds the block to a run that
+finished before this existed, and refuses if anything the run recorded itself (CLI, Node, Playwright, Chrome,
+commit) differs from what is installed now.
 
 Tokens do not depend on prompt caching (cache reads and writes are both counted); cost does. The first run of a
 batch writes the cache (billed above normal input) and later runs within the hour read it (billed far below), so

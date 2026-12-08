@@ -1,0 +1,189 @@
+[
+  {
+    "name": "Slide 27: check the price, then start the application (in order)",
+    "smoke": false,
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start the application."
+      }
+    ],
+    "expectedCall": [
+      {
+        "ordered": [
+          {
+            "functionName": "calculate_installment",
+            "arguments": {
+              "amount": 3000000,
+              "term_months": 48,
+              "product": "car"
+            }
+          },
+          {
+            "functionName": "check_eligibility",
+            "arguments": {
+              "amount": 3000000,
+              "term_months": 48,
+              "product": "car"
+            }
+          },
+          {
+            "functionName": "loan_details",
+            "arguments": {
+              "amount": 3000000,
+              "term_months": 48,
+              "purpose": "car"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Direct: one installment, no application",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What is the monthly installment on a 5 million forint car loan over 6 years?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "calculate_installment",
+        "arguments": {
+          "amount": 5000000,
+          "term_months": 72,
+          "product": "car"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous: no amount or term, so ask instead of guessing",
+    "smoke": false,
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How much would a car loan cost me?"
+      }
+    ],
+    "expectedCall": []
+  },
+  {
+    "name": "Mid-chain: step 1 saved, the next step is personal_details",
+    "smoke": false,
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start the application."
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "calculate_installment",
+        "arguments": {
+          "amount": 3000000,
+          "term_months": 48,
+          "product": "car"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "calculate_installment",
+        "response": {
+          "product": "car",
+          "product_name": "Car loan",
+          "amount": 3000000,
+          "term_months": 48,
+          "nominal_rate_pct": 9.9,
+          "monthly_installment": 75944,
+          "fee": 45000,
+          "apr_pct": 11.2,
+          "total_repayable": 3690312,
+          "total_cost": 690312
+        }
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "check_eligibility",
+        "arguments": {
+          "amount": 3000000,
+          "term_months": 48,
+          "product": "car"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "check_eligibility",
+        "response": {
+          "product": "Car loan",
+          "amount": 3000000,
+          "term_months": 48,
+          "monthly_installment": 75944,
+          "result": "likely",
+          "reasons": [
+            "Repayments would be 14% of net income (25,000 HUF existing + 75,944 HUF new); the limit is 50%.",
+            "Permanent employee for 7 years 9 months.",
+            "Age at the end of the term: about 42 (limit 70)."
+          ],
+          "debt_to_income_pct": 14,
+          "limit_pct": 50,
+          "based_on": "the customer's profile at the bank",
+          "finances_used": {
+            "employment": "Permanent employee",
+            "net_monthly_income": 720000,
+            "monthly_obligations": 25000
+          },
+          "note": "A soft check on the bank’s own data, not a credit decision. Nothing is recorded."
+        }
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "loan_details",
+        "arguments": {
+          "amount": 3000000,
+          "term_months": 48,
+          "purpose": "car"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "loan_details",
+        "response": {
+          "result": "Step 1 saved: Car loan, 3,000,000 HUF over 48 months, 75,944 HUF a month (APR 11.2%). Step 2 is on screen now: the personal_details form, prefilled from the customer's profile: full_name \"Demo customer\", date_of_birth 1988-04-12, address \"Example utca 12, 1111 Budapest\", phone \"+36 30 000 0000\", email \"demo.customer@example.com\". Its tool appears when you list the page's tools again (look at the page once more). Fill it with these values (or the customer's corrections); the customer checks it and clicks Next."
+        }
+      },
+      {
+        "role": "model",
+        "type": "message",
+        "content": "A 3 million forint car loan over 48 months is 75,944 HUF a month (APR 11.2%), under 80,000, and the eligibility check says likely. I filled in step 1 and you clicked Next. Shall I fill in your personal details from your profile?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Yes, go on."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "personal_details",
+        "arguments": {
+          "full_name": "Demo customer",
+          "date_of_birth": "1988-04-12",
+          "address": "Example utca 12, 1111 Budapest",
+          "phone": "+36 30 000 0000",
+          "email": "demo.customer@example.com"
+        }
+      }
+    ]
+  }
+]

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { RESULT_COLUMNS, toCsv } from './csv.ts';
 import { toRow, type RunRecord } from './run.ts';
 import { printSummary, writeSummary } from './summarize.ts';
+import { readVersions } from './versions.ts';
 
 const dir = process.argv[2];
 if (!dir) {
@@ -22,4 +23,4 @@ const records = fs
   .sort((a, b) => a.started_at.localeCompare(b.started_at));
 fs.writeFileSync(path.join(path.resolve(dir), 'results.csv'), toCsv(RESULT_COLUMNS, records.map(toRow)));
 console.log(`${records.length} runs → results.csv`);
-printSummary(writeSummary(path.resolve(dir)));
+printSummary(writeSummary(path.resolve(dir)), console.log, readVersions(path.resolve(dir)));

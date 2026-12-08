@@ -12,8 +12,12 @@ export interface Db {
   all<T>(sql: string, ...params: SQLInputValue[]): Promise<T[]>;
   first<T>(sql: string, ...params: SQLInputValue[]): Promise<T | null>;
   run(sql: string, ...params: SQLInputValue[]): Promise<{ changes: number }>;
-  /** Runs all statements atomically, like D1's batch(). */
-  batch(statements: [sql: string, ...params: SQLInputValue[]][]): Promise<void>;
+  /**
+   * Runs all statements atomically, like D1's batch(). With `claim`, the first statement must change exactly one
+   * row (e.g. "UPDATE … WHERE status = 'open'"), or nothing is written and it returns false: of two concurrent
+   * requests, one wins. (On D1, write the following statements with a condition on the claimed row instead.)
+   */
+  batch(statements: [sql: string, ...params: SQLInputValue[]][], options?: { claim?: boolean }): Promise<boolean>;
 }
 
 class SqliteDb implements Db {
@@ -30,11 +34,18 @@ class SqliteDb implements Db {
     const result = this.raw.prepare(sql).run(...params);
     return { changes: Number(result.changes) };
   }
-  async batch(statements: [string, ...SQLInputValue[]][]) {
+  async batch(statements: [string, ...SQLInputValue[]][], options: { claim?: boolean } = {}) {
     this.raw.exec('BEGIN IMMEDIATE');
     try {
-      for (const [sql, ...params] of statements) this.raw.prepare(sql).run(...params);
+      for (const [i, [sql, ...params]] of statements.entries()) {
+        const { changes } = this.raw.prepare(sql).run(...params);
+        if (i === 0 && options.claim && Number(changes) !== 1) {
+          this.raw.exec('ROLLBACK');
+          return false;
+        }
+      }
       this.raw.exec('COMMIT');
+      return true;
     } catch (error) {
       this.raw.exec('ROLLBACK');
       throw error;

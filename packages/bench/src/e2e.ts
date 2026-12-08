@@ -14,6 +14,7 @@ import { parseArgs } from 'node:util';
 import { RESULTS_DIR } from './paths.ts';
 import { runBench, type AgentKind } from './run.ts';
 import { TASKS, type Task } from './tasks.ts';
+import { printVersions, readVersions } from './versions.ts';
 
 /** Twenty ways a dispatcher might ask for task 4. Each must end in the same outcome. */
 export const E2E_PROMPTS = [
@@ -100,7 +101,10 @@ const perPrompt = E2E_PROMPTS.map((prompt, i) => {
 });
 const runs = perPrompt.reduce((s, p) => s + p.runs, 0);
 const successes = perPrompt.reduce((s, p) => s + p.successes, 0);
-const result = { task: 4, mode: 'webmcp', agent, model: agent === 'claude' ? values.model : null, prompts: E2E_PROMPTS.length, runs, successes, pass_rate: runs ? Number((successes / runs).toFixed(3)) : null, per_prompt: perPrompt };
+const versions = readVersions(outDir);
+const result = { task: 4, mode: 'webmcp', agent, model: agent === 'claude' ? values.model : null, prompts: E2E_PROMPTS.length, runs, successes, pass_rate: runs ? Number((successes / runs).toFixed(3)) : null, per_prompt: perPrompt, versions };
 fs.writeFileSync(path.join(outDir, 'e2e_pass_rate.json'), `${JSON.stringify(result, null, 2)}\n`);
-console.log(`\nEnd-to-end eval, task 4 in mode B: ${successes}/${runs} runs passed (${runs ? ((successes / runs) * 100).toFixed(1) : '–'}%) over ${E2E_PROMPTS.length} prompts; this session ran ${records.length}.`);
+console.log('');
+if (versions) printVersions(versions);
+console.log(`End-to-end eval, task 4 in mode B: ${successes}/${runs} runs passed (${runs ? ((successes / runs) * 100).toFixed(1) : '–'}%) over ${E2E_PROMPTS.length} prompts; this session ran ${records.length}.`);
 for (const p of perPrompt.filter((x) => x.successes < x.runs)) console.log(`  prompt ${String(p.id).padStart(2)}: ${p.successes}/${p.runs}  ${p.prompt}`);
