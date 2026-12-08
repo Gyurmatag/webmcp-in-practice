@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PageHeader, Panel, SkillDot } from '@/components/common';
+import { PageHeader, Panel } from '@/components/common';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NEXT_MONDAY, THIS_MONDAY, TODAY, formatDay, weekDays } from '@/domain/calendar';
@@ -44,7 +44,7 @@ export default async function TeamPage() {
                   <TableHead>Skills</TableHead>
                   <TableHead>This week</TableHead>
                   {thisWeek.map((d) => (
-                    <TableHead key={d} className={`px-1 text-center ${d === TODAY ? 'text-red-dark' : ''}`}>
+                    <TableHead key={d} className={`px-1 text-center ${d === TODAY ? 'font-bold text-foreground' : ''}`}>
                       {formatDay(d).slice(0, 3)}
                     </TableHead>
                   ))}
@@ -57,13 +57,7 @@ export default async function TeamPage() {
                     <TableCell className="font-bold">{t.label}</TableCell>
                     <TableCell>{t.region}</TableCell>
                     <TableCell>
-                      <div className="flex gap-3">
-                        {t.skills.map((s) => (
-                          <span key={s} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                            <SkillDot skill={s} /> {s}
-                          </span>
-                        ))}
-                      </div>
+                      <span className="text-sm text-muted-foreground">{t.skills.join(', ')}</span>
                     </TableCell>
                     <TableCell>
                       <Bar pct={t.this_week.utilization_pct} />
@@ -73,12 +67,14 @@ export default async function TeamPage() {
                       return (
                         <TableCell key={d} className="px-1">
                           <div
-                            className={`mx-auto h-6 w-9 rounded-md ${a ? 'absent-hatch ring-1 ring-foreground/10' : d < TODAY ? 'bg-foreground/5' : 'bg-green/15'}`}
+                            className={`mx-auto flex h-7 w-14 items-center justify-center rounded-md text-[11px] leading-none font-semibold ${a ? 'bg-navy text-white' : 'bg-secondary'} ${d < TODAY ? 'opacity-40' : ''}`}
                             title={a ? `Absent · ${a.reason}` : d < TODAY ? 'Past' : 'Working'}
                             data-testid="day"
                             data-date={d}
                             data-absent={a ? a.reason : undefined}
-                          />
+                          >
+                            {a && a.reason.charAt(0).toUpperCase() + a.reason.slice(1)}
+                          </div>
                         </TableCell>
                       );
                     })}

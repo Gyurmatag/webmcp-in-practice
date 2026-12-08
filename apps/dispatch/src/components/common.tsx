@@ -45,23 +45,14 @@ export function Panel({
 export const inputClass = inputClassName;
 export const selectClass = selectClassName;
 
-export const SKILL_COLOR: Record<Skill, string> = { electrical: 'var(--color-blue)', gas: 'var(--color-navy)', hvac: 'var(--color-green)' };
-
-export function SkillDot({ skill, className }: { skill: Skill; className?: string }) {
-  return <span className={cn('inline-block size-2 shrink-0 rounded-full', className)} style={{ background: SKILL_COLOR[skill] }} aria-hidden />;
-}
-
+/** Skills are plain text: blue means only "assistant", red only proposals and the one primary action. */
 export function SkillTag({ skill }: { skill: Skill }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-      <SkillDot skill={skill} />
-      {skill}
-    </span>
-  );
+  return <span className="text-sm text-muted-foreground">{skill}</span>;
 }
 
+/** Urgent is soft (red text on a pale tint), never a filled red badge. */
 export function PriorityBadge({ priority }: { priority: Priority }) {
-  if (priority === 'urgent') return <Badge>urgent</Badge>;
+  if (priority === 'urgent') return <Badge className="bg-[#fdf1f3] text-red-dark">urgent</Badge>;
   return (
     <Badge variant="outline" className={priority === 'low' ? 'text-muted-foreground' : ''}>
       {priority}
@@ -70,8 +61,8 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
 }
 
 const STATUS_STYLE: Record<JobStatus, string> = {
-  unassigned: 'bg-red-tint text-red-dark',
-  scheduled: 'bg-blue/10 text-blue',
+  unassigned: 'bg-secondary text-foreground',
+  scheduled: 'bg-card text-foreground ring-1 ring-foreground/15',
   done: 'bg-green/12 text-green-dark',
   cancelled: 'bg-foreground/6 text-muted-foreground',
 };

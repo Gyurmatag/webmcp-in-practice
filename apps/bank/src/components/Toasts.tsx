@@ -31,7 +31,7 @@ export function useToast() {
           <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-hidden />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-bold">{t.title}</div>
-            {t.body && <div className="mt-0.5 text-sm text-muted-foreground">{t.body}</div>}
+            {t.body && <div className="mt-0.5 text-base text-foreground/80">{t.body}</div>}
           </div>
           {t.action && (
             <button

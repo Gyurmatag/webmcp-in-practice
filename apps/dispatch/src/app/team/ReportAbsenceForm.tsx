@@ -1,21 +1,18 @@
 'use client';
 
-import { toolError } from '@webmcp-in-practice/webmcp-kit';
+import { getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toasts';
+import { AssistantFillingChip, ToolFormStyles, WaitingCaption } from '@/components/ToolFormChrome';
 import { Notice, inputClass, selectClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
+import { formatDay } from '@/domain/calendar';
 import { team } from '@/lib/api';
 
-// Declarative form states: the agent filled the form, the user still has to click Save absence.
-// Inline because the CSS optimizer does not know these pseudo-classes yet.
 /** A submit event of a WebMCP declarative form (Chrome adds agentInvoked and respondWith). */
 type ToolSubmitEvent = SubmitEvent & { agentInvoked?: boolean; respondWith(result: Promise<unknown>): void };
 
-const TOOL_FORM_CSS = `
-form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 10px; border-radius: 0.75rem; }
-button:tool-submit-active { outline: 3px solid var(--color-red); outline-offset: 3px; animation: pulse-ring 1.2s ease-in-out infinite; }
-`;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Slide 9: a declarative WebMCP tool. The browser builds the schema from the form; there is no
@@ -25,6 +22,27 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
   const ref = useRef<HTMLFormElement>(null);
   const toast = useToast();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [date, setDate] = useState('');
+
+  // The caption under the native date input ("Thu 10 Dec 2026") follows the field, also when the assistant fills it.
+  useEffect(() => {
+    const form = ref.current!;
+    const read = () => setDate((form.elements.namedItem('date') as HTMLInputElement).value);
+    const later = () => setTimeout(read, 0);
+    form.addEventListener('input', read);
+    form.addEventListener('change', read);
+    form.addEventListener('reset', later);
+    // Some builds fill the fields without input events: read them when the tool runs, too.
+    const mc = getModelContext() as (EventTarget & object) | undefined;
+    const onActivated = (e: Event) => (e as Event & { toolName?: string }).toolName === 'report_absence' && later();
+    if (mc && 'addEventListener' in mc) mc.addEventListener('toolactivated', onActivated);
+    return () => {
+      form.removeEventListener('input', read);
+      form.removeEventListener('change', read);
+      form.removeEventListener('reset', later);
+      if (mc && 'removeEventListener' in mc) mc.removeEventListener('toolactivated', onActivated);
+    };
+  }, []);
 
   useEffect(() => {
     const form = ref.current!;
@@ -71,14 +89,15 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
 
   return (
     <>
-      <style>{TOOL_FORM_CSS}</style>
+      <ToolFormStyles />
       <form
         ref={ref}
         toolname="report_absence"
         tooldescription="Mark a technician as absent for a day."
-        className="space-y-5"
+        className="relative mt-2 space-y-5 pt-2"
         data-testid="report-absence"
       >
+        <AssistantFillingChip />
         <label className="block space-y-2">
           <span className="block text-sm font-semibold">Technician</span>
           <select name="technician" required className={selectClass} defaultValue="">
@@ -92,10 +111,16 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
             ))}
           </select>
         </label>
-        <label className="block space-y-2">
-          <span className="block text-sm font-semibold">Date</span>
-          <input type="date" name="date" required className={inputClass} />
-        </label>
+        <div className="space-y-2">
+          {/* The caption stays outside the label: Chrome builds the parameter description from the label text. */}
+          <label className="block space-y-2">
+            <span className="block text-sm font-semibold">Date</span>
+            <input type="date" name="date" required className={inputClass} />
+          </label>
+          <p className="min-h-5 text-sm text-muted-foreground tabular" data-testid="absence-date-caption">
+            {ISO_DATE.test(date) ? `${formatDay(date)} ${date.slice(0, 4)}` : 'Pick the day the technician is out'}
+          </p>
+        </div>
         <label className="block space-y-2">
           <span className="block text-sm font-semibold">Reason</span>
           <select name="reason" toolparamdescription="Why the technician is out" className={selectClass}>
@@ -110,7 +135,10 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
         )}
         <div className="flex items-center gap-4 pt-1">
           <Button size="lg">Save absence</Button> {/* no toolautosubmit */}
-          <span className="text-sm text-muted-foreground">The board greys out the day.</span>
+          <WaitingCaption />
+          <span data-tool-idle className="text-sm text-muted-foreground">
+            The board greys out the day.
+          </span>
         </div>
       </form>
     </>

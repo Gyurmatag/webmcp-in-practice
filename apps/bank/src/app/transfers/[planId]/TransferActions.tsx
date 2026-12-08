@@ -4,9 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { SmartphoneIcon } from 'lucide-react';
-import { Notice, inputClass } from '@/components/common';
+import { CODE_PLACEHOLDER, Notice, codeInputClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/components/Toasts';
 import { transfers } from '@/lib/api';
 
@@ -64,7 +63,7 @@ export function TransferActions({ planId, summary, editHref }: Props) {
 
       <dialog
         ref={dialog}
-        className="m-auto w-[460px] rounded-2xl bg-popover p-0 text-popover-foreground shadow-lg ring-1 ring-foreground/5 backdrop:bg-navy/35 backdrop:backdrop-blur-[2px] open:animate-in open:fade-in-0 open:zoom-in-95 open:duration-200"
+        className="m-auto w-[460px] rounded-2xl bg-popover p-0 text-popover-foreground shadow-lg ring-1 ring-foreground/5 backdrop:bg-navy/45 backdrop:backdrop-blur-[2px] open:animate-in open:fade-in-0 open:zoom-in-95 open:duration-200"
         onClose={() => setPhoneCode(null)}
       >
         <form
@@ -104,7 +103,8 @@ export function TransferActions({ planId, summary, editHref }: Props) {
             <span className="block text-sm font-semibold">One-time code</span>
             <input
               id="sca-code"
-              className={cn(inputClass, 'h-14 text-center font-mono text-2xl tracking-[0.5em] tabular')}
+              className={codeInputClass}
+              placeholder={CODE_PLACEHOLDER}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="\d{6}"
@@ -121,7 +121,7 @@ export function TransferActions({ planId, summary, editHref }: Props) {
           )}
           <div className="-mx-6 mt-6 -mb-6 flex justify-end gap-3 rounded-b-2xl border-t bg-accent/60 px-6 py-4">
             <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>
-              Back
+              Cancel
             </Button>
             <Button type="submit" disabled={busy || code.length !== 6}>
               Confirm and send

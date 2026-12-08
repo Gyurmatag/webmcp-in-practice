@@ -3,11 +3,12 @@
 import { useWebMCPTools } from '@webmcp-in-practice/webmcp-kit/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRightIcon, BotIcon, CheckIcon, FileCheck2Icon, FileTextIcon, FileUpIcon, LockKeyholeIcon, SmartphoneIcon } from 'lucide-react';
-import { BigAmount, Notice, Panel, inputClass } from '@/components/common';
+import { BigAmount, CODE_PLACEHOLDER, Notice, Panel, codeInputClass } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/Toasts';
+import { ToolFormStyles } from '@/components/ToolFormChrome';
 import {
   EMPLOYMENT_LABELS,
   STEPS,
@@ -24,7 +25,7 @@ import {
 import { formatAmount } from '@/domain/money';
 import { loans } from '@/lib/api';
 import { loanTools } from '@/tools/loans';
-import { IncomeDetailsForm, LoanDetailsForm, PersonalDetailsForm, TOOL_FORM_CSS } from './StepForms';
+import { IncomeDetailsForm, LoanDetailsForm, PersonalDetailsForm } from './StepForms';
 
 type Shown = { quote: Quote; source: 'form' | 'assistant' | 'application' } | null;
 
@@ -68,7 +69,7 @@ export function LoanWizard({ initial }: { initial: ApplicationView }) {
 
   return (
     <>
-      <style>{TOOL_FORM_CSS}</style>
+      <ToolFormStyles />
       <Stepper step={app.step} />
       {/* The review step shows the whole offer itself: no calculator beside it */}
       <div className={cn('mt-8 grid items-start gap-6', app.step === 5 ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_380px]')}>
@@ -114,10 +115,7 @@ function Stepper({ step }: { step: number }) {
             >
               {state === 'done' ? <CheckIcon className="size-4" strokeWidth={3} aria-label="done" /> : n}
             </span>
-            <span className="min-w-0">
-              <span className="block text-2xs font-semibold text-muted-foreground">Step {n}</span>
-              <span className={cn('block truncate text-sm font-semibold', state === 'todo' && 'text-muted-foreground')}>{label}</span>
-            </span>
+            <span className={cn('min-w-0 truncate text-sm font-semibold', state === 'todo' && 'text-muted-foreground')}>{label}</span>
             {n < STEPS.length && <span className={cn('ml-1 h-px min-w-4 flex-1', n < step ? 'bg-green/50' : 'bg-border')} aria-hidden />}
           </li>
         );
@@ -235,11 +233,11 @@ function DocumentsStep({ app, onChange, onBack, onNext }: { app: ApplicationView
   );
 }
 
-function Row({ label, value, testId }: { label: string; value: React.ReactNode; testId?: string }) {
+function Row({ label, value, testId, numeric }: { label: string; value: React.ReactNode; testId?: string; numeric?: boolean }) {
   return (
     <div className="flex justify-between gap-6 py-2 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="tabular text-right font-semibold" data-testid={testId}>
+      <dd className={cn('text-right font-semibold', numeric && 'tabular')} data-testid={testId}>
         {value}
       </dd>
     </div>
@@ -299,18 +297,25 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
         <div className="space-y-8">
           <ReviewSection title="Your offer" chip={by(1)}>
             <Row label="Product" value={offer.product_name} />
-            <Row label="Amount" value={huf(offer.amount)} testId="review-amount" />
-            <Row label="Term" value={`${offer.term_months} months`} />
-            <Row label="Monthly installment" value={huf(offer.monthly_installment)} testId="review-installment" />
-            <Row label="Interest rate (fixed)" value={`${offer.nominal_rate_pct.toFixed(1)}%`} />
-            <Row label="APR (THM)" value={`${offer.apr_pct.toFixed(1)}%`} />
-            <Row label="Disbursement fee" value={huf(offer.fee)} />
-            <Row label="Total repayable" value={huf(offer.total_repayable)} />
-            <Row label="Total cost of the loan" value={huf(offer.total_cost)} />
+            <Row numeric label="Amount" value={huf(offer.amount)} testId="review-amount" />
+            <Row numeric label="Term" value={`${offer.term_months} months`} />
+            <Row numeric label="Monthly installment" value={huf(offer.monthly_installment)} testId="review-installment" />
+            <Row numeric label="Interest rate (fixed)" value={`${offer.nominal_rate_pct.toFixed(1)}%`} />
+            <Row numeric label="APR (THM)" value={`${offer.apr_pct.toFixed(1)}%`} />
+            <Row numeric label="Disbursement fee" value={huf(offer.fee)} />
+            <Row numeric label="Total repayable" value={huf(offer.total_repayable)} />
+            <Row numeric label="Total cost of the loan" value={huf(offer.total_cost)} />
           </ReviewSection>
           <section>
             <h3 className="text-base">Documents</h3>
-            <p className="mt-2 border-t pt-2 text-sm text-muted-foreground">{app.documents.map((d) => d.label).join(' · ')}</p>
+            <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-2 border-t pt-3 text-sm">
+              {app.documents.map((d) => (
+                <li key={d.type} className="flex items-start gap-2">
+                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-green-dark" strokeWidth={2.5} aria-hidden />
+                  {d.label}
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
         <div className="space-y-8">
@@ -324,8 +329,8 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
           <ReviewSection title="Income" chip={by(3)}>
             <Row label="Employer" value={income.employer} />
             <Row label="Employment" value={EMPLOYMENT_LABELS[income.employment_type]} />
-            <Row label="Net monthly income" value={huf(income.net_monthly_income)} />
-            <Row label="Existing repayments" value={`${huf(income.monthly_obligations)} / month`} />
+            <Row numeric label="Net monthly income" value={huf(income.net_monthly_income)} />
+            <Row numeric label="Existing repayments" value={`${huf(income.monthly_obligations)} / month`} />
           </ReviewSection>
         </div>
       </div>
@@ -347,7 +352,7 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
 
       <dialog
         ref={dialog}
-        className="m-auto w-[460px] rounded-2xl bg-popover p-0 text-popover-foreground shadow-lg ring-1 ring-foreground/5 backdrop:bg-navy/35 backdrop:backdrop-blur-[2px] open:animate-in open:fade-in-0 open:zoom-in-95 open:duration-200"
+        className="m-auto w-[460px] rounded-2xl bg-popover p-0 text-popover-foreground shadow-lg ring-1 ring-foreground/5 backdrop:bg-navy/45 backdrop:backdrop-blur-[2px] open:animate-in open:fade-in-0 open:zoom-in-95 open:duration-200"
         onClose={() => setPhoneCode(null)}
       >
         <form
@@ -387,7 +392,8 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
             <span className="block text-sm font-semibold">One-time code</span>
             <input
               id="sca-code"
-              className={cn(inputClass, 'h-14 text-center font-mono text-2xl tracking-[0.5em] tabular')}
+              className={codeInputClass}
+              placeholder={CODE_PLACEHOLDER}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="\d{6}"
@@ -404,7 +410,7 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
           )}
           <div className="-mx-6 mt-6 -mb-6 flex justify-end gap-3 rounded-b-2xl border-t bg-accent/60 px-6 py-4">
             <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>
-              Back
+              Cancel
             </Button>
             <Button type="submit" disabled={busy || code.length !== 6} data-testid="sign-confirm">
               Sign and submit

@@ -54,6 +54,13 @@ export function Panel({
 export const inputClass = inputClassName;
 export const selectClass = selectClassName;
 
+/** The one-time code field of the SCA dialogs: a single native input (people and tests type into it) styled as a code. */
+export const codeInputClass = cn(
+  inputClassName,
+  'h-14 pl-[0.6em] text-center text-2xl font-bold tracking-[0.6em] tabular placeholder:font-normal placeholder:text-foreground/25 focus-visible:border-red focus-visible:ring-red/20',
+);
+export const CODE_PLACEHOLDER = '••••••';
+
 export function Amount({ value, currency, sign = false, className = '' }: { value: number; currency: string; sign?: boolean; className?: string }) {
   return <span className={cn('tabular whitespace-nowrap', value > 0 && sign && 'text-green-dark', className)}>{formatAmount(value, currency, { sign })}</span>;
 }

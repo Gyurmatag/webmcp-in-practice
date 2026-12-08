@@ -163,12 +163,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* WebMCP declarative forms: the assistant filled the form, the person still has to submit */
-@keyframes pulse-ring {
-  50% {
-    outline-color: rgb(229 31 64 / 0.35);
-  }
-}
 
 /* Board: hour grid lines inside each day cell (10 working hours) */
 .hour-grid {

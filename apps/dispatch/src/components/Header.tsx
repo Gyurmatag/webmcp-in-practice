@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { TODAY, formatDayLong } from '@/domain/calendar';
 import { AgentActivity } from './AgentActivity';
 import { RoleSwitch } from './RoleSwitch';
 import { ToolBadge } from './ToolBadge';
@@ -40,9 +39,6 @@ export function Header() {
       </nav>
       <div className="ml-auto flex items-center gap-4">
         <AgentActivity />
-        <span className="text-sm text-white/60 tabular" data-testid="today">
-          {formatDayLong(TODAY)}
-        </span>
         <RoleSwitch />
         <ToolBadge />
       </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageHeader, SKILL_COLOR } from '@/components/common';
+import { PageHeader } from '@/components/common';
 import { NEXT_MONDAY, THIS_MONDAY, formatDay, weekDays } from '@/domain/calendar';
 import { boardWeek } from '@/server/services/schedule';
 import { currentUser } from '@/server/session';
@@ -31,12 +31,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
         subtitle={`${formatDay(days[0]!)} – ${formatDay(days[4]!)} 2026 · working hours 08:00–18:00`}
         actions={
           <>
-            <div className="mr-2 flex items-center gap-4 text-xs font-semibold text-muted-foreground">
-              {(['electrical', 'gas', 'hvac'] as const).map((s) => (
-                <span key={s} className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ background: SKILL_COLOR[s] }} /> {s}
-                </span>
-              ))}
+            <div className="mr-2 flex items-center gap-5 text-sm font-semibold text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <span className="h-3 w-5 rounded-sm border-2 border-dashed border-red bg-red-tint" /> proposal
               </span>

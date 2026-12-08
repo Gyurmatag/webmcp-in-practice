@@ -18,8 +18,6 @@ export default defineConfig({
   use: {
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
-    // Day-month order, like the app's own dates ("Thu 10 Dec"), so native date inputs read 10/12/2026
-    locale: 'en-GB',
     browserName: 'chromium',
     launchOptions: { args: ['--enable-features=WebMCP'] },
   },

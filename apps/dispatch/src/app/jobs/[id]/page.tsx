@@ -55,7 +55,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           </div>
         </div>
       </header>
-      <main className="grid grid-cols-[1fr_400px] items-start gap-6 px-8 pb-10">
+      <main className="grid grid-cols-[minmax(0,880px)_400px] items-start gap-6 px-8 pb-10">
         <div className="space-y-6">
           <Panel title="Details">
             <dl className="grid grid-cols-2 gap-x-8 gap-y-4 text-base">
@@ -66,7 +66,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               <Row label="Due" value={formatDayLong(job.due_date)} />
               <Row label="Booked" value={booked ?? (job.status === 'cancelled' ? '—' : 'Not yet')} />
               {job.cancel_reason && <Row label="Cancelled because" value={job.cancel_reason} />}
-              {proposal && <Row label="Open proposal" value={<span className="font-semibold text-red-dark">{`${proposal.proposal}: ${proposal.change}`}</span>} />}
+              {proposal && <Row label="Open proposal" value={`${proposal.proposal}: ${proposal.change}`} />}
             </dl>
           </Panel>
           <Panel
@@ -94,13 +94,13 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           <Panel
             title="Activity"
             aside={
-              <Link href="/audit" className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground">
+              <Link href="/audit" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
                 Audit log <ArrowRightIcon className="size-3" aria-hidden />
               </Link>
             }
           >
             {audit.length === 0 && outbox.length === 0 ? (
-              <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Nothing yet. Tool calls and changes for this job show up here.</p>
+              <p className="text-sm text-muted-foreground">Nothing yet. Tool calls and changes for this job show up here.</p>
             ) : (
               <ul className="-mx-2 divide-y text-sm" data-testid="job-activity">
                 {outbox.map((o) => (

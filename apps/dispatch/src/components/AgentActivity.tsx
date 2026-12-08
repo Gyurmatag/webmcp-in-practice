@@ -26,7 +26,7 @@ export function AgentActivity() {
   const names = [...new Set(running.values())];
   if (!names.length) return null;
   return (
-    <span className="flex items-center gap-2 rounded-full bg-blue px-3 py-1 text-xs font-bold text-white shadow-sm animate-in fade-in-0 zoom-in-95" data-testid="agent-activity">
+    <span className="flex h-7 items-center gap-2 rounded-full bg-blue px-3 text-xs font-bold text-white shadow-sm animate-in fade-in-0 zoom-in-95" data-testid="agent-activity">
       <span className="size-2 animate-pulse rounded-full bg-white" />
       Assistant · {names.join(', ')}
     </span>

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRole } from '@/components/RoleContext';
 import { useToast } from '@/components/Toasts';
 import { ArrowRightIcon, BotIcon, XIcon } from 'lucide-react';
-import { PriorityBadge, SKILL_COLOR, SkillDot } from '@/components/common';
+import { PriorityBadge } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -34,6 +34,8 @@ const width = (hours: number) => `calc(${(hours / HOURS) * 100}% - 2px)`;
 const toHour = (hhmmText: string) => Number(hhmmText.slice(0, 2));
 
 type Drag = { job: Job; from: 'backlog' | 'board' | 'proposal' };
+/** Blocks narrower than about 90px show the job number only. */
+const WIDE_BLOCK_HOURS = 5;
 type Preview = { technician: string; date: ISODate; start: number; hours: number; ok: boolean };
 
 export function Board({ data }: { data: BoardData }) {
@@ -123,6 +125,13 @@ export function Board({ data }: { data: BoardData }) {
     void propose(dragged.job, technician.id, date, target.start);
   }
 
+  /** Clicking a ghost block brings its card into view: the card holds the one red Apply. */
+  function showProposal(id: string) {
+    const card = document.querySelector<HTMLElement>(`[data-testid="proposal"][data-proposal="${id}"]`);
+    card?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    card?.focus({ preventScroll: true });
+  }
+
   const dragProps = (job: Job, from: Drag['from']) =>
     canEdit
       ? {
@@ -139,21 +148,21 @@ export function Board({ data }: { data: BoardData }) {
         }
       : {};
 
-  const COLS = { gridTemplateColumns: '152px repeat(5, minmax(0, 1fr))' };
+  const COLS = { gridTemplateColumns: '160px repeat(5, minmax(0, 1fr))' };
 
   return (
     <div className="flex items-start gap-6 px-8 pb-10">
       {/* The grid: technicians × days, 08:00–18:00 */}
       <Card className="min-w-0 flex-1 gap-0 overflow-hidden py-0" data-testid="board-grid">
         <div className="grid border-b bg-accent/60" style={COLS}>
-          <div className="flex items-end px-4 pb-2 text-xs font-semibold text-muted-foreground">Technician</div>
+          <div className="flex items-end px-4 pb-2 text-sm font-semibold text-muted-foreground">Technician</div>
           {data.days.map((date) => (
             <div key={date} className={cn('border-l px-2 pt-2.5 pb-1', date < TODAY && 'bg-foreground/[0.025]')}>
               <div className={cn('flex items-center gap-2 text-sm font-bold', date < TODAY && 'text-muted-foreground')}>
                 {formatDay(date)}
-                {date === TODAY && <Badge className="h-4 px-1.5 text-2xs">Today</Badge>}
+                {date === TODAY && <Badge className="h-5 bg-navy px-2 text-xs text-white">Today</Badge>}
               </div>
-              <div className="relative mt-1 h-4 text-2xs text-muted-foreground tabular">
+              <div className="relative mt-1 h-5 text-sm text-muted-foreground tabular">
                 {[8, 10, 12, 14, 16].map((h) => (
                   <span key={h} className="absolute" style={{ left: `${((h - DAY_START) / HOURS) * 100}%` }}>
                     {h}
@@ -166,16 +175,10 @@ export function Board({ data }: { data: BoardData }) {
 
         {data.technicians.map((tech) => (
           <div key={tech.id} className="grid border-b last:border-b-0" style={COLS} data-testid={`row-${tech.id}`}>
-            <div className="flex flex-col justify-center gap-0.5 px-4 py-2">
+            <div className="flex min-w-0 flex-col justify-center gap-0.5 px-4 py-2">
               <div className="text-sm font-bold">{tech.label}</div>
-              <div className="flex items-center gap-2 text-2xs text-muted-foreground">
-                {tech.region}
-                {tech.skills.map((s) => (
-                  <span key={s} className="inline-flex items-center gap-1">
-                    <SkillDot skill={s} className="size-1.5" />
-                    {s}
-                  </span>
-                ))}
+              <div className="truncate text-xs text-muted-foreground" title={`${tech.region} · ${tech.skills.join(', ')}`}>
+                {tech.region} · {tech.skills.join(', ')}
               </div>
             </div>
             {data.days.map((date) => {
@@ -213,53 +216,77 @@ export function Board({ data }: { data: BoardData }) {
                   ))}
                   {cellJobs.map((job) => {
                     const moving = proposalByJob.get(job.id);
-                    const done = job.status === 'done';
-                    const conflict = !!absence && !done;
+                    const quiet = job.status === 'done' || past;
+                    const conflict = !!absence && !quiet;
                     return (
                       <button
                         key={job.id}
                         type="button"
-                        {...(done ? {} : dragProps(job, 'board'))}
+                        {...(job.status === 'done' ? {} : dragProps(job, 'board'))}
                         onClick={() => setDialogJob(job)}
                         className={cn(
-                          'absolute top-1.5 bottom-1.5 z-[3] overflow-hidden rounded-md text-left outline-none transition-[box-shadow,opacity,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/40',
-                          done ? 'bg-card/75 text-muted-foreground ring-1 ring-foreground/10' : 'bg-card shadow-xs ring-1 ring-foreground/12 hover:shadow-md hover:ring-foreground/25 active:scale-[0.98]',
+                          '@container absolute top-1.5 bottom-1.5 z-[3] overflow-hidden rounded-md text-left outline-none transition-[box-shadow,opacity,transform] duration-150 focus-visible:ring-2 focus-visible:ring-ring/40',
+                          quiet ? 'bg-card/75 text-muted-foreground ring-1 ring-foreground/10' : 'bg-card shadow-xs ring-1 ring-foreground/12 hover:shadow-md hover:ring-foreground/25 active:scale-[0.98]',
                           moving && 'opacity-40',
                           conflict && 'ring-2 ring-red',
                         )}
                         style={{ left: left(job.start_hour!), width: width(job.hours) }}
-                        title={`${job.id} · ${job.title} · ${timeRange(job.start_hour!, job.start_hour! + job.hours)} · ${job.customer}`}
+                        // The block shows little; its name and tooltip keep everything (UI automation reads the name)
+                        aria-label={`${job.id} ${job.title}`}
+                        title={`${job.id} · ${job.title} · ${job.skill} · ${timeRange(job.start_hour!, job.start_hour! + job.hours)} · ${job.customer}${job.priority === 'urgent' ? ' · urgent' : ''}`}
                         data-testid="job-block"
                         data-job={job.id}
                       >
-                        <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: done ? 'rgb(14 17 38 / 0.18)' : SKILL_COLOR[job.skill] }} aria-hidden />
-                        <span className="block overflow-hidden pt-1 pr-1 pl-[7px] text-2xs leading-tight font-bold whitespace-nowrap tabular">
+                        <span className={cn('absolute inset-y-0 left-0 w-[3px]', quiet ? 'bg-[#cfc8c2]' : 'bg-navy')} aria-hidden />
+                        {/* 12px where it fits, 11px in 2-hour blocks, nothing in 1-hour blocks: never a clipped number */}
+                        <span className="block overflow-hidden pt-1 pl-[7px] text-xs leading-tight font-semibold whitespace-nowrap tabular @max-[40px]:pl-[6px] @max-[40px]:text-[11px] @max-[40px]:tracking-tight @max-[28px]:invisible">
                           {jobNumber(job.id)}
-                          {job.priority === 'urgent' && !done && <span className="ml-1 inline-block size-1.5 rounded-full bg-red align-middle" />}
                         </span>
-                        {job.hours >= 3 && <span className="block truncate pr-1 pl-[7px] text-2xs leading-tight text-muted-foreground">{job.title}</span>}
+                        {job.hours >= WIDE_BLOCK_HOURS && <span className="block truncate pr-1 pl-[7px] text-xs leading-tight text-muted-foreground">{job.title}</span>}
                       </button>
                     );
                   })}
                   {cellProposals.map((p) => (
                     <div
                       key={p.proposal}
-                      className="ghost-in absolute top-1 bottom-1 z-[5] rounded-md border-2 border-dashed border-red bg-red-tint shadow-[0_0_0_3px_rgb(229_31_64/0.12)]"
+                      className="group/ghost ghost-in @container absolute top-1 bottom-1 z-[5] cursor-pointer rounded-md border-2 border-dashed border-red bg-red-tint hover:z-[7] focus-within:z-[7]"
                       style={{ left: left(toHour(p.start)), width: width(toHour(p.end) - toHour(p.start)) }}
                       data-testid="ghost-block"
                       data-proposal={p.proposal}
                       data-job={p.job}
                       title={p.change}
+                      onClick={() => showProposal(p.proposal)}
                       {...(jobsById.get(p.job) ? dragProps(jobsById.get(p.job)!, 'proposal') : {})}
                     >
-                      <span className="block overflow-hidden px-1 pt-0.5 text-2xs leading-tight font-bold whitespace-nowrap text-red-dark tabular">{jobNumber(p.job)}</span>
-                      <span className="block truncate px-1 text-2xs leading-tight font-semibold text-red-dark/80">proposal</span>
+                      <span className="block overflow-hidden px-1 pt-0.5 text-xs leading-tight font-semibold whitespace-nowrap text-red-dark tabular @max-[40px]:px-px @max-[40px]:text-center @max-[40px]:text-[11px] @max-[40px]:tracking-tight">
+                        {jobNumber(p.job)}
+                        <span className="sr-only"> proposal</span>
+                      </span>
+                      {/* Small neutral shortcut on hover or focus; the proposal card holds the red Apply */}
                       {canEdit && (
-                        <div className="absolute -top-[30px] left-0 z-20 flex gap-1 whitespace-nowrap">
-                          <Button size="xs" className="shadow-md" disabled={pending === p.proposal} onClick={() => decide(p, 'apply')}>
+                        <div className="absolute -top-[30px] left-0 z-20 flex gap-1 whitespace-nowrap opacity-0 transition-opacity duration-150 group-hover/ghost:opacity-100 group-focus-within/ghost:opacity-100">
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            className="shadow-sm"
+                            disabled={pending === p.proposal}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void decide(p, 'apply');
+                            }}
+                          >
                             Apply
                           </Button>
-                          <Button size="xs" variant="outline" className="shadow-md" disabled={pending === p.proposal} onClick={() => decide(p, 'reject')}>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            className="shadow-sm"
+                            disabled={pending === p.proposal}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void decide(p, 'reject');
+                            }}
+                          >
                             Reject
                           </Button>
                         </div>
@@ -329,18 +356,25 @@ export function Board({ data }: { data: BoardData }) {
         )}
 
         {data.proposals.length > 0 && (
-          <Card size="sm" className="gap-0 shadow-sm ring-0 outline-2 -outline-offset-2 outline-red outline-dashed" data-testid="proposals-panel">
+          <Card size="sm" className="relative gap-0 overflow-hidden shadow-sm" data-testid="proposals-panel">
+            <span className="absolute inset-y-0 left-0 w-[3px] bg-red" aria-hidden />
             <div className="px-4">
               <h2 className="text-base">Proposals · {data.proposals.length}</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">Nothing is booked and no customer is told until you apply.</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">Nothing is booked and no customer is told until you apply.</p>
             </div>
-            <ul className="mt-3 space-y-2 px-4">
+            <ul className="mt-2 divide-y px-4">
               {data.proposals.map((p) => (
-                <li key={p.proposal} className="rounded-xl bg-red-tint/50 p-3 ring-1 ring-red/15" data-testid="proposal" data-proposal={p.proposal}>
-                  <div className="flex items-center gap-2 text-2xs font-bold">
-                    <span className="text-red-dark">{p.proposal}</span>
+                <li
+                  key={p.proposal}
+                  tabIndex={-1}
+                  className="-mx-2 rounded-lg px-2 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus:bg-accent/60"
+                  data-testid="proposal"
+                  data-proposal={p.proposal}
+                >
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <span>{p.proposal}</span>
                     {p.created_by === 'assistant' && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue/10 px-2 py-px text-blue">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue/10 px-2 py-px font-semibold text-blue">
                         <BotIcon className="size-3" aria-hidden /> by assistant
                       </span>
                     )}
@@ -348,9 +382,9 @@ export function Board({ data }: { data: BoardData }) {
                       #{p.hash.slice(0, 8)}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm leading-snug font-semibold">{p.change}</p>
+                  <p className="mt-1.5 text-sm leading-snug font-semibold">{p.change}</p>
                   {canEdit && (
-                    <div className="mt-2.5 flex gap-2">
+                    <div className="mt-3 flex gap-2">
                       <Button size="sm" disabled={pending === p.proposal} onClick={() => decide(p, 'apply')}>
                         Apply
                       </Button>
@@ -372,7 +406,7 @@ export function Board({ data }: { data: BoardData }) {
               All jobs <ArrowRightIcon className="size-3" aria-hidden />
             </Link>
           </div>
-          <p className="px-4 text-xs text-muted-foreground">{canEdit ? 'Drag a job onto the board, or click it to schedule.' : 'Read-only: you are signed in as a viewer.'}</p>
+          <p className="mt-0.5 px-4 text-sm text-muted-foreground">{canEdit ? 'Drag a job onto the board, or click it to schedule.' : 'Read-only: you are signed in as a viewer.'}</p>
           <ul className="mt-3 max-h-[470px] space-y-2 overflow-y-auto px-4 pb-0.5">
             {data.backlog.length === 0 && <li className="rounded-xl border border-dashed border-foreground/15 px-3 py-6 text-center text-sm text-muted-foreground">All jobs are scheduled.</li>}
             {data.backlog.map((job) => {
@@ -385,22 +419,22 @@ export function Board({ data }: { data: BoardData }) {
                     onClick={() => setDialogJob(job)}
                     className={cn(
                       'relative w-full overflow-hidden rounded-xl bg-card py-3 pr-3 pl-4 text-left shadow-xs ring-1 outline-none transition-[box-shadow,transform] duration-150 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.99]',
-                      proposed ? 'ring-red/50' : 'ring-foreground/8',
+                      proposed ? 'ring-foreground/30' : 'ring-foreground/8',
                       pending === job.id && 'opacity-50',
                     )}
                     data-testid="backlog-job"
                     data-job={job.id}
                   >
-                    <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: SKILL_COLOR[job.skill] }} aria-hidden />
+                    <span className="absolute inset-y-0 left-0 w-[3px] bg-navy" aria-hidden />
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold tabular">{job.id}</span>
                       <PriorityBadge priority={job.priority} />
-                      <span className="ml-auto text-2xs text-muted-foreground">due {formatDay(job.due_date)}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">due {formatDay(job.due_date)}</span>
                     </div>
                     <div className="mt-1 text-sm font-semibold">{job.title}</div>
-                    <div className="mt-0.5 text-2xs text-muted-foreground">
+                    <div className="mt-0.5 text-xs text-muted-foreground">
                       {job.skill} · {job.hours} h · {job.region} · {qualifiedCount(job)} qualified
-                      {proposed && <span className="font-bold text-red-dark"> · {proposed.proposal} proposed</span>}
+                      {proposed && <span className="font-bold text-foreground"> · {proposed.proposal} proposed</span>}
                     </div>
                   </button>
                 </li>

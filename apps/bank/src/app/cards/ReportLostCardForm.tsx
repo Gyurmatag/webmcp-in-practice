@@ -6,14 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Notice, selectClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/Toasts';
+import { AssistantFillingChip, ToolFormStyles, WaitingCaption } from '@/components/ToolFormChrome';
 import { cards } from '@/lib/api';
-
-// WebMCP declarative form states: the agent filled the form, the user still has to click.
-// Inline because the CSS optimizer does not know these pseudo-classes yet.
-const TOOL_FORM_CSS = `
-form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 10px; border-radius: 0.75rem; }
-button:tool-submit-active { outline: 3px solid var(--color-red); outline-offset: 3px; animation: pulse-ring 1.2s ease-in-out infinite; }
-`;
 
 /**
  * Declarative WebMCP tool. The browser builds the schema from the form; there is no
@@ -55,8 +49,9 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
 
   return (
     <>
-    <style>{TOOL_FORM_CSS}</style>
-    <form ref={ref} toolname="report_lost_card" tooldescription="Block a lost or stolen card." className="space-y-5" data-testid="report-lost-card">
+    <ToolFormStyles />
+    <form ref={ref} toolname="report_lost_card" tooldescription="Block a lost or stolen card." className="relative mt-2 space-y-5 pt-2" data-testid="report-lost-card">
+      <AssistantFillingChip />
       <label className="block space-y-2">
         <span className="block text-sm font-semibold">Card</span>
         <select name="card_id" required className={selectClass} defaultValue="">
@@ -88,7 +83,10 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
       )}
       <div className="flex items-center gap-4">
         <Button size="lg">Block card</Button> {/* no toolautosubmit */}
-        <span className="text-sm text-muted-foreground">Blocking is permanent. Freeze the card instead if you might find it.</span>
+        <WaitingCaption />
+        <span data-tool-idle className="text-sm text-muted-foreground">
+          Blocking is permanent. Freeze the card instead if you might find it.
+        </span>
       </div>
     </form>
     </>

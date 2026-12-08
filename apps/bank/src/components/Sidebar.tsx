@@ -24,8 +24,8 @@ export function Sidebar({ userName }: { userName: string }) {
   return (
     <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-sidebar px-4 py-6 text-sidebar-foreground">
       <div className="px-3 pb-8">
-        <div className="font-heading text-xl leading-tight font-bold tracking-tight">Online banking (demo)</div>
-        <div className="mt-1 text-xs text-white/45">WebMCP reference app</div>
+        <div className="font-heading text-xl leading-tight font-bold tracking-tight whitespace-nowrap">Online banking</div>
+        <div className="mt-1 text-xs text-white/55">Demo · WebMCP reference app</div>
       </div>
       <nav className="flex flex-col gap-1">
         {NAV.map((item) => {

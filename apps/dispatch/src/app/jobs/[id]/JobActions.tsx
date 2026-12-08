@@ -66,7 +66,7 @@ export function JobActions({ job }: { job: { id: string; title: string; customer
       <CardContent>
         <div className="flex flex-wrap items-center gap-3">
           {open && (
-            <Button variant="outline" onClick={findSlots}>
+            <Button onClick={findSlots}>
               <SearchIcon data-icon="inline-start" /> Find free slots
             </Button>
           )}
@@ -78,7 +78,7 @@ export function JobActions({ job }: { job: { id: string; title: string; customer
             </Button>
           )}
           {open && role === 'dispatcher' && (
-            <Button variant="destructive" className="ml-auto" onClick={cancel} data-testid="cancel-job">
+            <Button variant="ghost" className="ml-auto" onClick={cancel} data-testid="cancel-job">
               Cancel job
             </Button>
           )}

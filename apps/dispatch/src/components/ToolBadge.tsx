@@ -39,7 +39,7 @@ export function ToolBadge() {
 
   if (tools === null)
     return (
-      <span className="rounded-full px-3 py-1 text-xs font-semibold text-white/55 ring-1 ring-white/20" title="This browser does not expose WebMCP">
+      <span className="flex h-7 items-center rounded-full px-3 text-xs font-semibold text-white/55 ring-1 ring-white/20" title="This browser does not expose WebMCP">
         WebMCP off
       </span>
     );
@@ -49,7 +49,7 @@ export function ToolBadge() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-navy shadow-sm outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white/60 active:scale-[0.97]"
+          className="flex h-7 items-center gap-2 rounded-full bg-transparent px-3 text-xs font-bold text-white ring-1 ring-white/20 outline-none transition-[transform,background-color] hover:bg-white/8 focus-visible:ring-2 focus-visible:ring-white/60 active:scale-[0.97]"
           data-testid="tool-badge"
         >
           <span className="size-2 rounded-full bg-green" />

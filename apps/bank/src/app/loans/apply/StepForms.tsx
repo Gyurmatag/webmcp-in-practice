@@ -3,18 +3,13 @@
 import { type AgentSubmitEvent, getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRightIcon } from 'lucide-react';
+import { AssistantFillingChip, WaitingCaption } from '@/components/ToolFormChrome';
 import { Notice, inputClass, selectClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { EMPLOYMENT_LABELS, EMPLOYMENT_TYPES, MAX_TERM, MIN_TERM, type ApplicationView } from '@/domain/loans';
 import { formatAmount } from '@/domain/money';
 import { loans } from '@/lib/api';
-
-// WebMCP declarative form states: the assistant filled the form, the customer still has to click Next.
-// Inline because the CSS optimizer does not know these pseudo-classes yet.
-export const TOOL_FORM_CSS = `
-form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 12px; border-radius: 0.75rem; }
-button:tool-submit-active { outline: 3px solid var(--color-red); outline-offset: 3px; animation: pulse-ring 1.2s ease-in-out infinite; }
-`;
+import { cn } from '@/lib/utils';
 
 type StepName = 'details' | 'personal' | 'income';
 
@@ -70,8 +65,21 @@ function Field({ label, children, hint }: { label: string; children: React.React
     <label className="block space-y-2">
       <span className="block text-sm font-semibold">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+      {hint && <span className="block text-sm text-muted-foreground">{hint}</span>}
     </label>
+  );
+}
+
+/** A money field with the currency inside it. No live formatting: the assistant fills these inputs too. */
+const MONEY_INPUT = cn(
+  inputClass,
+  'tabular pr-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+);
+function Huf() {
+  return (
+    <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm font-semibold text-muted-foreground" aria-hidden>
+      HUF
+    </span>
   );
 }
 
@@ -85,10 +93,14 @@ function Actions({ onBack, error }: { onBack?(): void; error: string | null }) {
             Back
           </Button>
         )}
-        <Button size="lg" className="ml-auto min-w-32" data-testid="next">
-          Next <ArrowRightIcon data-icon="inline-end" />
-        </Button>
-        {/* no toolautosubmit: the customer clicks Next */}
+        {/* Next before the caption in the DOM (the CSS uses a sibling selector); the caption shows on its left */}
+        <div className="ml-auto flex items-center gap-4">
+          <Button size="lg" className="min-w-32" data-testid="next">
+            Next <ArrowRightIcon data-icon="inline-end" />
+          </Button>
+          {/* no toolautosubmit: the customer clicks Next */}
+          <WaitingCaption className="order-first" />
+        </div>
       </div>
     </>
   );
@@ -144,12 +156,16 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
       ref={ref}
       toolname="loan_details"
       tooldescription="Step 1 of the loan application: amount, term and purpose. Fills the form; the customer checks it and clicks Next."
-      className="space-y-6"
+      className="relative mt-2 space-y-6 pt-2"
       data-testid="loan-details"
     >
+      <AssistantFillingChip />
       <div className="grid grid-cols-2 gap-6">
-        <Field label="Amount (HUF)" hint="Car loan 1–20 million, personal loan 0.2–10 million">
-          <input type="number" name="amount" required min={1} className={inputClass} defaultValue={app.offer?.amount ?? ''} toolparamdescription="Loan amount in HUF, e.g. 3000000" />
+        <Field label="Amount" hint="Car loan 1–20 million, personal loan 0.2–10 million">
+          <span className="relative block">
+            <input type="number" name="amount" required min={1} className={MONEY_INPUT} defaultValue={app.offer?.amount ?? ''} toolparamdescription="Loan amount in HUF, e.g. 3000000" />
+            <Huf />
+          </span>
         </Field>
         <Field label="Term (months)" hint={`${MIN_TERM} to ${MAX_TERM} months`}>
           <input type="number" name="term_months" required min={MIN_TERM} max={MAX_TERM} className={inputClass} defaultValue={app.offer?.term_months ?? ''} toolparamdescription="Term in months, 12 to 84 (4 years = 48)" />
@@ -178,9 +194,10 @@ export function PersonalDetailsForm({ app, onSaved, onBack }: StepFormProps) {
       ref={ref}
       toolname="personal_details"
       tooldescription="Step 2 of the loan application: the applicant's personal details, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
-      className="space-y-6"
+      className="relative mt-2 space-y-6 pt-2"
       data-testid="personal-details"
     >
+      <AssistantFillingChip />
       <div className="grid grid-cols-2 gap-6">
         <Field label="Full name">
           <input name="full_name" required className={inputClass} defaultValue={v.full_name} toolparamdescription="As on the identity document" />
@@ -214,9 +231,10 @@ export function IncomeDetailsForm({ app, onSaved, onBack }: StepFormProps) {
       ref={ref}
       toolname="income_details"
       tooldescription="Step 3 of the loan application: employment, net monthly income and existing repayments, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
-      className="space-y-6"
+      className="relative mt-2 space-y-6 pt-2"
       data-testid="income-details"
     >
+      <AssistantFillingChip />
       <div className="grid grid-cols-2 gap-6">
         <Field label="Employer">
           <input name="employer" required className={inputClass} defaultValue={v.employer} />
@@ -232,11 +250,17 @@ export function IncomeDetailsForm({ app, onSaved, onBack }: StepFormProps) {
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-6">
-        <Field label="Net monthly income (HUF)">
-          <input type="number" name="net_monthly_income" required min={0} className={inputClass} defaultValue={v.net_monthly_income} toolparamdescription="Take-home pay per month in HUF" />
+        <Field label="Net monthly income">
+          <span className="relative block">
+            <input type="number" name="net_monthly_income" required min={0} className={MONEY_INPUT} defaultValue={v.net_monthly_income} toolparamdescription="Take-home pay per month in HUF" />
+            <Huf />
+          </span>
         </Field>
-        <Field label="Existing repayments per month (HUF)" hint="Loans, credit cards, leasing; 0 if none">
-          <input type="number" name="monthly_obligations" required min={0} className={inputClass} defaultValue={v.monthly_obligations} toolparamdescription="Monthly repayments of existing loans and cards in HUF, 0 if none" />
+        <Field label="Existing repayments per month" hint="Loans, credit cards, leasing; 0 if none">
+          <span className="relative block">
+            <input type="number" name="monthly_obligations" required min={0} className={MONEY_INPUT} defaultValue={v.monthly_obligations} toolparamdescription="Monthly repayments of existing loans and cards in HUF, 0 if none" />
+            <Huf />
+          </span>
         </Field>
       </div>
       <Actions error={error} onBack={onBack} />
