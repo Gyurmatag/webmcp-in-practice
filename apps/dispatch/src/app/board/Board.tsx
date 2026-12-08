@@ -151,20 +151,22 @@ export function Board({ data }: { data: BoardData }) {
   const COLS = { gridTemplateColumns: '160px repeat(5, minmax(0, 1fr))' };
 
   return (
-    <div className="flex items-start gap-6 px-8 pb-10">
+    // Below 1280 px (next to docked DevTools, or two windows side by side) the side column moves under the grid.
+    <div className="flex flex-col gap-6 px-8 pb-10 xl:flex-row xl:items-start">
       {/* The grid: technicians × days, 08:00–18:00 */}
-      <Card className="min-w-0 flex-1 gap-0 overflow-hidden py-0" data-testid="board-grid">
+      <Card className="min-w-0 gap-0 overflow-hidden py-0 xl:flex-1" data-testid="board-grid">
         <div className="grid border-b bg-accent/60" style={COLS}>
           <div className="flex items-end px-4 pb-2 text-sm font-semibold text-muted-foreground">Technician</div>
           {data.days.map((date) => (
             <div key={date} className={cn('border-l px-2 pt-2.5 pb-1', date < TODAY && 'bg-foreground/[0.025]')}>
-              <div className={cn('flex items-center gap-2 text-sm font-bold', date < TODAY && 'text-muted-foreground')}>
+              <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold', date < TODAY && 'text-muted-foreground')}>
                 {formatDay(date)}
                 {date === TODAY && <Badge className="h-5 bg-navy px-2 text-xs text-white">Today</Badge>}
               </div>
               <div className="relative mt-1 h-5 text-sm text-muted-foreground tabular">
                 {[8, 10, 12, 14, 16].map((h) => (
-                  <span key={h} className="absolute" style={{ left: `${((h - DAY_START) / HOURS) * 100}%` }}>
+                  // Below 768 px (two windows side by side) only 8, 12 and 16, so the labels don't run together.
+                  <span key={h} className={cn('absolute', (h === 10 || h === 14) && 'hidden md:inline')} style={{ left: `${((h - DAY_START) / HOURS) * 100}%` }}>
                     {h}
                   </span>
                 ))}
@@ -312,7 +314,7 @@ export function Board({ data }: { data: BoardData }) {
       </Card>
 
       {/* Side column: free slots, proposals, backlog */}
-      <aside className="flex w-[304px] shrink-0 flex-col gap-4">
+      <aside className="grid items-start gap-4 md:grid-cols-2 xl:flex xl:w-[304px] xl:shrink-0 xl:flex-col">
         {(searching || slots) && (
           <Card size="sm" className="gap-0 ring-2 ring-green" data-testid="slots-panel">
             <div className="flex items-center justify-between gap-2 px-4">

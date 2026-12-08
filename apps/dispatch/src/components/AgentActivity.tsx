@@ -26,9 +26,14 @@ export function AgentActivity() {
   const names = [...new Set(running.values())];
   if (!names.length) return null;
   return (
-    <span className="flex h-7 items-center gap-2 rounded-full bg-blue px-3 text-xs font-bold text-white shadow-sm animate-in fade-in-0 zoom-in-95" data-testid="agent-activity">
+    <span
+      className="flex h-7 shrink-0 items-center gap-2 rounded-full bg-blue px-3 text-xs font-bold whitespace-nowrap text-white shadow-sm animate-in fade-in-0 zoom-in-95"
+      data-testid="agent-activity"
+      title={names.join(', ')}
+    >
       <span className="size-2 animate-pulse rounded-full bg-white" />
-      Assistant · {names.join(', ')}
+      {/* The tool names only where the header has room for them (1280 px and wider). */}
+      Assistant<span className="hidden xl:inline"> · {names.join(', ')}</span>
     </span>
   );
 }

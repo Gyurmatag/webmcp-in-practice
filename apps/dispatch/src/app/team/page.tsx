@@ -33,8 +33,9 @@ export default async function TeamPage() {
   return (
     <>
       <PageHeader title="Team" subtitle="Technicians, availability and utilization. Teams are the regions." />
-      <main className="grid grid-cols-[1fr_380px] items-start gap-6 px-8 pb-10">
-        <div className="space-y-6">
+      {/* Below 1280 px (next to docked DevTools) the form comes first and the table drops "Next week". */}
+      <main className="grid grid-cols-1 items-start gap-6 px-8 pb-10 xl:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-6">
           <Card className="gap-0 overflow-hidden py-0">
             <Table data-testid="team-table">
               <TableHeader>
@@ -48,7 +49,7 @@ export default async function TeamPage() {
                       {formatDay(d).slice(0, 3)}
                     </TableHead>
                   ))}
-                  <TableHead>Next week</TableHead>
+                  <TableHead className="hidden xl:table-cell">Next week</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -78,7 +79,7 @@ export default async function TeamPage() {
                         </TableCell>
                       );
                     })}
-                    <TableCell>
+                    <TableCell className="hidden xl:table-cell">
                       <Bar pct={t.next_week.utilization_pct} />
                     </TableCell>
                   </TableRow>
@@ -106,7 +107,7 @@ export default async function TeamPage() {
             </p>
           </Panel>
         </div>
-        <Panel title="Report absence">
+        <Panel title="Report absence" className="order-first xl:order-none">
           {user.role === 'dispatcher' ? (
             <ReportAbsenceForm technicians={technicians.map((t) => t.label)} />
           ) : (
