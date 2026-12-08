@@ -1,6 +1,6 @@
 /**
- * Scripted scenes for the talk's clips: the four mini demos on the dispatch board and Demo 2's live script on the
- * bank. No model: the page tools are called through the same Playwright MCP the agent uses, and the person's clicks
+ * Scripted scenes for the talk's clips: Demo 2's live script on the bank, and the earlier dispatch-board mini demos
+ * (the cinema's are in cinema-scenes.ts). No model: the page tools are called through the same Playwright MCP the agent uses, and the person's clicks
  * are real CDP mouse events. Each scene records one page with ScreenCapture.
  */
 import fs from 'node:fs';
@@ -16,8 +16,8 @@ import { chromium } from 'playwright-core';
 import { ScreenCapture } from './capture.ts';
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const q = (sel: string) => `document.querySelector(${JSON.stringify(sel)})`;
-const byText = (sel: string, text: string) =>
+export const q = (sel: string) => `document.querySelector(${JSON.stringify(sel)})`;
+export const byText = (sel: string, text: string) =>
   `[...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.textContent.trim().toLowerCase().includes(${JSON.stringify(text.toLowerCase())}))`;
 const textOf = (r: unknown) => ((r as { content?: { text?: string }[] }).content ?? []).map((c) => c.text ?? '').join('\n');
 
@@ -29,6 +29,8 @@ export interface Scene {
   call(name: string, args: Record<string, unknown>): Promise<{ isError: boolean; text: string }>;
   /** The agent's look at the page: Playwright MCP reads the page's tools again. */
   look(): Promise<void>;
+  /** The page tools Playwright MCP offers now (after a look), without the webmcp_ prefix, sorted. */
+  tools(): Promise<string[]>;
   /** A person's click on the element the JS expression returns. */
   click(finder: string): Promise<void>;
   clickSel(sel: string): Promise<void>;
@@ -40,6 +42,9 @@ export interface Scene {
   say(text: string): void;
 }
 
+/** `p`, or undefined after `ms`: for CDP calls that can go unanswered while a document is replaced. */
+const settled = <T>(p: Promise<T>, ms: number): Promise<T | undefined> => Promise.race([p, new Promise<undefined>((r) => setTimeout(r, ms))]);
+
 interface App {
   base: string;
   reset(): Promise<void>;
@@ -48,6 +53,11 @@ interface App {
 
 export async function dispatchApp(port: number, work: string): Promise<App> {
   const server: AppServer = await startApp({ port, dbPath: path.join(work, 'dispatch.db'), logPath: path.join(work, 'dispatch.log') });
+  return { base: server.baseUrl, reset: () => resetApp(server.baseUrl), stop: () => server.stop() };
+}
+
+export async function cinemaApp(port: number, work: string): Promise<App> {
+  const server: AppServer = await startApp({ app: 'cinema', port, dbPath: path.join(work, 'cinema.db'), logPath: path.join(work, 'cinema.log') });
   return { base: server.baseUrl, reset: () => resetApp(server.baseUrl), stop: () => server.stop() };
 }
 
@@ -84,7 +94,10 @@ export async function recordScene(app: App, start: string, captureDir: string, c
       if (!at) throw new Error(`click: nothing found for ${finder}`);
       await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y });
       await sleep(120);
-      for (const type of ['mousePressed', 'mouseReleased'] as const) await page.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
+      for (const type of ['mousePressed', 'mouseReleased'] as const) {
+        // A click that loads another document (the audit log) may never get its CDP answer; don't wait for it forever.
+        await settled(page.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 }), 3000);
+      }
     };
     const scene: Scene = {
       page,
@@ -96,6 +109,10 @@ export async function recordScene(app: App, start: string, captureDir: string, c
       },
       async look() {
         await client.callTool({ name: 'browser_snapshot', arguments: {} });
+      },
+      async tools() {
+        const listed = (await client.listTools()).tools.map((t) => t.name);
+        return listed.filter((n) => n.startsWith(PAGE_TOOL_PREFIX)).map((n) => n.slice(PAGE_TOOL_PREFIX.length)).sort();
       },
       click,
       clickSel: (sel) => click(q(sel)),
@@ -110,7 +127,7 @@ export async function recordScene(app: App, start: string, captureDir: string, c
         }
       },
       async until(js, timeoutMs = 10_000) {
-        await waitFor(() => page.evaluate<boolean>(`!!(${js})`), timeoutMs, 100);
+        await waitFor(() => settled(page.evaluate<boolean>(`!!(${js})`), 2000), timeoutMs, 100);
       },
       async goto(pathname) {
         await page.navigate(app.base + pathname);
@@ -137,7 +154,7 @@ function headlessShell(): string {
   return path.join(root, dir, 'chrome-headless-shell');
 }
 
-const glowing = (sel: string) => `(() => { try { return document.querySelector(${JSON.stringify(sel)})?.matches(':tool-submit-active'); } catch { return false; } })()`;
+export const glowing = (sel: string) => `(() => { try { return document.querySelector(${JSON.stringify(sel)})?.matches(':tool-submit-active'); } catch { return false; } })()`;
 
 // ---- Mini demos (dispatch board), slides 10, 11, 15, 22 ----
 

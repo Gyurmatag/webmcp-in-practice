@@ -3,25 +3,27 @@
  * the MP4s come out at 1920×1200 (1080p playback on Google Drive), each with a first-frame poster PNG next to it,
  * and the GIFs at 1440×900:
  *
- *   backup-demo1.mp4         task 4, A and B side by side: replays of two real runs from a results folder
+ *   backup-demo1.mp4         cinema task 4 (live demo 1), A and B side by side: replays of two real runs
  *   hook-ui-automation.mp4   the same mode A replay, sped up to about 20 s
  *   backup-demo2.mp4         Demo 2's live script on the bank (scripted, no model; the customer's clicks)
- *   mini-1-free-slots.gif, mini-2-absence-form.gif, mini-3-tools-follow-page.gif, mini-4-injection.gif
+ *   mini-1-find-seats.gif, mini-2-refund-form.gif, mini-3-tools-follow-page.gif, mini-4-injection.gif (cinema)
  *
  *   node src/record/assets.ts [--results <folder>] [--only demo1,hook,demo2,mini] [--rerender]
  *
  * The replays pick, per mode, the successful task 4 run closest to that mode's median time. Captures stay in
  * packages/bench/.recordings/ so --rerender can lay them out again without recording.
- * Uses the existing production builds of apps/dispatch and apps/bank (no build here).
+ * Uses the existing production builds of apps/cinema and apps/bank (no build here).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readCsv } from '../csv.ts';
 import { BENCH_DIR, REPO_DIR, RESULTS_DIR } from '../paths.ts';
+import { CINEMA } from '../profile.ts';
+import { mini1FindSeats, mini2RefundForm, mini3ToolsFollowPage, mini4Injection } from './cinema-scenes.ts';
 import { render } from './render.ts';
 import { replayRun, type ReplayResult } from './replay.ts';
-import { bankApp, dispatchApp, loanScript, mini1FreeSlots, mini2AbsenceForm, mini3ToolsFollowPage, mini4Injection, recordScene } from './scenes.ts';
+import { bankApp, cinemaApp, loanScript, recordScene } from './scenes.ts';
 
 const { values } = parseArgs({
   options: {
@@ -41,8 +43,8 @@ const poster = (video: string) => out(video.replace(/\.mp4$/, '-poster.png'));
 const cap = (name: string) => path.join(CAPTURES, name);
 
 function latestResults(): string {
-  const dirs = fs.readdirSync(RESULTS_DIR).filter((d) => /-dispatch-.*-n10$/.test(d)).sort();
-  if (!dirs.length) throw new Error('no dispatch n10 results folder; pass --results');
+  const dirs = fs.readdirSync(RESULTS_DIR).filter((d) => /-cinema-.*-n10$/.test(d)).sort();
+  if (!dirs.length) throw new Error('no cinema n10 results folder; pass --results');
   return path.join(RESULTS_DIR, dirs[dirs.length - 1]!);
 }
 
@@ -67,8 +69,8 @@ async function replays(): Promise<{ A: ReplayResult; B: ReplayResult; resultsDir
   const resultsDir = values.results ? path.resolve(values.results) : latestResults();
   const file = path.join(WORK, 'replays.json');
   if (values.rerender && fs.existsSync(file)) return { ...(JSON.parse(fs.readFileSync(file, 'utf8')) as { A: ReplayResult; B: ReplayResult }), resultsDir };
-  const A = await replayRun(pickRun(resultsDir, 'ui_automation'), cap('task4-A'), { app: 3381, cdp: 9381 });
-  const B = await replayRun(pickRun(resultsDir, 'webmcp'), cap('task4-B'), { app: 3382, cdp: 9382 });
+  const A = await replayRun(CINEMA, pickRun(resultsDir, 'ui_automation'), cap('task4-A'), { app: 3381, cdp: 9381 });
+  const B = await replayRun(CINEMA, pickRun(resultsDir, 'webmcp'), cap('task4-B'), { app: 3382, cdp: 9382 });
   fs.writeFileSync(file, JSON.stringify({ A, B }, null, 2));
   if (!A.reproduced || !B.reproduced) console.log('WARNING: a replay did not reproduce its run outcome; check before using the videos');
   return { A, B, resultsDir };
@@ -97,7 +99,7 @@ if (only.has('demo1') || only.has('hook')) {
           poster: poster('backup-demo1.mp4'),
           format: 'mp4',
           layout: 'side-by-side',
-          title: 'Same task, two ways: schedule job 1042 on Thursday afternoon',
+          title: 'Same task, two ways: two seats together for Friday 20:00, held',
           subtitle: `Replay of two real benchmark runs · ${model} · same prompt, same Playwright MCP · ${date}`,
           footer:
             "Replay: each agent's recorded browser tool calls, sent again at their original times to a fresh app (same seed); pauses are the model thinking.\n" +
@@ -122,7 +124,7 @@ if (only.has('demo1') || only.has('hook')) {
           band: true,
           speed,
           badge: `Replay of a real run · UI automation · ${speedText}`,
-          panes: [{ dir: cap('task4-A'), timer: true, endAt: A.durationMs, toolLog: true, doneText: `Proposal ready after ${secs(A.durationMs)} s and ${A.calls.length} browser tool calls` }],
+          panes: [{ dir: cap('task4-A'), timer: true, endAt: A.durationMs, toolLog: true, doneText: `Seats held after ${secs(A.durationMs)} s and ${A.calls.length} browser tool calls` }],
           tailMs: 2000,
         },
         WORK,
@@ -133,13 +135,13 @@ if (only.has('demo1') || only.has('hook')) {
 
 if (only.has('mini')) {
   const scenes = [
-    { name: 'mini-1-free-slots', start: '/board', body: mini1FreeSlots },
-    { name: 'mini-2-absence-form', start: '/team', body: mini2AbsenceForm },
-    { name: 'mini-3-tools-follow-page', start: '/board', body: mini3ToolsFollowPage },
-    { name: 'mini-4-injection', start: '/jobs/1077', body: mini4Injection },
+    { name: 'mini-1-find-seats', start: '/shows/S-1062', body: mini1FindSeats },
+    { name: 'mini-2-refund-form', start: '/bookings', body: mini2RefundForm },
+    { name: 'mini-3-tools-follow-page', start: '/?day=2026-12-11', body: mini3ToolsFollowPage },
+    { name: 'mini-4-injection', start: '/films/space-drama', body: mini4Injection },
   ];
   if (!values.rerender) {
-    const app = await dispatchApp(3383, WORK);
+    const app = await cinemaApp(3383, WORK);
     try {
       for (const s of scenes) {
         console.log(`recording ${s.name}…`);
