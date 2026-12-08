@@ -62,6 +62,7 @@ test('bank-loan-step3: income details filled by the assistant', async ({ page })
 
 test('bank-loan-review: step 5, only the customer can sign', async ({ page }) => {
   await toReview(page);
+  await expect(page.getByTestId('sign-and-submit'), 'Sign and submit without scrolling at 1440×900').toBeInViewport({ ratio: 1 });
   await shoot(page, 'bank-loan-review');
 });
 
@@ -70,4 +71,34 @@ test('bank-sca: the one-time code dialog', async ({ page }) => {
   await page.getByTestId('sign-and-submit').click();
   await expect(page.getByTestId('sca-code-hint')).toHaveText(/^\d{6}$/);
   await shoot(page, 'bank-sca');
+});
+
+// Next to DevTools in the 1440×900 demo window the page is about 885 px wide (live demo 2 with the WebMCP pane open).
+test.describe('next to DevTools (885×900)', () => {
+  test.use({ viewport: { width: 885, height: 900 } });
+
+  test('bank-loan-step1-885: the calculator above the form, Next in view', async ({ page }) => {
+    await page.goto('/loans/apply');
+    await page.webmcp.callTool('calculate_installment', { amount: 3000000, term_months: 48, product: 'car' });
+    await agentFills(page, 'loan_details');
+    await expect(page.getByTestId('next')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), 'the whole step fits, no scrolling').toBeLessThanOrEqual(900);
+    await shoot(page, 'bank-loan-step1-885');
+  });
+
+  test('bank-loan-step2-885: personal details filled, Next in view', async ({ page }) => {
+    await page.goto('/loans/apply');
+    await page.webmcp.callTool('calculate_installment', { amount: 3000000, term_months: 48, product: 'car' });
+    await agentStep(page, 'loan_details');
+    await agentFills(page, 'personal_details');
+    await expect(page.getByTestId('next')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), 'the whole step fits, no scrolling').toBeLessThanOrEqual(900);
+    await shoot(page, 'bank-loan-step2-885');
+  });
+
+  test('bank-loan-review-885: Sign and submit in reach', async ({ page }) => {
+    await toReview(page);
+    await page.getByTestId('sign-and-submit').scrollIntoViewIfNeeded();
+    await shoot(page, 'bank-loan-review-885');
+  });
 });

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { SmartphoneIcon } from 'lucide-react';
 import { CODE_PLACEHOLDER, Notice, codeInputClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/Toasts';
@@ -87,10 +86,8 @@ export function TransferActions({ planId, summary, editHref }: Props) {
           <h2 className="text-2xl">Confirm it’s you</h2>
           <p className="mt-1.5 text-base text-muted-foreground">Enter the 6-digit code we sent to your phone to send {summary}.</p>
 
-          <div className="mt-5 rounded-2xl bg-navy p-4 text-white shadow-md" data-testid="mock-phone">
-            <div className="flex items-center gap-2 text-2xs font-semibold tracking-wide text-white/55 uppercase">
-              <SmartphoneIcon className="size-3.5" aria-hidden /> Phone notification · demo
-            </div>
+          <div className="mt-5 rounded-2xl bg-navy p-4 text-white" data-testid="mock-phone">
+            <div className="text-xs font-semibold text-white/60">Phone notification (demo)</div>
             <div className="mt-1.5 text-sm leading-relaxed">
               Online banking (demo): your code for {summary} is{' '}
               <span className="tabular font-mono text-base font-bold tracking-widest" data-testid="sca-code-hint">

@@ -2,6 +2,9 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+/* Light only: the shadcn dark: styles must not follow the OS (a dark-mode Mac would grey out the inputs). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Shiwaforce look (no logo): warm canvas, warm gray panels, navy chrome, one red accent.
  * shadcn/ui reads the semantic variables below; the brand colors stay available as utilities
@@ -132,6 +135,7 @@
   }
   html {
     @apply font-sans;
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation';
-import { BotIcon } from 'lucide-react';
 import { formatAmount } from '@/domain/money';
 import { Main, PageHeader, Panel, StatusPill } from '@/components/common';
 import { ServiceError } from '@/server/errors';
@@ -33,12 +32,9 @@ export default async function TransferReviewPage({ params }: { params: Promise<{
         <div className="grid grid-cols-3 items-start gap-6">
           <Panel className="col-span-2">
             {plan.created_by === 'agent' && pending && (
-              <div className="mb-6 flex items-start gap-3 rounded-xl bg-blue/6 px-4 py-3 ring-1 ring-blue/20" data-testid="agent-banner">
-                <BotIcon className="mt-0.5 size-4 shrink-0 text-blue" aria-hidden />
-                <div className="text-sm">
-                  <span className="font-bold">Prepared by your assistant.</span> Nothing has been sent. Check the values below before you confirm.
-                </div>
-              </div>
+              <p className="mb-6 rounded-lg bg-blue/[0.06] px-4 py-3 text-base text-blue" data-testid="agent-banner">
+                <span className="font-semibold">Prepared by your assistant.</span> Nothing has been sent. Check the values below before you confirm.
+              </p>
             )}
             <div className="flex items-start justify-between">
               <div>

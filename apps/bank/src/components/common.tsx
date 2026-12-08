@@ -1,31 +1,26 @@
-import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { inputClassName } from '@/components/ui/input';
 import { selectClassName } from '@/components/ui/native-select';
 import { categoryLabel } from '@/domain/categories';
 import { formatAmount } from '@/domain/money';
 import { cn } from '@/lib/utils';
-import { ToolBadge } from './ToolBadge';
 
 /** App-level building blocks on top of the shadcn/ui primitives in components/ui. */
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
   return (
-    <header className="flex items-end justify-between gap-6 px-10 pt-10 pb-8">
+    <header className="flex items-end justify-between gap-6 px-8 pt-8 pb-6 xl:px-12 xl:pt-11 xl:pb-8">
       <div className="min-w-0">
-        <h1 className="text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1.5 text-base text-muted-foreground">{subtitle}</p>}
+        <h1 className="text-3xl xl:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-5xl text-base text-muted-foreground xl:text-lg">{subtitle}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-3">
-        {actions}
-        <ToolBadge />
-      </div>
+      {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
     </header>
   );
 }
 
 export function Main({ children }: { children: React.ReactNode }) {
-  return <main className="px-10 pb-12">{children}</main>;
+  return <main className="px-8 pb-12 xl:px-12">{children}</main>;
 }
 
 /** A titled card. */
@@ -65,41 +60,39 @@ export function Amount({ value, currency, sign = false, className = '' }: { valu
   return <span className={cn('tabular whitespace-nowrap', value > 0 && sign && 'text-green-dark', className)}>{formatAmount(value, currency, { sign })}</span>;
 }
 
+/** The category of a transaction, as quiet text. */
 export function CategoryTag({ category }: { category: string }) {
-  return (
-    <Badge variant="secondary" className="font-medium text-secondary-foreground/80">
-      {categoryLabel(category)}
-    </Badge>
-  );
+  return <span className="shrink-0 text-sm text-muted-foreground">{categoryLabel(category)}</span>;
 }
 
+/** Status as a word, coloured only when it asks for something or is done. No pill. */
 const STATUS_STYLE: Record<string, string> = {
-  active: 'bg-green/12 text-green-dark',
-  completed: 'bg-green/12 text-green-dark',
-  submitted: 'bg-green/12 text-green-dark',
-  frozen: 'bg-blue/10 text-blue',
-  awaiting_confirmation: 'bg-red-tint text-red-dark',
-  blocked: 'bg-foreground/8 text-foreground',
-  cancelled: 'bg-foreground/6 text-muted-foreground',
+  active: 'text-muted-foreground',
+  completed: 'text-green-dark',
+  submitted: 'text-green-dark',
+  frozen: 'text-blue',
+  awaiting_confirmation: 'text-red-dark',
+  blocked: 'text-foreground',
+  cancelled: 'text-muted-foreground',
 };
 const STATUS_LABEL: Record<string, string> = { awaiting_confirmation: 'Awaiting your confirmation' };
 
 export function StatusPill({ status }: { status: string }) {
   return (
-    <Badge variant="secondary" className={STATUS_STYLE[status]} data-testid="status">
+    <span className={cn('shrink-0 text-sm font-semibold', STATUS_STYLE[status])} data-testid="status">
       {STATUS_LABEL[status] ?? status.charAt(0).toUpperCase() + status.slice(1)}
-    </Badge>
+    </span>
   );
 }
 
 /** An inline notice: what went wrong (or right) and what to do next. */
 export function Notice({ tone = 'error', className, ...rest }: { tone?: 'error' | 'success' | 'info' } & React.ComponentProps<'p'>) {
   const tones = {
-    error: 'border-destructive/20 bg-red-tint/70 text-red-dark',
-    success: 'border-green/25 bg-green/8 text-green-dark',
-    info: 'border-border bg-accent text-foreground',
+    error: 'bg-red-tint/70 text-red-dark',
+    success: 'bg-green/8 text-green-dark',
+    info: 'bg-accent text-foreground',
   };
-  return <p className={cn('rounded-lg border px-4 py-3 text-sm font-semibold', tones[tone], className)} {...rest} />;
+  return <p className={cn('rounded-lg px-4 py-3 text-sm font-semibold', tones[tone], className)} {...rest} />;
 }
 
 /** Large figure with a quieter currency suffix: "1,288,890 HUF". */

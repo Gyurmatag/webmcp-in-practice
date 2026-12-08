@@ -7,7 +7,7 @@ test('freeze_card freezes the debit card ending 4821, with an undo toast', async
   expect(result).toMatchObject({ id: 'card_debit', status: 'frozen', changed: true });
   expect((await state()).cards.find((c) => c.last4 === '4821')?.status).toBe('frozen');
   await expect(page.getByTestId('toast').filter({ hasText: 'frozen by your assistant' })).toBeVisible();
-  await expect(page.getByTestId('card-4821')).toContainText('FROZEN');
+  await expect(page.getByTestId('card-4821')).toContainText('Frozen');
 });
 
 test('unfreeze_card reactivates it', async ({ page, state }) => {

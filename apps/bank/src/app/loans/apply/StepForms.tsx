@@ -2,8 +2,7 @@
 
 import { type AgentSubmitEvent, getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRightIcon } from 'lucide-react';
-import { AssistantFillingChip, WaitingCaption } from '@/components/ToolFormChrome';
+import { AssistantFilledLine } from '@/components/ToolFormChrome';
 import { Notice, inputClass, selectClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { EMPLOYMENT_LABELS, EMPLOYMENT_TYPES, MAX_TERM, MIN_TERM, type ApplicationView } from '@/domain/loans';
@@ -60,7 +59,7 @@ function useStepForm(step: StepName, describe: (app: ApplicationView) => string,
   return { ref, error };
 }
 
-function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
   return (
     <label className="block space-y-2">
       <span className="block text-sm font-semibold">{label}</span>
@@ -87,20 +86,16 @@ function Actions({ onBack, error }: { onBack?(): void; error: string | null }) {
   return (
     <>
       {error && <Notice role="alert">{error}</Notice>}
-      <div className="flex items-center gap-3 border-t pt-6">
+      <div className="flex items-center gap-3 pt-2">
         {onBack && (
           <Button type="button" variant="outline" size="lg" onClick={onBack}>
             Back
           </Button>
         )}
-        {/* Next before the caption in the DOM (the CSS uses a sibling selector); the caption shows on its left */}
-        <div className="ml-auto flex items-center gap-4">
-          <Button size="lg" className="min-w-32" data-testid="next">
-            Next <ArrowRightIcon data-icon="inline-end" />
-          </Button>
-          {/* no toolautosubmit: the customer clicks Next */}
-          <WaitingCaption className="order-first" />
-        </div>
+        {/* no toolautosubmit: the customer clicks Next */}
+        <Button size="lg" className="ml-auto min-w-32" data-testid="next">
+          Next
+        </Button>
       </div>
     </>
   );
@@ -156,12 +151,12 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
       ref={ref}
       toolname="loan_details"
       tooldescription="Step 1 of the loan application: amount, term and purpose. Fills the form; the customer checks it and clicks Next."
-      className="relative mt-2 space-y-6 pt-2"
+      className="space-y-5 xl:space-y-6"
       data-testid="loan-details"
     >
-      <AssistantFillingChip />
+      <AssistantFilledLine>Your assistant filled this in. Check it, then click Next.</AssistantFilledLine>
       <div className="grid grid-cols-2 gap-6">
-        <Field label="Amount" hint="Car loan 1–20 million, personal loan 0.2–10 million">
+        <Field label="Amount" hint={<><span className="whitespace-nowrap">Car loan 1–20 million,</span> <span className="whitespace-nowrap">personal loan 0.2–10 million</span></>}>
           <span className="relative block">
             <input type="number" name="amount" required min={1} className={MONEY_INPUT} defaultValue={app.offer?.amount ?? ''} toolparamdescription="Loan amount in HUF, e.g. 3000000" />
             <Huf />
@@ -194,10 +189,10 @@ export function PersonalDetailsForm({ app, onSaved, onBack }: StepFormProps) {
       ref={ref}
       toolname="personal_details"
       tooldescription="Step 2 of the loan application: the applicant's personal details, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
-      className="relative mt-2 space-y-6 pt-2"
+      className="space-y-5 xl:space-y-6"
       data-testid="personal-details"
     >
-      <AssistantFillingChip />
+      <AssistantFilledLine>Your assistant filled this in. Check it, then click Next.</AssistantFilledLine>
       <div className="grid grid-cols-2 gap-6">
         <Field label="Full name">
           <input name="full_name" required className={inputClass} defaultValue={v.full_name} toolparamdescription="As on the identity document" />
@@ -231,10 +226,10 @@ export function IncomeDetailsForm({ app, onSaved, onBack }: StepFormProps) {
       ref={ref}
       toolname="income_details"
       tooldescription="Step 3 of the loan application: employment, net monthly income and existing repayments, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
-      className="relative mt-2 space-y-6 pt-2"
+      className="space-y-5 xl:space-y-6"
       data-testid="income-details"
     >
-      <AssistantFillingChip />
+      <AssistantFilledLine>Your assistant filled this in. Check it, then click Next.</AssistantFilledLine>
       <div className="grid grid-cols-2 gap-6">
         <Field label="Employer">
           <input name="employer" required className={inputClass} defaultValue={v.employer} />

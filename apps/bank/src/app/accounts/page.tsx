@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { formatDate } from '@/domain/dates';
 import { formatAmount } from '@/domain/money';
-import { ArrowRightIcon, BotIcon } from 'lucide-react';
+import { ArrowRightIcon } from 'lucide-react';
 import { Amount, BigAmount, CategoryTag, Main, PageHeader, Panel, StatusPill } from '@/components/common';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { accountsSummary } from '@/server/services/accounts';
@@ -38,7 +37,7 @@ export default async function AccountsPage() {
       />
       <Main>
         <div className="grid grid-cols-4 gap-6">
-          <section className="flex flex-col justify-between rounded-2xl bg-navy p-6 text-white shadow-md">
+          <section className="flex flex-col justify-between rounded-2xl bg-navy p-6 text-white">
             <div className="text-sm font-semibold text-white/60">Total balance</div>
             <div>
               <div data-testid="total-balance">
@@ -52,9 +51,7 @@ export default async function AccountsPage() {
               <div>
                 <div className="flex items-center justify-between">
                   <h2 className="text-base">{a.name}</h2>
-                  <Badge variant="outline" className="text-muted-foreground">
-                    {a.currency}
-                  </Badge>
+                  <span className="text-sm text-muted-foreground">{a.currency}</span>
                 </div>
                 <div className="mt-1 font-mono text-xs text-muted-foreground">{a.iban}</div>
               </div>
@@ -120,8 +117,7 @@ export default async function AccountsPage() {
                           <div className="truncate text-base font-semibold">
                             {p.to} · {formatAmount(p.amount, p.currency)}
                           </div>
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                            {p.created_by === 'agent' && <BotIcon className="size-3 text-blue" aria-hidden />}
+                          <div className={p.created_by === 'agent' ? 'text-sm text-blue' : 'text-sm text-muted-foreground'}>
                             {p.created_by === 'agent' ? 'Prepared by your assistant' : 'Prepared by you'}
                           </div>
                         </div>

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Notice, selectClass } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/Toasts';
-import { AssistantFillingChip, ToolFormStyles, WaitingCaption } from '@/components/ToolFormChrome';
+import { AssistantFilledLine, ToolFormStyles } from '@/components/ToolFormChrome';
 import { cards } from '@/lib/api';
 
 /**
@@ -50,8 +50,8 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
   return (
     <>
     <ToolFormStyles />
-    <form ref={ref} toolname="report_lost_card" tooldescription="Block a lost or stolen card." className="relative mt-2 space-y-5 pt-2" data-testid="report-lost-card">
-      <AssistantFillingChip />
+    <form ref={ref} toolname="report_lost_card" tooldescription="Block a lost or stolen card." className="space-y-5" data-testid="report-lost-card">
+      <AssistantFilledLine>Your assistant filled this in. Check it, then block the card yourself.</AssistantFilledLine>
       <label className="block space-y-2">
         <span className="block text-sm font-semibold">Card</span>
         <select name="card_id" required className={selectClass} defaultValue="">
@@ -68,10 +68,10 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
       <fieldset toolparamdescription="Why it is blocked">
         <legend className="mb-2 text-sm font-semibold">Reason</legend>
         <div className="flex gap-3">
-          <label className="flex h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-4 text-base shadow-xs transition-colors hover:border-foreground/30 has-checked:border-navy has-checked:ring-3 has-checked:ring-ring/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/15">
+          <label className="flex h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-4 text-base transition-colors hover:border-foreground/30 has-checked:border-navy has-checked:ring-3 has-checked:ring-ring/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/15">
             <input type="radio" name="reason" value="lost" className="accent-red" /> Lost
           </label>
-          <label className="flex h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-4 text-base shadow-xs transition-colors hover:border-foreground/30 has-checked:border-navy has-checked:ring-3 has-checked:ring-ring/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/15">
+          <label className="flex h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-4 text-base transition-colors hover:border-foreground/30 has-checked:border-navy has-checked:ring-3 has-checked:ring-ring/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/15">
             <input type="radio" name="reason" value="stolen" className="accent-red" /> Stolen
           </label>
         </div>
@@ -83,7 +83,6 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
       )}
       <div className="flex items-center gap-4">
         <Button size="lg">Block card</Button> {/* no toolautosubmit */}
-        <WaitingCaption />
         <span data-tool-idle className="text-sm text-muted-foreground">
           Blocking is permanent. Freeze the card instead if you might find it.
         </span>

@@ -2,10 +2,9 @@
 
 import { useWebMCPTools } from '@webmcp-in-practice/webmcp-kit/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRightIcon, BotIcon, CheckIcon, FileCheck2Icon, FileTextIcon, FileUpIcon, LockKeyholeIcon, SmartphoneIcon } from 'lucide-react';
 import { BigAmount, CODE_PLACEHOLDER, Notice, Panel, codeInputClass } from '@/components/common';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/Toasts';
 import { ToolFormStyles } from '@/components/ToolFormChrome';
@@ -72,18 +71,12 @@ export function LoanWizard({ initial }: { initial: ApplicationView }) {
       <ToolFormStyles />
       <Stepper step={app.step} />
       {/* The review step shows the whole offer itself: no calculator beside it */}
-      <div className={cn('mt-8 grid items-start gap-6', app.step === 5 ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_380px]')}>
+      {/* Side by side when there is room; next to DevTools (about 885 px) the calculator sits above the form */}
+      <div className={cn('mt-6 grid items-start gap-5 xl:mt-8 xl:gap-6', app.step !== 5 && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
         <Panel
-          title={
-            <span className="flex items-baseline gap-2">
-              <span className="text-muted-foreground tabular">{app.step}.</span> {STEPS[app.step - 1]}
-            </span>
-          }
-          aside={
-            <Badge variant="outline" className="h-6 px-2.5 text-muted-foreground tabular">
-              Application {app.id}
-            </Badge>
-          }
+          className="max-xl:[--card-spacing:--spacing(5)]"
+          title={<span className="text-xl">{STEPS[app.step - 1]}</span>}
+          aside={<span className="text-sm text-muted-foreground tabular">Application {app.id}</span>}
         >
           {app.step === 1 && <LoanDetailsForm key={`1-${app.id}`} app={app} onSaved={saved} onChange={onDetailsChange} />}
           {app.step === 2 && <PersonalDetailsForm key={`2-${app.id}`} app={app} onSaved={saved} onBack={() => goTo(1)} />}
@@ -91,32 +84,29 @@ export function LoanWizard({ initial }: { initial: ApplicationView }) {
           {app.step === 4 && <DocumentsStep app={app} onChange={saved} onBack={() => goTo(3)} onNext={() => goTo(5)} />}
           {app.step === 5 && <ReviewStep app={app} onBack={() => goTo(4)} onSubmitted={saved} />}
         </Panel>
-        {app.step !== 5 && <Calculator shown={shown} />}
+        {app.step !== 5 && <Calculator shown={shown} compact={app.step > 1} />}
       </div>
     </>
   );
 }
 
+/** Five short bars with the step names under them: done in navy, the current step in red, the rest quiet. */
 function Stepper({ step }: { step: number }) {
   return (
-    <ol className="flex items-center gap-3" data-testid="stepper">
+    <ol className="flex gap-3" data-testid="stepper">
       {STEPS.map((label, i) => {
         const n = i + 1;
         const state = n < step ? 'done' : n === step ? 'current' : 'todo';
         return (
-          <li key={label} className="flex min-w-0 flex-1 items-center gap-3" aria-current={state === 'current' ? 'step' : undefined}>
+          <li key={label} className="flex-auto" aria-current={state === 'current' ? 'step' : undefined}>
             <span
-              className={cn(
-                'grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold tabular transition-colors',
-                state === 'current' && 'bg-navy text-white shadow-sm',
-                state === 'done' && 'bg-green/12 text-green-dark',
-                state === 'todo' && 'bg-card text-muted-foreground ring-1 ring-border',
-              )}
-            >
-              {state === 'done' ? <CheckIcon className="size-4" strokeWidth={3} aria-label="done" /> : n}
+              className={cn('block h-1 rounded-full transition-colors duration-300', state === 'done' && 'bg-navy', state === 'current' && 'bg-red', state === 'todo' && 'bg-foreground/10')}
+              aria-hidden
+            />
+            <span className={cn('mt-2.5 block text-sm font-semibold whitespace-nowrap', state === 'todo' && 'text-muted-foreground')}>
+              {label}
+              {state === 'done' && <span className="sr-only"> (done)</span>}
             </span>
-            <span className={cn('min-w-0 truncate text-sm font-semibold', state === 'todo' && 'text-muted-foreground')}>{label}</span>
-            {n < STEPS.length && <span className={cn('ml-1 h-px min-w-4 flex-1', n < step ? 'bg-green/50' : 'bg-border')} aria-hidden />}
           </li>
         );
       })}
@@ -124,48 +114,53 @@ function Stepper({ step }: { step: number }) {
   );
 }
 
-function Calculator({ shown }: { shown: Shown }) {
+/**
+ * The loan figures. Beside the form when there is room. Next to DevTools (below xl) it sits above the form: in full on
+ * step 1, and from step 2 on (the loan is saved by then) as one line, so each step still fits a 900 px high window.
+ */
+function Calculator({ shown, compact }: { shown: Shown; compact: boolean }) {
+  const byAssistant = shown?.source === 'assistant';
+  const line = compact && shown; // the one-line form below xl
   return (
-    <Panel
-      title="Your loan"
-      className={cn('transition-shadow duration-300', shown?.source === 'assistant' && 'shadow-md ring-2 ring-blue/40')}
-      aside={
-        shown?.source === 'assistant' ? (
-          <Badge variant="secondary" className="bg-blue/10 text-blue">
-            <BotIcon aria-hidden /> Calculated by your assistant
-          </Badge>
-        ) : null
-      }
-    >
-      <div data-testid="calculator" data-source={shown?.source ?? 'none'}>
+    <Card className={cn('order-first gap-0 px-6 transition-shadow duration-300 max-xl:[--card-spacing:--spacing(5)] xl:order-none', line && 'max-xl:py-4', byAssistant && 'ring-2 ring-blue/30')}>
+      <div className={cn('flex items-baseline justify-between gap-4', line && 'max-xl:hidden')}>
+        <h2 className="text-xl">Your loan</h2>
+        {byAssistant && <span className="text-sm font-semibold text-blue">Calculated by your assistant</span>}
+      </div>
+      <div data-testid="calculator" data-source={shown?.source ?? 'none'} className={cn('mt-5', line && 'max-xl:mt-0')}>
         {!shown ? (
-          <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">Enter an amount, a term and a purpose to see the monthly installment.</div>
+          <p className="text-base text-muted-foreground">Enter an amount, a term and a purpose to see the monthly installment.</p>
         ) : (
-          <>
-            <div className="text-sm font-semibold text-muted-foreground">
-              {shown.quote.product_name} · {huf(shown.quote.amount)} · {shown.quote.term_months} months
+          <div className={cn('grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-10 xl:block', line && 'max-xl:block')}>
+            <div className={cn(line && 'max-xl:flex max-xl:items-center max-xl:justify-between max-xl:gap-6')}>
+              <div className={cn('text-sm text-muted-foreground', line && 'max-xl:text-base')}>
+                <span className={cn('hidden font-semibold text-foreground', line && 'max-xl:inline')}>Your loan: </span>
+                {shown.quote.product_name} · {huf(shown.quote.amount)} · {shown.quote.term_months} months
+              </div>
+              <div className={cn('mt-4 text-sm text-muted-foreground', line && 'max-xl:hidden')}>Monthly installment</div>
+              <div data-testid="installment" key={`${shown.quote.monthly_installment}-${shown.source}`} className="flex items-baseline gap-2 animate-in fade-in-0 duration-300">
+                <BigAmount value={shown.quote.monthly_installment} currency="HUF" className={cn('mt-1.5 text-5xl', line && 'max-xl:mt-0 max-xl:text-2xl')} />
+                <span className={cn('hidden text-sm text-muted-foreground', line && 'max-xl:inline')}>a month</span>
+              </div>
             </div>
-            <div className="mt-5 text-sm text-muted-foreground">Monthly installment</div>
-            <div data-testid="installment" key={`${shown.quote.monthly_installment}-${shown.source}`} className="animate-in fade-in-0 duration-300">
-              <BigAmount value={shown.quote.monthly_installment} currency="HUF" className="mt-1.5 text-5xl" />
-            </div>
-            <dl className="mt-6 divide-y border-t text-sm">
-              <CalcRow label="Interest rate (fixed)" value={`${shown.quote.nominal_rate_pct.toFixed(1)}%`} />
+            <dl className={cn('-my-2 divide-y text-sm xl:my-0 xl:mt-6 xl:border-t', line && 'max-xl:hidden')}>
+              {/* Below xl the rate and the fee wait for the review step, so step 1 fits next to DevTools */}
+              <CalcRow label="Interest rate (fixed)" value={`${shown.quote.nominal_rate_pct.toFixed(1)}%`} className="max-xl:hidden" />
               <CalcRow label="APR (THM)" value={`${shown.quote.apr_pct.toFixed(1)}%`} testId="apr" />
-              <CalcRow label="Disbursement fee" value={huf(shown.quote.fee)} />
+              <CalcRow label="Disbursement fee" value={huf(shown.quote.fee)} className="max-xl:hidden" />
               <CalcRow label="Total repayable" value={huf(shown.quote.total_repayable)} />
               <CalcRow label="Total cost of the loan" value={huf(shown.quote.total_cost)} />
             </dl>
-          </>
+          </div>
         )}
       </div>
-    </Panel>
+    </Card>
   );
 }
 
-function CalcRow({ label, value, testId }: { label: string; value: string; testId?: string }) {
+function CalcRow({ label, value, testId, className }: { label: string; value: string; testId?: string; className?: string }) {
   return (
-    <div className="flex justify-between gap-4 py-2.5">
+    <div className={cn('flex justify-between gap-4 py-2 xl:py-2.5', className)}>
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="tabular text-right font-semibold" data-testid={testId}>
         {value}
@@ -187,46 +182,34 @@ function DocumentsStep({ app, onChange, onBack, onNext }: { app: ApplicationView
   };
   return (
     <div className="space-y-6" data-testid="documents-step">
-      <p className="text-base text-muted-foreground">Upload what is missing. Documents the bank already has are marked on file.</p>
-      <ul className="divide-y rounded-xl ring-1 ring-border">
-        {app.documents.map((d) => {
-          const Icon = d.status === 'missing' ? FileUpIcon : d.status === 'uploaded' ? FileCheck2Icon : FileTextIcon;
-          return (
-            <li key={d.type} className="flex items-center justify-between gap-4 px-4 py-3.5" data-testid={`doc-${d.type}`} data-status={d.status}>
-              <div className="flex min-w-0 items-center gap-3">
-                <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg', d.status === 'missing' ? 'bg-red-tint text-red-dark' : 'bg-accent text-muted-foreground')}>
-                  <Icon className="size-4" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <div className="font-semibold">{d.label}</div>
-                  <div className={cn('truncate text-xs', d.status === 'missing' ? 'font-semibold text-red-dark' : 'text-muted-foreground')}>
-                    {d.status === 'on_file' ? 'On file at the bank' : d.status === 'uploaded' ? `Uploaded: ${d.file_name}` : 'Missing'}
-                  </div>
-                </div>
+      <p className="text-base text-muted-foreground">Upload what is missing. Documents the bank already has are on file.</p>
+      <ul className="divide-y border-y">
+        {app.documents.map((d) => (
+          <li key={d.type} className="flex items-center justify-between gap-4 py-3.5" data-testid={`doc-${d.type}`} data-status={d.status}>
+            <div className="min-w-0">
+              <div className="font-semibold">{d.label}</div>
+              <div className={cn('truncate text-sm', d.status === 'missing' ? 'font-semibold text-red-dark' : 'text-muted-foreground')}>
+                {d.status === 'on_file' ? 'On file at the bank' : d.status === 'uploaded' ? `Uploaded: ${d.file_name}` : 'Missing'}
               </div>
-              {d.status === 'on_file' ? (
-                <Badge variant="secondary" className="bg-green/12 text-green-dark">
-                  <CheckIcon aria-hidden /> On file
-                </Badge>
-              ) : (
-                <Button variant="outline" asChild>
-                  <label className="cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/25">
-                    {d.status === 'missing' ? 'Upload' : 'Replace'}
-                    <input type="file" className="sr-only" data-testid={`upload-${d.type}`} onChange={(e) => upload(d.type, e.target.files?.[0])} />
-                  </label>
-                </Button>
-              )}
-            </li>
-          );
-        })}
+            </div>
+            {d.status !== 'on_file' && (
+              <Button variant="outline" asChild>
+                <label className="cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/25">
+                  {d.status === 'missing' ? 'Upload' : 'Replace'}
+                  <input type="file" className="sr-only" data-testid={`upload-${d.type}`} onChange={(e) => upload(d.type, e.target.files?.[0])} />
+                </label>
+              </Button>
+            )}
+          </li>
+        ))}
       </ul>
-      <div className="flex items-center gap-3 border-t pt-6">
+      <div className="flex items-center gap-3 pt-2">
         <Button type="button" variant="outline" size="lg" onClick={onBack}>
           Back
         </Button>
         {missing.length > 0 && <span className="ml-auto text-sm text-muted-foreground">{missing.length} missing</span>}
         <Button type="button" size="lg" className={cn('min-w-32', missing.length === 0 && 'ml-auto')} disabled={missing.length > 0} onClick={onNext} data-testid="to-review">
-          Continue to review <ArrowRightIcon data-icon="inline-end" />
+          Continue to review
         </Button>
       </div>
     </div>
@@ -244,19 +227,12 @@ function Row({ label, value, testId, numeric }: { label: string; value: React.Re
   );
 }
 
-function AssistantChip({ show }: { show: boolean }) {
-  return show ? (
-    <Badge variant="secondary" className="bg-blue/10 font-sans text-blue">
-      <BotIcon aria-hidden /> Filled in by your assistant
-    </Badge>
-  ) : null;
-}
-
-function ReviewSection({ title, chip, children }: { title: string; chip?: boolean; children: React.ReactNode }) {
+function ReviewSection({ title, byAssistant, children }: { title: string; byAssistant?: boolean; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="flex items-center gap-2 text-base">
-        {title} <AssistantChip show={!!chip} />
+      <h3 className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-lg">
+        <span className="whitespace-nowrap">{title}</span>
+        {byAssistant && <span className="font-sans text-sm font-semibold whitespace-nowrap text-blue">Filled in by your assistant</span>}
       </h3>
       <dl className="mt-2 divide-y border-t">{children}</dl>
     </section>
@@ -292,10 +268,10 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
   };
 
   return (
-    <div className="space-y-8" data-testid="review-step">
-      <div className="grid grid-cols-2 gap-x-12 gap-y-8">
+    <div className="space-y-7" data-testid="review-step">
+      <div className="grid grid-cols-2 gap-x-8 gap-y-7 xl:gap-x-14">
         <div className="space-y-8">
-          <ReviewSection title="Your offer" chip={by(1)}>
+          <ReviewSection title="Your offer" byAssistant={by(1)}>
             <Row label="Product" value={offer.product_name} />
             <Row numeric label="Amount" value={huf(offer.amount)} testId="review-amount" />
             <Row numeric label="Term" value={`${offer.term_months} months`} />
@@ -307,26 +283,29 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
             <Row numeric label="Total cost of the loan" value={huf(offer.total_cost)} />
           </ReviewSection>
           <section>
-            <h3 className="text-base">Documents</h3>
-            <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-2 border-t pt-3 text-sm">
-              {app.documents.map((d) => (
-                <li key={d.type} className="flex items-start gap-2">
-                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-green-dark" strokeWidth={2.5} aria-hidden />
-                  {d.label}
-                </li>
-              ))}
-            </ul>
+            <h3 className="text-lg">Documents</h3>
+            <dl className="mt-2 space-y-1.5 border-t pt-3 text-sm">
+              {(['on_file', 'uploaded'] as const).map((status) => {
+                const names = app.documents.filter((d) => d.status === status).map((d) => d.label);
+                return names.length ? (
+                  <div key={status} className="flex gap-2">
+                    <dt className="w-20 shrink-0 text-muted-foreground">{status === 'on_file' ? 'On file' : 'Uploaded'}</dt>
+                    <dd>{names.join(', ')}</dd>
+                  </div>
+                ) : null;
+              })}
+            </dl>
           </section>
         </div>
         <div className="space-y-8">
-          <ReviewSection title="Personal details" chip={by(2)}>
+          <ReviewSection title="Personal details" byAssistant={by(2)}>
             <Row label="Name" value={personal.full_name} />
             <Row label="Date of birth" value={personal.date_of_birth} />
             <Row label="Address" value={personal.address} />
             <Row label="Phone" value={personal.phone} />
             <Row label="Email" value={personal.email} />
           </ReviewSection>
-          <ReviewSection title="Income" chip={by(3)}>
+          <ReviewSection title="Income" byAssistant={by(3)}>
             <Row label="Employer" value={income.employer} />
             <Row label="Employment" value={EMPLOYMENT_LABELS[income.employment_type]} />
             <Row numeric label="Net monthly income" value={huf(income.net_monthly_income)} />
@@ -335,15 +314,12 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
         </div>
       </div>
 
-      <div className="flex items-center gap-4 border-t pt-6">
+      <div className="flex items-center gap-6 border-t pt-6">
         <Button type="button" variant="outline" size="lg" onClick={onBack}>
           Back
         </Button>
-        <p className="ml-auto flex items-center gap-2.5 rounded-lg bg-accent px-4 py-2.5 text-sm">
-          <LockKeyholeIcon className="size-4 shrink-0 text-navy" aria-hidden />
-          <span>
-            You sign with a code sent to your phone. <strong>Your assistant cannot do this step.</strong>
-          </span>
+        <p className="ml-auto text-right text-sm text-muted-foreground">
+          You sign with a code sent to your phone. <strong className="font-semibold text-foreground">Your assistant cannot do this step.</strong>
         </p>
         <Button type="button" size="lg" onClick={open} data-testid="sign-and-submit">
           Sign and submit
@@ -377,10 +353,8 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
           <p className="mt-1.5 text-base text-muted-foreground">
             Enter the 6-digit code we sent to your phone to sign and submit {offer.product_name.toLowerCase()} application {app.id}.
           </p>
-          <div className="mt-5 rounded-2xl bg-navy p-4 text-white shadow-md" data-testid="mock-phone">
-            <div className="flex items-center gap-2 text-2xs font-semibold tracking-wide text-white/55 uppercase">
-              <SmartphoneIcon className="size-3.5" aria-hidden /> Phone notification · demo
-            </div>
+          <div className="mt-5 rounded-2xl bg-navy p-4 text-white" data-testid="mock-phone">
+            <div className="text-xs font-semibold text-white/60">Phone notification (demo)</div>
             <div className="mt-1.5 text-sm leading-relaxed">
               Online banking (demo): your code to sign loan application {app.id} is{' '}
               <span className="tabular font-mono text-base font-bold tracking-widest" data-testid="sca-code-hint">
@@ -425,7 +399,7 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
 function Submitted({ app, onNew }: { app: ApplicationView; onNew(): void }) {
   const offer = app.offer!;
   return (
-    <Panel className="max-w-2xl" title="Application submitted" aside={<Badge variant="secondary" className="bg-green/12 text-green-dark"><CheckIcon aria-hidden /> Signed</Badge>}>
+    <Panel className="max-w-2xl" title={<span className="text-xl">Application submitted</span>}>
       <div data-testid="submitted" className="space-y-4 text-base">
         <p>
           Application <strong>{app.id}</strong> for a {offer.product_name.toLowerCase()} of <strong>{huf(offer.amount)}</strong> over {offer.term_months} months (
