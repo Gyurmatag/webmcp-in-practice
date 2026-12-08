@@ -136,3 +136,16 @@ test("a write from another origin's page is refused, even with the session cooki
   }
   await other.dispose();
 });
+
+test('the app opened as 127.0.0.1 may still write: the origin check uses the Host the browser used', async ({ playwright, baseURL }) => {
+  const ip = baseURL!.replace('localhost', '127.0.0.1');
+  const context = await playwright.request.newContext({ baseURL: ip });
+  const response = await context.post('/api/holds', {
+    headers: { origin: ip, cookie: 'cinema_session=demo-customer' },
+    data: { show: LIVE_SHOW, seats: ['F9', 'F10'] },
+  });
+  expect(response.status()).toBe(200);
+  const foreign = await context.post('/api/holds', { headers: { origin: baseURL!, cookie: 'cinema_session=demo-customer' }, data: { show: LIVE_SHOW, seats: ['F11'] } });
+  expect(foreign.status()).toBe(403);
+  await context.dispose();
+});

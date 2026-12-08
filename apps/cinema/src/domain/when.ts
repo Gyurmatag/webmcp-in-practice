@@ -65,7 +65,7 @@ const TIME = String.raw`(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?`;
 
 /** Parses `raw`; without a day it means today to Sunday (the shows that can still be booked). */
 export function parseWhen(raw: string | undefined | null): When {
-  let s = ` ${String(raw ?? '').toLowerCase().replace(/[,;]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  let s = ` ${String(raw ?? '').toLowerCase().replace(/[,;§]/g, ' ').replace(/\s+/g, ' ').trim()} `;
   const original = String(raw ?? '').trim();
   const days: ISODate[] = [];
   let from = 0;
@@ -77,67 +77,94 @@ export function parseWhen(raw: string | undefined | null): When {
       return ' ';
     });
   };
-  // A day expression leaves a marker (@<index in days>@), so a range between two of them can be found afterwards.
-  const takeDay = (re: RegExp, fn: (...m: string[]) => boolean) => {
-    s = s.replace(re, (...m: string[]) => (fn(...m) ? ` @${days.length - 1}@ ` : ' '));
+  // Every day expression pushes its day(s) and leaves a marker "§first:last§" (indexes into `days`), so ranges
+  // between two of them ("Friday to Sunday", "tomorrow through the weekend") can be filled in afterwards.
+  const push = (...d: ISODate[]) => {
+    const first = days.length;
+    days.push(...d);
+    return ` §${first}:${days.length - 1}§ `;
   };
+  const takeDays = (re: RegExp, fn: (...m: string[]) => ISODate[]) => {
+    s = s.replace(re, (...m: string[]) => push(...fn(...m)));
+  };
+  /** Every day from `first` to `last`, both inside the programme (so at most 7). */
+  const span = (first: ISODate, last: ISODate): ISODate[] => {
+    for (const d of [first, last]) if (!inProgramme(d)) throw new WhenError(`${formatDay(d)} is outside the programme. ${PROGRAMME}.`);
+    if (last < first) throw new WhenError(`"${original}" ends before it starts. ${EXAMPLES}`);
+    const out: ISODate[] = [];
+    for (let d = first; d <= last && out.length < 7; d = addDays(d, 1)) out.push(d);
+    return out;
+  };
+  const month = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*`;
+  const DASH = String.raw`(?:-|–|—)`;
 
+  // Date ranges: "11-13 Dec", "December 11–13"
+  takeDays(new RegExp(String.raw`\b(\d{1,2})\s*${DASH}\s*(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${month}(?:\s+(\d{4}))?\b`, 'g'), (_m, a, b, mon, y) =>
+    span(dateFromDayMonth(Number(a), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined), dateFromDayMonth(Number(b), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined)),
+  );
+  takeDays(new RegExp(String.raw`\b${month}\s+(\d{1,2})\s*${DASH}\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?\b`, 'g'), (_m, mon, a, b, y) =>
+    span(dateFromDayMonth(Number(a), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined), dateFromDayMonth(Number(b), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined)),
+  );
   // ISO dates
-  takeDay(/\b(\d{4}-\d{2}-\d{2})(?:t[\d:]+z?)?\b/g, (_m, d) => {
+  takeDays(/\b(\d{4}-\d{2}-\d{2})(?:t[\d:]+z?)?\b/g, (_m, d) => {
     if (!isISODate(d!)) throw new WhenError(`"${d}" is not a valid date. ${EXAMPLES}`);
-    days.push(d!);
-    return true;
+    return [d!];
   });
   // "11 Dec", "11th of December", "Dec 11"
-  const month = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*`;
-  takeDay(new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${month}(?:\s+(\d{4}))?\b`, 'g'), (_m, d, mon, y) => {
-    days.push(dateFromDayMonth(Number(d), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined));
-    return true;
-  });
-  takeDay(new RegExp(String.raw`\b${month}\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?\b`, 'g'), (_m, mon, d, y) => {
-    days.push(dateFromDayMonth(Number(d), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined));
-    return true;
-  });
+  takeDays(new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${month}(?:\s+(\d{4}))?\b`, 'g'), (_m, d, mon, y) => [
+    dateFromDayMonth(Number(d), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined),
+  ]);
+  takeDays(new RegExp(String.raw`\b${month}\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?\b`, 'g'), (_m, mon, d, y) => [
+    dateFromDayMonth(Number(d), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined),
+  ]);
 
-  // Ranges of days
-  take(/\b(this |the )?weekend\b/g, () => days.push(addDays(WEEK_START, 5), addDays(WEEK_START, 6)));
+  // The weekend, and relative days
   take(/\bnext week\b/g, () => {
     throw new WhenError(`${PROGRAMME}; next week's programme isn't out yet.`);
   });
-
-  // Relative days
-  take(/\bday after tomorrow\b/g, () => days.push(addDays(TODAY, 2)));
-  take(/\btonight\b/g, () => {
-    days.push(TODAY);
+  takeDays(/\b(?:this |the )?weekend\b/g, () => [addDays(WEEK_START, 5), addDays(WEEK_START, 6)]);
+  takeDays(/\bday after tomorrow\b/g, () => [addDays(TODAY, 2)]);
+  takeDays(/\btonight\b/g, () => {
     from = 17 * 60;
+    return [TODAY];
   });
-  take(/\btoday\b/g, () => days.push(TODAY));
-  take(/\btomorrow\b/g, () => days.push(addDays(TODAY, 1)));
+  takeDays(/\btoday\b/g, () => [TODAY]);
+  takeDays(/\btomorrow\b/g, () => [addDays(TODAY, 1)]);
 
-  // Weekdays: always this week's (Monday to Sunday). A date with its weekday ("Fri 11 Dec") must agree.
-  const dated = [...days];
-  takeDay(/\b(?:(next|this|coming)\s+)?(mon|monday|tue|tues|tuesday|wed|wednesday|thu|thur|thurs|thursday|fri|friday|sat|saturday|sun|sunday)\b/g, (_m, prefix, word) => {
-    const n = weekdayNumber(word!)!;
-    if (dated.length) {
-      if (dated.some((d) => weekday(d) === n)) return false;
-      throw new WhenError(`${formatDay(dated[0]!)} is a ${weekdayName(dated[0]!)}, not a ${word}. ${EXAMPLES}`);
-    }
-    const iso = addDays(WEEK_START, (n + 6) % 7);
-    if (prefix === 'next' && iso <= TODAY) throw new WhenError(`${PROGRAMME}; next ${word} isn't in it yet.`);
-    days.push(iso);
-    return true;
-  });
-
-  // Ranges between two days: every day from the first to the second
-  const fill = (a: string, b: string) => {
-    const first = days[Number(a)]!;
-    const last = days[Number(b)]!;
-    if (last < first) throw new WhenError(`"${original}" ends before it starts. ${EXAMPLES}`);
-    for (let d = first; d <= last; d = addDays(d, 1)) days.push(d);
+  // A weekday right next to a date ("Fri 11 Dec", "11 Dec, Friday") must agree with it, and adds nothing.
+  const WEEKDAY = '(mon|monday|tue|tues|tuesday|wed|wednesday|thu|thur|thurs|thursday|fri|friday|sat|saturday|sun|sunday)';
+  const agree = (word: string, first: string) => {
+    const d = days[Number(first)]!;
+    if (weekday(d) !== weekdayNumber(word)) throw new WhenError(`${formatDay(d)} is a ${weekdayName(d)}, not a ${word}. ${EXAMPLES}`);
   };
-  s = s.replace(/@(\d+)@\s*(?:-|–|to|through|thru|till|until)\s*@(\d+)@/g, (_m, a: string, b: string) => (fill(a, b), ' '));
-  s = s.replace(/\bbetween\s+@(\d+)@\s*and\s*@(\d+)@/g, (_m, a: string, b: string) => (fill(a, b), ' '));
-  s = s.replace(/@\d+@/g, ' ');
+  s = s.replace(new RegExp(String.raw`\b${WEEKDAY}\s+(§(\d+):\d+§)`, 'g'), (_m, word: string, marker: string, first: string) => (agree(word, first), ` ${marker} `));
+  s = s.replace(new RegExp(String.raw`(§(\d+):\d+§)\s+${WEEKDAY}\b`, 'g'), (_m, marker: string, first: string, word: string) => (agree(word, first), ` ${marker} `));
+  // Other weekdays: always this week's (Monday to Sunday)
+  takeDays(new RegExp(String.raw`\b(?:(next|this|coming)\s+)?${WEEKDAY}\b`, 'g'), (_m, prefix, word) => {
+    const iso = addDays(WEEK_START, (weekdayNumber(word!)! + 6) % 7);
+    if (prefix === 'next' && iso <= TODAY) throw new WhenError(`${PROGRAMME}; next ${word} isn't in it yet.`);
+    return [iso];
+  });
+
+  // Ranges between two day expressions: every day from the first to the second. A part of the day may sit between
+  // ("Friday evening to Sunday evening"); a time on each side would be a window across days, which isn't supported.
+  const MARK = String.raw`§(\d+):(\d+)§`;
+  const BETWEEN = String.raw`((?:\s+(?:morning|afternoon|evening|night|late))*)`;
+  const range = (a: string, b: string, between = '') => {
+    days.push(...span(days[Number(a)]!, days[Number(b)]!));
+    return ` ${between} `;
+  };
+  if (new RegExp(String.raw`${MARK}\s+${TIME}\s*(?:${DASH}|to|through|thru|till|until)\s*(?:the\s+)?${MARK}\s+${TIME}`).test(s)) {
+    throw new WhenError(`Give the days and the time window separately, e.g. "Friday to Sunday 18:00-21:00". ${EXAMPLES}`);
+  }
+  s = s.replace(new RegExp(String.raw`(?:\bfrom\s+)?${MARK}${BETWEEN}\s*(?:${DASH}|\bto\b|\bthrough\b|\bthru\b|\btill\b|\buntil\b)\s*(?:the\s+)?${MARK}`, 'g'), (_m, a: string, _a2: string, between: string, _b1: string, b: string) => range(a, b, between));
+  s = s.replace(new RegExp(String.raw`\bbetween\s+${MARK}${BETWEEN}\s+and\s+(?:the\s+)?${MARK}`, 'g'), (_m, a: string, _a2: string, between: string, _b1: string, b: string) => range(a, b, between));
+  // "from Friday", "Friday onwards": that day to Sunday
+  s = s.replace(new RegExp(String.raw`\bfrom\s+${MARK}(?:\s+on(?:wards)?\b)?|${MARK}\s+on(?:wards)?\b`, 'g'), (_m, a1?: string, _a2?: string, b1?: string) => {
+    days.push(...span(days[Number(a1 ?? b1)]!, WEEK_END));
+    return ' ';
+  });
+  s = s.replace(/§\d+:\d+§/g, ' ');
 
   // Parts of the day
   take(/\bmorning\b/g, () => ((from = 0), (to = 12 * 60)));

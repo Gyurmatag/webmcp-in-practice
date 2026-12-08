@@ -53,3 +53,28 @@ test('find_showtimes: a range of days includes the days in between', async ({ pa
   expect(backwards.isError).toBe(true);
   expect(text(backwards)).toContain('ends before it starts');
 });
+
+test('find_showtimes: ranges in mixed phrasings, and ranges outside the programme', async ({ page }) => {
+  await page.goto('/');
+  const ranges: [string, string][] = [
+    ['tomorrow through the weekend', 'Thu 10 Dec – Sun 13 Dec'],
+    ['between tomorrow and Saturday', 'Thu 10 Dec – Sat 12 Dec'],
+    ['Fri 11 Dec to Sunday', 'Fri 11 Dec – Sun 13 Dec'],
+    ['from Friday to Sunday', 'Fri 11 Dec – Sun 13 Dec'],
+    ['Friday — Sunday', 'Fri 11 Dec – Sun 13 Dec'],
+    ['11-13 Dec', 'Fri 11 Dec – Sun 13 Dec'],
+    ['December 11-13', 'Fri 11 Dec – Sun 13 Dec'],
+    ['Friday evening to Sunday evening', 'Fri 11 Dec – Sun 13 Dec, 17:00–24:00'],
+    ['Friday onwards', 'Fri 11 Dec – Sun 13 Dec'],
+  ];
+  for (const [when, label] of ranges) expect(parse(await page.webmcp.callTool('find_showtimes', { when })).when, when).toBe(label);
+  // A far end date is refused at once: the range never walks past the programme.
+  const started = Date.now();
+  const far = await page.webmcp.callTool('find_showtimes', { when: '2026-12-11 to 9999-12-31' });
+  expect(far.isError).toBe(true);
+  expect(text(far)).toContain('outside the programme');
+  expect(Date.now() - started).toBeLessThan(2000);
+  const times = await page.webmcp.callTool('find_showtimes', { when: 'Friday 18:00 to Sunday 21:00' });
+  expect(times.isError).toBe(true);
+  expect(text(times)).toContain('Give the days and the time window separately');
+});

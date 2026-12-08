@@ -37,7 +37,7 @@ export function ConfirmDialog() {
             {r.details.map(([label, value]) => (
               <div key={label} className="flex gap-4">
                 <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 break-words font-semibold">{value}</dd>
+                <dd className="min-w-0 font-semibold [overflow-wrap:anywhere]">{value}</dd>
               </div>
             ))}
           </dl>

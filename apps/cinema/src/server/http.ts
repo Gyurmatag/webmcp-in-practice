@@ -23,6 +23,23 @@ export function errorResponse(error: unknown): Response {
 }
 
 /**
+ * Whether a request comes from this app's own pages. No Origin header (curl, server-side code) passes. The Host
+ * header is the address the browser used: `request.url` says localhost under `next start`, even when the page was
+ * opened as 127.0.0.1.
+ */
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  if (origin === 'null') return false;
+  const host = request.headers.get('host') ?? new URL(request.url).host;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Thin HTTP adapter: run the service, map errors to status codes. A request that changes data and comes from
  * another origin's page (an Origin header that isn't ours, e.g. a form on localhost:3001) is refused first: the
  * session cookie is SameSite=Lax, and the other demo apps on localhost count as the same site.
@@ -30,8 +47,7 @@ export function errorResponse(error: unknown): Response {
 export function handler<C = unknown>(fn: (request: Request, context: C) => Promise<unknown>) {
   return async (request: Request, context: C): Promise<Response> => {
     try {
-      const origin = request.headers.get('origin');
-      if (request.method !== 'GET' && request.method !== 'HEAD' && origin && origin !== new URL(request.url).origin) throw crossSite();
+      if (request.method !== 'GET' && request.method !== 'HEAD' && !sameOrigin(request)) throw crossSite();
       const result = await fn(request, context);
       return result instanceof Response ? result : Response.json(result);
     } catch (error) {

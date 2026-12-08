@@ -134,3 +134,26 @@ test('a refund for a cancelled booking is refused by the server', async ({ page 
   expect(refund.status()).toBe(409);
   expect((await refund.json()).error.message).toContain('B-2002 is cancelled');
 });
+
+test('a booking with a pending refund cannot also be cancelled', async ({ page }) => {
+  await page.goto('/bookings');
+  const refund = await page.request.post('/api/refunds', { data: { booking: 'B-2002', reason: "Can't make it" } });
+  expect(refund.status()).toBe(200);
+  const cancel = await page.request.post('/api/bookings/B-2002/cancel', { data: {} });
+  expect(cancel.status()).toBe(409);
+  expect((await cancel.json()).error.message).toContain('has refund request R-1 pending');
+});
+
+test('the cancel dialog wraps a long value without spaces; its buttons stay on screen', async ({ page }) => {
+  await page.goto('/bookings');
+  const call = page.webmcp.callTool('cancel_booking', { booking: 'B-2002', reason: 'x'.repeat(200) });
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog).toBeVisible();
+  const viewport = page.viewportSize()!;
+  for (const name of ['Keep booking', 'Cancel booking']) {
+    const box = (await dialog.getByRole('button', { name }).boundingBox())!;
+    expect(box.x + box.width, name).toBeLessThanOrEqual(viewport.width);
+  }
+  await dialog.getByRole('button', { name: 'Keep booking' }).click();
+  expect((await call).isError).toBe(true);
+});

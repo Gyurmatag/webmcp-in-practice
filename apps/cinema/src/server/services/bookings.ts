@@ -89,6 +89,9 @@ export async function cancelBooking(user: User, raw: string, reason: string | un
   requireCustomer(user);
   const b = await booking(user, raw);
   if (b.status === 'cancelled') throw conflict(`${b.booking} is already cancelled. Nothing changed.`);
+  // A pending refund and a cancellation would both pay the ticket back: one or the other.
+  const refund = await getDb().first<{ id: string }>("SELECT id FROM refunds WHERE booking_id = ? AND status = 'pending'", b.booking);
+  if (refund) throw conflict(`${b.booking} has refund request ${refund.id} pending, which already asks for the money back. Nothing changed.`);
   if (b.past) throw conflict(`${b.booking} was on ${b.day}; a past booking can't be cancelled. For a problem with it, send a refund request.`);
   const now = new Date().toISOString();
   const ok = await getDb().batch(
