@@ -14,8 +14,7 @@ const manrope = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700
 export const metadata: Metadata = {
   title: { default: 'Dispatch board (demo)', template: '%s · Dispatch board (demo)' },
   description: 'A field-service dispatch board that exposes WebMCP tools to AI agents.',
-  // No favicon (no logos), and no /favicon.ico 404 in the console that agents read
-  icons: { icon: 'data:,' },
+  // Favicon: src/app/icon.svg (a plain glyph, no logo). Linked in the head, so there's no /favicon.ico 404 either.
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
