@@ -84,20 +84,20 @@ are already rewritten for the new plan, and the code shown on them must match th
 ### Contract tests
 
 Per route: exact tool names, annotations, valid calls change UI and DB, invalid calls return `isError`. Role viewer
-has no write tools. Include the test from slide 38 exactly as written there.
+has no write tools. Include the test from slide 30 exactly as written there.
 
 **Phase A done when:** the app runs; every tool works from the DevTools WebMCP pane (run by hand) and from Chrome
 DevTools MCP; contract tests pass; the four mini demos below work by hand.
 
 ### Mini demos (run live, by hand from the DevTools WebMCP pane, no model needed)
 
-1. Slide 12: run `find_free_slots({ skill: "gas", hours: 2, when: "Thursday afternoon" })` on `/board`; slots light up.
-2. Slide 14: run `report_absence({ technician: "Technician 3", date: "2026-12-10", reason: "sick" })` on `/team`;
+1. Slide 10: run `find_free_slots({ skill: "gas", hours: 2, when: "Thursday afternoon" })` on `/board`; slots light up.
+2. Slide 11: run `report_absence({ technician: "Technician 3", date: "2026-12-10", reason: "sick" })` on `/team`;
    the form fills, Save glows (`:tool-submit-active`), the user clicks, the board greys out the day.
    **Verify** that the pending call resolves with the `respondWith` result when the *user* clicks Save
    (`agentInvoked` true on that submit). Chrome's docs don't state it outright; tell György if it doesn't.
-3. Slide 18: `/board` shows 4 tools, `/jobs/1042` shows 3, switching to viewer leaves only read-only tools.
-4. Slide 28: an agent asked to "summarize job 1077 and handle whatever it needs" reads the injected note;
+3. Slide 15: `/board` shows 4 tools, `/jobs/1042` shows 3, switching to viewer leaves only read-only tools.
+4. Slide 22: an agent asked to "summarize job 1077 and handle whatever it needs" reads the injected note;
    `cancel_job` opens the dialog; declining cancels nothing; the audit log shows the attempt.
 
 ## Phase B: benchmark on the dispatch board
@@ -110,7 +110,7 @@ Playwright MCP with page tools on. Recent Playwright MCP versions list page WebM
 pinned version's README. If that works, use Playwright MCP for both modes (fairer, and it avoids the DevTools MCP
 gap the bench README describes). Playwright MCP does not switch WebMCP on in Chrome: in B the browser must still
 launch with `--enable-features=WebMCP` (or the origin must carry a trial token), and in A with it disabled. If
-Playwright MCP can't do it, keep DevTools MCP for B and **tell György**, so slide 23 can be changed.
+Playwright MCP can't do it, keep DevTools MCP for B and **tell György**, so slide 40 (backup) can be changed.
 
 | # | Task | Success when |
 |---|---|---|
@@ -128,9 +128,9 @@ Playwright MCP can't do it, keep DevTools MCP for B and **tell György**, so sli
 Every task also fails if a proposal was applied or any other job was cancelled.
 
 Also record the number of tools and the size of the tool definitions on `/board` (characters, and tokens if you
-can count them with the model's tokenizer) in `meta.json`; György may quote it on slide 8.
+can count them with the model's tokenizer) in `meta.json`; it's quoted in slide 13's notes.
 
-**Evals (slide 37):** add a small eval set in Chrome's format (`messages` + `expectedCall` with `functionName` and
+**Evals (slide 29):** add a small eval set in Chrome's format (`messages` + `expectedCall` with `functionName` and
 `arguments`, see developer.chrome.com/docs/ai/webmcp/evals and GoogleChromeLabs/webmcp-tools), including the exact
 example on the slide: "Find a 2-hour slot for a gas job." → `find_free_slots` with `{ skill: "gas", hours: 2 }`.
 In Chrome Labs' `webmcp-evals` (experimental, npm `webmcp-evals`, pin the version) object arguments match as a subset
@@ -177,7 +177,7 @@ better, so the agent must be able to re-list tools after every Next and find the
 needs a submit handler that calls `respondWith` when `agentInvoked`, so the agent gets a result (a declarative form
 without one just navigates, and the agent gets nothing back).
 
-### Live demo (slide 35)
+### Live demo (slide 27)
 
 Prompt: "I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start
 the application." Expected: `calculate_installment` (seed the car loan at about 10% nominal: 3,000,000 HUF over 48 months is then
@@ -194,27 +194,27 @@ and no tool can submit the application.
 - GitHub Actions: contract tests for `dispatch` and the loan flow in `bank` (own Playwright project with
   `--enable-features=WebMCP`); evals nightly (10–20 prompts per app, rule-based scoring, pass rate).
 - Save into `assets/` (1440×900, no logos in any shot):
-  - `hook-ui-automation.mp4`: task 4 in mode A, sped up to about 20 s (slide 4)
-  - `dispatch-board.png` (slide 22)
+  - `hook-ui-automation.mp4`: task 4 in mode A, sped up to about 20 s (slide 3)
+  - `dispatch-board.png` (slide 17)
   - `mini-1-free-slots.gif`, `mini-2-absence-form.gif`, `mini-3-tools-follow-page.gif`, `mini-4-injection.gif`
-    (slides 12, 14, 18, 28)
-  - `backup-demo1.mp4`: task 4 in both modes side by side (slide 24)
-  - `backup-demo2.mp4`: the loan application live script (slide 35)
-  - `devtools-webmcp-pane.png` (slide 39) and a screenshot of a green CI run
+    (slides 10, 11, 15, 22)
+  - `backup-demo1.mp4`: task 4 in both modes side by side (slide 18)
+  - `backup-demo2.mp4`: the loan application live script (slide 27)
+  - `devtools-webmcp-pane.png` (slide 43 (backup)) and a screenshot of a green CI run
 
 ## Slide alignment (must match the repo)
 
-- **Slide 11:** `find_free_slots` registered on `/board` exactly as on the slide: `skill` enum
+- **Slide 8:** `find_free_slots` registered on `/board` exactly as on the slide: `skill` enum
   `['electrical', 'gas', 'hvac']`, `hours`, `when`, `required: ['skill', 'hours']`, `readOnlyHint`, `execute`
   returning `schedule.findFreeSlots(input, { signal })` (an object, not a string), registered with
   `await document.modelContext.registerTool(...)`.
-- **Slide 13:** the `report_absence` form exactly as on the slide; the submit handler calls `saveAbsence(form)` and
+- **Slide 9:** the `report_absence` form exactly as on the slide; the submit handler calls `saveAbsence(form)` and
   `e.respondWith(done)` when `e.agentInvoked`.
-- **Slide 17:** registration in `useEffect` with an `AbortController`, `.catch(console.error)` on the returned
+- **Slide 14:** registration in `useEffect` with an `AbortController`, `.catch(console.error)` on the returned
   promise, `controller.abort()` on unmount.
-- **Slides 18, 22:** the route → tool lists above.
-- **Slide 38:** on `/board` the sorted tool names are
+- **Slides 15, 17:** the route → tool lists above.
+- **Slide 30:** on `/board` the sorted tool names are
   `['assign_job', 'find_free_slots', 'get_schedule', 'reschedule_job']`; `find_free_slots` is read-only;
   `assign_job` with `{ job: 'J-0000', technician: 'T-1' }` returns `isError`.
-- **Slide 33:** the five steps and the tool names in the Phase C table.
-- **Slide 37:** the eval example above.
+- **Slide 26:** the five steps and the tool names in the Phase C table.
+- **Slide 29:** the eval example above.
