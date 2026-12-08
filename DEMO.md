@@ -68,7 +68,7 @@ Good to know:
 The call and its result appear under **Tool activity**.
 
 **Before the first one:** the demo window is in front with the `/board` tab selected (as `demo:chrome` leaves it).
-If you ran a live demo just before, first run `pnpm demo:tile --restore` and `pnpm demo:devtools`.
+If you ran a live demo just before, first run `pnpm demo:minis`.
 
 ### Mini 1: find free slots (tab `/board`)
 
@@ -138,16 +138,14 @@ Result:
 
 ### Live 1: the same task, two ways (both windows, side by side)
 
-Before:
+Before, one command:
 
 ```bash
-pnpm demo:reset
+pnpm demo:live1
 ```
 
-```bash
-pnpm demo:tile
-```
-
+It opens either demo window if it is closed (`demo:chrome`, `demo:chrome:ui`), runs `demo:reset` and then
+`demo:tile`:
 - `demo:reset` loads a fresh seed, so the absence from mini 2 is gone.
 - `demo:tile` puts the UI-automation window on the left and the demo window on the right, as in the backup video.
 
@@ -173,22 +171,25 @@ Nothing is booked until you click Apply on the ghost.
 After: `/exit` in both terminals, then:
 
 ```bash
-pnpm demo:tile --restore
+pnpm demo:minis
 ```
 
-```bash
-pnpm demo:devtools
-```
-
-This puts back the mini-demo layout, DevTools on WebMCP in every tab.
+It runs `demo:tile --restore` and `demo:devtools`. This puts back the mini-demo layout, DevTools on WebMCP in every
+tab.
+- If the agent closed some of the demo window's tabs, or the demo window is closed, it reopens the window instead
+  (`demo:chrome --restart`), so all four tabs are back. That takes about 10 seconds.
+- A closed UI-automation window is skipped.
 
 ### Live 2: the loan application (tab `/loans/apply`)
 
-Before:
+Before, one command:
 
 ```bash
-pnpm demo:reset
+pnpm demo:live2
 ```
+
+It opens the demo window if it is closed, puts the windows back to their normal layout if live demo 1 tiled them,
+and runs `demo:reset`.
 
 Then start the agent:
 
@@ -207,7 +208,7 @@ Expected, as in the dry run:
 4. At step 4 (Documents) it lists what's missing: payslips for the last 3 months, and the vehicle purchase contract
    or dealer quote. Nothing is signed: signing stays with the customer.
 
-After: `/exit`. Run `pnpm demo:devtools` only if a mini demo follows.
+After: `/exit`. Run `pnpm demo:minis` only if a mini demo follows.
 
 ## 4. The 30-second click rule
 
@@ -246,7 +247,7 @@ If anything still looks wrong, Ctrl-C `pnpm demo:start` and start it again. That
 
 If a live demo stalls (no result after about two minutes), or Chrome or the network misbehaves, don't debug on stage.
 Go to the backup slides:
-- **44 and 45:** `backup-demo1.mp4` (a replay of two real benchmark runs of the same task) and `backup-demo2.mp4`
+- **45 and 46:** `backup-demo1.mp4` (a replay of two real benchmark runs of the same task) and `backup-demo2.mp4`
   (the loan script with the Next clicks).
 - **Mini demos:** clips are in `assets/` (`mini-1-free-slots.gif` … `mini-4-injection.gif`).
 

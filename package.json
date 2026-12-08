@@ -31,6 +31,9 @@
     "demo:chrome:ui": "node packages/bench/src/demo/chrome.ts --ui-automation",
     "demo:devtools": "node packages/bench/src/demo/devtools.ts",
     "demo:tile": "node packages/bench/src/demo/tile.ts",
+    "demo:live1": "node packages/bench/src/demo/live1.ts",
+    "demo:minis": "node packages/bench/src/demo/live1.ts --minis",
+    "demo:live2": "node packages/bench/src/demo/live1.ts --live2",
     "demo:agent": "node packages/bench/src/demo/agent.ts",
     "demo:agent:ui": "node packages/bench/src/demo/agent.ts --ui-automation",
     "demo:check": "node packages/bench/src/demo/check.ts"

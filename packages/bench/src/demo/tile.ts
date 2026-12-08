@@ -3,7 +3,8 @@
  * takes the left half of the screen, the demo window (WebMCP on, mode B) the right half, both full height.
  *
  *   pnpm demo:tile             side by side
- *   pnpm demo:tile --restore   both back to 1440×900 at their start positions (for the mini demos and live demo 2)
+ *   pnpm demo:tile --restore   both back to 1440×900 at their start positions (for the mini demos and live demo 2);
+ *                              a window that is closed is skipped
  */
 import { CdpPage, listPages } from '../cdp.ts';
 import { answers, cdpUrl, WINDOWS, type DemoWindow } from './config.ts';
@@ -12,14 +13,18 @@ import { browserSession } from './devtools.ts';
 type Bounds = { left: number; top: number; width: number; height: number };
 
 const restore = process.argv.includes('--restore');
-const order: DemoWindow[] = [WINDOWS['ui-automation'], WINDOWS.webmcp];
+const order: DemoWindow[] = [];
 
-for (const w of order) {
-  if (!(await answers(`${cdpUrl(w)}/json/version`))) {
+// Side by side needs both windows; --restore puts back whichever is open.
+for (const w of [WINDOWS['ui-automation'], WINDOWS.webmcp]) {
+  if (await answers(`${cdpUrl(w)}/json/version`)) order.push(w);
+  else if (restore) console.log(`skip ${w.title}: not open`);
+  else {
     console.error(`The ${w.title} is not open. Run pnpm demo:chrome${w.webmcp ? '' : ':ui'} first.`);
     process.exit(1);
   }
 }
+if (!order.length) process.exit(0);
 
 /** The screen's usable area (without the menu bar and the Dock), as a page in the window sees it. */
 async function screenArea(w: DemoWindow): Promise<Bounds> {
@@ -48,7 +53,7 @@ async function place(w: DemoWindow, bounds: Bounds) {
   }
 }
 
-const area = await screenArea(WINDOWS.webmcp);
+const area = await screenArea(order.at(-1)!);
 const half = Math.floor(area.width / 2);
 for (const [i, w] of order.entries()) {
   const bounds = restore

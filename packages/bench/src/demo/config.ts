@@ -68,6 +68,9 @@ export const WINDOWS: Record<WindowKind, DemoWindow> = {
 
 export const cdpUrl = (w: DemoWindow) => `http://127.0.0.1:${w.cdpPort}`;
 
+/** Which of a window's start tabs a URL belongs to (/jobs/J-1042 may be redirected to /jobs/1042). */
+export const tabKey = (u: string) => new URL(u).origin + new URL(u).pathname.split('/').slice(0, 2).join('/');
+
 /**
  * True when something answers on the port (a demo server, or a dev server in the way). Tried twice: a pooled
  * keep-alive socket the server closed while idle fails once with ECONNRESET although the server is fine.

@@ -16,7 +16,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { CdpPage, waitFor, type PageTarget } from '../cdp.ts';
 import { REPO_DIR } from '../paths.ts';
-import { answers, cdpUrl, DEMO_DIR, WINDOWS, type DemoWindow } from './config.ts';
+import { answers, cdpUrl, DEMO_DIR, tabKey, WINDOWS, type DemoWindow } from './config.ts';
 import { openDevTools } from './devtools.ts';
 
 const CHROME_STABLE = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -25,9 +25,6 @@ const w: DemoWindow = WINDOWS[args.includes('--ui-automation') ? 'ui-automation'
 const channel = args.includes('--chrome') ? args[args.indexOf('--chrome') + 1] : 'cft';
 const executable = channel === 'stable' ? CHROME_STABLE : chromium.executablePath();
 const devtools = w.webmcp && !args.includes('--no-devtools');
-
-/** The tab a URL ended up in (/jobs/J-1042 may be redirected to /jobs/1042). */
-const tabKey = (u: string) => new URL(u).origin + new URL(u).pathname.split('/').slice(0, 2).join('/');
 
 async function appTabs(): Promise<PageTarget[]> {
   const res = await fetch(`${cdpUrl(w)}/json/list`);

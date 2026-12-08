@@ -25,7 +25,10 @@ on :3001, and a second dispatch on :3002 for the UI-automation side of live demo
 | `pnpm demo:chrome` | The shared window: Chrome for Testing with WebMCP on, own profile, remote debugging on :9240, tabs `/board`, `/team`, `/jobs/1042`, `/loans/apply`, each with DevTools on Application → WebMCP (`--restart`, `--chrome stable`, `--no-devtools`) |
 | `pnpm demo:chrome:ui` | The second window for live demo 1: WebMCP off, :9241, dispatch :3002 `/board` |
 | `pnpm demo:devtools` | Reopens DevTools on Application → WebMCP in every tab of the shared window (`--close` closes them) |
-| `pnpm demo:tile` | Live demo 1 side by side: UI-automation window left, shared window right (`--restore` puts both back to 1440×900) |
+| `pnpm demo:tile` | Live demo 1 side by side: UI-automation window left, shared window right (`--restore` puts both back to 1440×900, skipping a closed one) |
+| `pnpm demo:live1` | Before live demo 1: opens either window if closed, `demo:reset`, then `demo:tile` |
+| `pnpm demo:live2` | Before live demo 2: opens the shared window if closed, `demo:tile --restore`, then `demo:reset` |
+| `pnpm demo:minis` | Back to the mini demos after a live demo: `demo:tile --restore` and `demo:devtools`, or reopens the shared window if tabs are missing |
 | `pnpm demo:agent [bank]` | The live demos' agent: Claude Code with Playwright MCP attached to the shared window as its only tool (uses your login; `--print` shows the command) |
 | `pnpm demo:agent:ui` | The same with Playwright MCP `--no-webmcp`, attached to the second window |
 | `pnpm demo:check` | The whole setup end to end without a model, then back to the start |
