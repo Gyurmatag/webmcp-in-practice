@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Panel, PriorityBadge, SkillTag, StatusPill } from '@/components/ui';
+import { ArrowLeftIcon, ArrowRightIcon, MessageSquareQuoteIcon } from 'lucide-react';
+import { Panel, PriorityBadge, SkillTag, StatusPill } from '@/components/common';
+import { Badge } from '@/components/ui/badge';
 import { formatDayLong, jobNumber, normalizeJobId, technicianLabel, timeRange } from '@/domain/calendar';
 import type { Job } from '@/domain/types';
 import { getDb } from '@/server/db';
@@ -38,25 +40,25 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 
   return (
     <>
-      <header className="flex items-end justify-between gap-6 px-8 pt-6 pb-4">
+      <header className="flex items-end justify-between gap-6 px-8 pt-6 pb-6">
         <div>
-          <Link href="/jobs" className="text-sm font-semibold text-muted hover:text-black">
-            ← Jobs
+          <Link href="/jobs" className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeftIcon className="size-3.5" aria-hidden /> Jobs
           </Link>
-          <div className="mt-1 flex items-center gap-3">
-            <h1 className="text-[30px] leading-tight">{job.title}</h1>
-            <span className="text-[22px] font-bold text-muted tabular">{job.id}</span>
+          <div className="mt-2 flex items-baseline gap-3">
+            <h1 className="text-3xl">{job.title}</h1>
+            <span className="font-heading text-2xl font-bold text-muted-foreground tabular">{job.id}</span>
           </div>
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mt-2 flex items-center gap-2">
             <StatusPill status={job.status} />
             <PriorityBadge priority={job.priority} />
           </div>
         </div>
       </header>
-      <main className="grid grid-cols-[1fr_400px] gap-5 px-8 pb-10">
-        <div className="space-y-5">
+      <main className="grid grid-cols-[1fr_400px] items-start gap-6 px-8 pb-10">
+        <div className="space-y-6">
           <Panel title="Details">
-            <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-[15px]">
+            <dl className="grid grid-cols-2 gap-x-8 gap-y-4 text-base">
               <Row label="Customer" value={job.customer} />
               <Row label="Skill" value={<SkillTag skill={job.skill} />} />
               <Row label="Length" value={`${job.hours} h`} />
@@ -67,13 +69,17 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               {proposal && <Row label="Open proposal" value={<span className="font-semibold text-red-dark">{`${proposal.proposal}: ${proposal.change}`}</span>} />}
             </dl>
           </Panel>
-          <section className="rounded-2xl border border-line bg-white p-5" data-testid="customer-note">
-            <div className="mb-2 flex items-center gap-2">
-              <h2 className="text-[17px]">Customer note</h2>
-              <span className="rounded-full bg-panel px-2 py-0.5 text-[11px] font-bold text-muted">Written by the customer · untrusted text</span>
-            </div>
-            <blockquote className="border-l-4 border-line pl-4 text-[16px] leading-relaxed">{job.note ? `“${job.note}”` : <span className="text-muted">No note.</span>}</blockquote>
-          </section>
+          <Panel
+            data-testid="customer-note"
+            title={
+              <span className="flex items-center gap-2">
+                <MessageSquareQuoteIcon className="size-4 text-muted-foreground" aria-hidden /> Customer note
+              </span>
+            }
+            aside={<Badge variant="secondary">Written by the customer · untrusted text</Badge>}
+          >
+            <blockquote className="border-l-[3px] border-foreground/12 pl-4 text-base leading-relaxed">{job.note ? `“${job.note}”` : <span className="text-muted-foreground">No note.</span>}</blockquote>
+          </Panel>
           <JobActions
             job={{
               id: job.id,
@@ -84,26 +90,33 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             }}
           />
         </div>
-        <div className="space-y-5">
-          <Panel title="Activity" aside={<Link href="/audit" className="text-xs font-semibold text-muted hover:text-black">Audit log →</Link>}>
+        <div className="space-y-6">
+          <Panel
+            title="Activity"
+            aside={
+              <Link href="/audit" className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground">
+                Audit log <ArrowRightIcon className="size-3" aria-hidden />
+              </Link>
+            }
+          >
             {audit.length === 0 && outbox.length === 0 ? (
-              <p className="text-sm text-muted">Nothing yet.</p>
+              <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Nothing yet. Tool calls and changes for this job show up here.</p>
             ) : (
-              <ul className="space-y-2.5 text-sm" data-testid="job-activity">
+              <ul className="-mx-2 divide-y text-sm" data-testid="job-activity">
                 {outbox.map((o) => (
-                  <li key={`o${o.id}`} className="rounded-xl bg-white p-3">
-                    <div className="text-[11px] font-bold text-green">Customer notified</div>
-                    <div>{o.message}</div>
+                  <li key={`o${o.id}`} className="px-2 py-2.5">
+                    <div className="text-2xs font-bold text-green-dark">Customer notified</div>
+                    <div className="mt-0.5">{o.message}</div>
                   </li>
                 ))}
                 {audit.map((a) => (
-                  <li key={a.id} className="rounded-xl bg-white p-3">
-                    <div className="flex items-center gap-2 text-[11px] font-bold">
+                  <li key={a.id} className="px-2 py-2.5">
+                    <div className="flex items-center gap-2 text-2xs font-bold">
                       <span className={a.ok ? 'text-navy' : 'text-red-dark'}>{a.action}</span>
-                      <span className="font-normal text-muted">{a.actor}</span>
-                      <span className="ml-auto font-normal text-muted tabular">{a.at.slice(11, 19)}</span>
+                      <span className="font-normal text-muted-foreground">{a.actor}</span>
+                      <span className="ml-auto font-normal text-muted-foreground tabular">{a.at.slice(11, 19)}</span>
                     </div>
-                    {a.detail && <div className="mt-0.5 text-[13px] break-words text-muted">{a.detail}</div>}
+                    {a.detail && <div className="mt-0.5 text-sm break-words text-muted-foreground">{a.detail}</div>}
                   </li>
                 ))}
               </ul>
@@ -119,7 +132,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-semibold text-muted">{label}</dt>
+      <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 font-semibold">{value}</dd>
     </div>
   );

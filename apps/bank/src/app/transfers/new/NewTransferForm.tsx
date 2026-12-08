@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { buttonClass, inputClass } from '@/components/ui';
+import { Notice, inputClass, selectClass } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { transfers } from '@/lib/api';
 
 interface Props {
@@ -24,7 +25,7 @@ export function NewTransferForm({ accounts, payees, initial }: Props) {
 
   return (
     <form
-      className="space-y-5"
+      className="space-y-6"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -38,9 +39,9 @@ export function NewTransferForm({ accounts, payees, initial }: Props) {
         }
       }}
     >
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">From</span>
-        <select className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)} name="from">
+      <label className="block space-y-2">
+        <span className="block text-sm font-semibold">From</span>
+        <select className={selectClass} value={from} onChange={(e) => setFrom(e.target.value)} name="from">
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} · {a.balance}
@@ -48,10 +49,10 @@ export function NewTransferForm({ accounts, payees, initial }: Props) {
           ))}
         </select>
       </label>
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">To</span>
+      <label className="block space-y-2">
+        <span className="block text-sm font-semibold">To</span>
         <select
-          className={inputClass}
+          className={selectClass}
           value={to}
           onChange={(e) => {
             setTo(e.target.value);
@@ -71,24 +72,20 @@ export function NewTransferForm({ accounts, payees, initial }: Props) {
           ))}
         </select>
       </label>
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">Amount ({currency})</span>
+      <label className="block space-y-2">
+        <span className="block text-sm font-semibold">Amount ({currency})</span>
         <input className={`${inputClass} tabular`} inputMode="decimal" placeholder="25,000" value={amount} onChange={(e) => setAmount(e.target.value)} name="amount" required />
       </label>
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">Reference</span>
+      <label className="block space-y-2">
+        <span className="block text-sm font-semibold">Reference</span>
         <input className={inputClass} placeholder="Rent December 2026" value={reference} onChange={(e) => setReference(e.target.value)} name="reference" maxLength={140} />
       </label>
-      {error && (
-        <p className="rounded-xl bg-red/10 px-4 py-3 text-sm font-semibold text-red-dark" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="flex items-center gap-3 pt-2">
-        <button className={buttonClass.primary} disabled={busy} type="submit">
+      {error && <Notice role="alert">{error}</Notice>}
+      <div className="flex items-center gap-4 border-t pt-6">
+        <Button size="lg" disabled={busy} type="submit">
           Review transfer
-        </button>
-        <span className="text-sm text-muted">Nothing is sent until you confirm with your one-time code.</span>
+        </Button>
+        <span className="text-sm text-muted-foreground">Nothing is sent until you confirm with your one-time code.</span>
       </div>
     </form>
   );

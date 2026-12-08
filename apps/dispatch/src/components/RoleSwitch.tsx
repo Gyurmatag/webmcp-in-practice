@@ -21,7 +21,7 @@ export function RoleSwitch() {
   };
 
   return (
-    <div className="flex rounded-full bg-white/10 p-0.5 text-xs font-bold" role="radiogroup" aria-label="Role" data-testid="role-switch">
+    <div className="flex rounded-full bg-white/10 p-0.5 text-xs font-bold ring-1 ring-white/10" role="radiogroup" aria-label="Role" data-testid="role-switch">
       {ROLES.map((r) => (
         <button
           key={r}
@@ -30,7 +30,7 @@ export function RoleSwitch() {
           aria-checked={r === role}
           disabled={pending}
           onClick={() => choose(r)}
-          className={`rounded-full px-3 py-1 capitalize transition-colors ${r === role ? 'bg-white text-navy' : 'text-white/70 hover:text-white'}`}
+          className={`rounded-full px-3 py-1 capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/50 ${r === role ? 'bg-white text-navy shadow-sm' : 'text-white/65 hover:text-white'}`}
         >
           {r}
         </button>

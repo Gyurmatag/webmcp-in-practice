@@ -1,5 +1,7 @@
 import { monthLabel } from '@/domain/dates';
-import { Main, PageHeader, Panel } from '@/components/ui';
+import { DownloadIcon } from 'lucide-react';
+import { Main, PageHeader, Panel } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { listStatements, statementFile, statementUrl } from '@/server/services/statements';
 import { currentUser } from '@/server/session';
 import { maskIban } from '@/domain/money';
@@ -15,16 +17,18 @@ export default async function StatementsPage() {
       <StatementsTools />
       <PageHeader title="Statements" subtitle="Monthly PDF statements, issued after each month ends." />
       <Main>
-        <div className="grid grid-cols-3 gap-5">
+        <div className="grid grid-cols-3 items-start gap-6">
           {groups.map(({ account, months }) => (
-            <Panel key={account.id} title={account.name} aside={<span className="font-mono text-xs text-muted">{maskIban(account.iban)}</span>}>
-              <ul className="divide-y divide-line">
+            <Panel key={account.id} title={account.name} aside={<span className="font-mono text-xs text-muted-foreground">{maskIban(account.iban)}</span>}>
+              <ul className="-my-2 divide-y">
                 {months.map((m) => (
                   <li key={m} className="flex items-center justify-between py-2.5" data-statement={`${account.id}:${m}`}>
-                    <span className="text-[15px] font-semibold">{monthLabel(m)}</span>
-                    <a href={statementUrl(account.id, m)} download={statementFile(account, m)} className="text-sm font-bold text-red hover:text-red-dark">
-                      Download PDF
-                    </a>
+                    <span className="text-base font-semibold">{monthLabel(m)}</span>
+                    <Button variant="ghost" size="sm" asChild>
+                      <a href={statementUrl(account.id, m)} download={statementFile(account, m)}>
+                        <DownloadIcon data-icon="inline-start" /> Download PDF
+                      </a>
+                    </Button>
                   </li>
                 ))}
               </ul>

@@ -1,4 +1,4 @@
-import { Main, PageHeader, Panel, StatusPill } from '@/components/ui';
+import { Main, PageHeader, Panel, StatusPill } from '@/components/common';
 import { cardLabel, listCards } from '@/server/services/cards';
 import { listAccounts } from '@/server/services/accounts';
 import { currentUser } from '@/server/session';
@@ -18,12 +18,13 @@ export default async function CardsPage() {
       <CardsTools />
       <PageHeader title="Cards" subtitle="Freeze a card for a while, or block it for good if it is lost or stolen." />
       <Main>
-        <div className="grid grid-cols-2 gap-5">
+        <div className="grid grid-cols-2 gap-6">
           {cards.map((c) => (
-            <Panel key={c.id} className="flex items-center gap-6" >
+            <Panel key={c.id}>
+              <div className="flex items-center gap-6">
               <div
-                className={`relative h-[132px] w-[210px] shrink-0 overflow-hidden rounded-xl p-4 text-white ${
-                  c.status === 'blocked' ? 'bg-muted' : c.kind === 'credit' ? 'bg-navy-soft' : 'bg-navy'
+                className={`relative h-[132px] w-[210px] shrink-0 overflow-hidden rounded-xl p-4 text-white shadow-md ${
+                  c.status === 'blocked' ? 'bg-muted-foreground' : c.kind === 'credit' ? 'bg-navy-soft' : 'bg-navy'
                 } ${c.status === 'frozen' ? 'opacity-60' : ''}`}
                 data-testid={`card-${c.last4}`}
               >
@@ -37,7 +38,7 @@ export default async function CardsPage() {
                   <h2 className="text-lg">{cardLabel(c)}</h2>
                   <StatusPill status={c.status} />
                 </div>
-                <div className="mt-1 text-sm text-muted">
+                <div className="mt-1 text-sm text-muted-foreground">
                   Linked to {accountName(c.account_id)}
                   {c.block_reason ? ` · reported ${c.block_reason}` : ''}
                 </div>
@@ -45,10 +46,11 @@ export default async function CardsPage() {
                   <CardActions id={c.id} status={c.status} />
                 </div>
               </div>
+              </div>
             </Panel>
           ))}
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-5">
+        <div className="mt-6 grid grid-cols-2 gap-6">
           <Panel title="Report a lost or stolen card">
             <ReportLostCardForm options={cards.filter((c) => c.status !== 'blocked').map((c) => ({ id: c.id, label: cardLabel(c) }))} />
           </Panel>

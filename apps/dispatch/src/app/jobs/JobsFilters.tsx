@@ -2,7 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { inputBase } from '@/components/ui';
+import { SearchIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { PRIORITIES, REGIONS, SKILLS, STATUSES } from '@/domain/calendar';
 import { on } from '@/lib/events';
 
@@ -30,9 +33,9 @@ export function JobsFilters({ initial }: { initial: Record<string, string | unde
   );
 
   const select = (key: (typeof KEYS)[number], options: readonly string[], label: string) => (
-    <select
+    <NativeSelect
       aria-label={label}
-      className={`${inputBase} w-40`}
+      className="w-36"
       value={values[key]}
       onChange={(e) => {
         const next = { ...values, [key]: e.target.value };
@@ -46,7 +49,7 @@ export function JobsFilters({ initial }: { initial: Record<string, string | unde
           {o}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 
   return (
@@ -57,25 +60,30 @@ export function JobsFilters({ initial }: { initial: Record<string, string | unde
         go(values);
       }}
     >
-      <input
-        className={`${inputBase} w-72`}
-        placeholder="Search id, title, customer, note"
-        value={values.query}
-        onChange={(e) => setValues({ ...values, query: e.target.value })}
-        aria-label="Search"
-      />
+      <div className="relative w-72">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Input
+          className="pl-9"
+          placeholder="Search id, title, customer, note"
+          value={values.query}
+          onChange={(e) => setValues({ ...values, query: e.target.value })}
+          aria-label="Search"
+        />
+      </div>
       {select('status', STATUSES, 'Status')}
       {select('priority', PRIORITIES, 'Priority')}
       {select('skill', SKILLS, 'Skill')}
       {select('region', REGIONS, 'Region')}
-      <input
-        className={`${inputBase} w-44`}
+      <Input
+        className="w-44"
         placeholder="When, e.g. this week"
         value={values.when}
         onChange={(e) => setValues({ ...values, when: e.target.value })}
         aria-label="When"
       />
-      <button className="rounded-xl bg-navy px-4 py-2 text-sm font-bold text-white">Search</button>
+      <Button variant="secondary" className="h-10 px-5">
+        Search
+      </Button>
     </form>
   );
 }

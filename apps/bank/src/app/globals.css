@@ -1,53 +1,182 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/*
+ * Shiwaforce look (no logo): warm canvas, warm gray panels, navy chrome, one red accent.
+ * shadcn/ui reads the semantic variables below; the brand colors stay available as utilities
+ * (bg-canvas, bg-panel, text-navy, bg-red, text-blue, text-green …).
+ */
+:root {
+  --radius: 0.625rem;
+
+  --background: #fffaf6; /* canvas */
+  --foreground: #000000; /* true black body text */
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+
+  --primary: #e51f40; /* the one accent: primary buttons, badges, the active state */
+  --primary-foreground: #ffffff;
+  --secondary: #efeae6; /* panel */
+  --secondary-foreground: #0e1126;
+  --muted: #efeae6;
+  --muted-foreground: #5f606d;
+  --accent: #f4efeb;
+  --accent-foreground: #0e1126;
+  --destructive: #bd0b28;
+
+  --border: #e6dfd9;
+  --input: #d9d1ca;
+  --ring: #0e1126;
+
+  --chart-1: #0e1126;
+  --chart-2: #1f36e5;
+  --chart-3: #0eb30b;
+  --chart-4: #e51f40;
+  --chart-5: #5f606d;
+
+  --sidebar: #0e1126;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #e51f40;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgb(255 255 255 / 0.08);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: rgb(255 255 255 / 0.5);
+}
 
 @theme {
   --color-canvas: #fffaf6;
   --color-panel: #efeae6;
-  --color-line: #e2dcd6;
+  --color-line: #e6dfd9;
   --color-navy: #0e1126;
   --color-navy-soft: #1a1e3a;
   --color-red: #e51f40;
   --color-red-dark: #bd0b28;
+  --color-red-tint: #fce4e8;
   --color-blue: #1f36e5;
   --color-green: #0eb30b;
-  --color-muted: #5f606d;
+  --color-green-dark: #0a7f08;
+
+  /* One type scale (body 15px). Tracking tightens as the size grows. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-lg--letter-spacing: -0.005em;
+  --text-xl--letter-spacing: -0.01em;
+  --text-2xl--letter-spacing: -0.015em;
+  --text-3xl--letter-spacing: -0.02em;
+  --text-4xl--letter-spacing: -0.025em;
+  --text-5xl--letter-spacing: -0.03em;
+
+  /* Subtle, navy-tinted depth instead of heavy boxes */
+  --shadow-xs: 0 1px 2px rgb(14 17 38 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(14 17 38 / 0.06), 0 1px 2px -1px rgb(14 17 38 / 0.05);
+  --shadow-md: 0 6px 16px -4px rgb(14 17 38 / 0.1), 0 2px 4px -2px rgb(14 17 38 / 0.06);
+  --shadow-lg: 0 24px 48px -12px rgb(14 17 38 / 0.22), 0 4px 12px -4px rgb(14 17 38 / 0.08);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-html,
-body {
-  background: var(--color-canvas);
-  color: #000;
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-base text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-bold;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: rgb(31 54 229 / 0.18);
+  }
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+@utility select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f606d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
 }
 
-.tabular {
+@utility tabular {
   font-variant-numeric: tabular-nums;
 }
 
+/* WebMCP declarative forms: the assistant filled the form, the person still has to submit */
 @keyframes pulse-ring {
   50% {
     outline-color: rgb(229 31 64 / 0.35);
   }
 }
 
-@keyframes toast-in {
-  from {
-    transform: translateY(8px);
-    opacity: 0;
+/* Reduced motion: keep the state changes, drop the movement */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
-}
-
-.toast-in {
-  animation: toast-in 180ms ease-out;
 }

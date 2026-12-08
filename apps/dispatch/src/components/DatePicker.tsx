@@ -1,6 +1,8 @@
 'use client';
 
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { TODAY, addDays, formatDayLong, isWorkday, monthName, type ISODate } from '@/domain/calendar';
 
 /**
@@ -35,29 +37,27 @@ export function DatePicker({ value, onChange, min, max, id }: { value: ISODate; 
         id={id}
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between rounded-xl border border-line bg-white px-3 py-2 text-left text-[15px] hover:border-navy"
+        aria-expanded={open}
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 text-left text-base shadow-xs outline-none transition-[border-color,box-shadow] hover:border-foreground/30 focus-visible:border-foreground/60 focus-visible:ring-3 focus-visible:ring-ring/15 aria-expanded:border-foreground/60"
         data-testid="date-picker"
       >
-        <span>{formatDayLong(value)}</span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <rect x="1.5" y="2.5" width="13" height="12" rx="2" stroke="currentColor" />
-          <path d="M1.5 6h13M5 1v3M11 1v3" stroke="currentColor" />
-        </svg>
+        <span className="truncate tabular">{formatDayLong(value)}</span>
+        <CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       {open && (
-        <div className="absolute top-12 left-0 z-50 w-72 rounded-xl border border-line bg-white p-3" role="dialog" aria-label="Choose a date">
+        <div className="absolute top-12 left-0 z-50 w-72 origin-top-left rounded-xl bg-popover p-3 shadow-lg ring-1 ring-foreground/8 animate-in fade-in-0 zoom-in-95 duration-150" role="dialog" aria-label="Choose a date">
           <div className="mb-2 flex items-center justify-between">
-            <button type="button" className="rounded-lg px-2 py-1 font-bold hover:bg-black/5" onClick={() => shift(-1)} aria-label="Previous month">
-              ‹
+            <button type="button" className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground" onClick={() => shift(-1)} aria-label="Previous month">
+              <ChevronLeftIcon className="size-4" aria-hidden />
             </button>
-            <span className="text-sm font-bold">
+            <span className="font-heading text-sm font-bold">
               {monthName(m - 1)} {y}
             </span>
-            <button type="button" className="rounded-lg px-2 py-1 font-bold hover:bg-black/5" onClick={() => shift(1)} aria-label="Next month">
-              ›
+            <button type="button" className="grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground" onClick={() => shift(1)} aria-label="Next month">
+              <ChevronRightIcon className="size-4" aria-hidden />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted">
+          <div className="grid grid-cols-7 gap-1 text-center text-2xs font-semibold text-muted-foreground">
             {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
               <span key={d}>{d}</span>
             ))}
@@ -78,9 +78,11 @@ export function DatePicker({ value, onChange, min, max, id }: { value: ISODate; 
                   }}
                   aria-label={formatDayLong(date)}
                   aria-pressed={selected}
-                  className={`h-8 rounded-lg text-sm tabular transition-colors ${
-                    selected ? 'bg-red font-bold text-white' : disabled ? 'text-black/25' : 'hover:bg-panel'
-                  } ${date === TODAY && !selected ? 'ring-1 ring-navy' : ''}`}
+                  className={cn(
+                    'h-9 rounded-md text-sm tabular transition-colors',
+                    selected ? 'bg-primary font-bold text-primary-foreground shadow-xs' : disabled ? 'text-foreground/25' : 'hover:bg-accent',
+                    date === TODAY && !selected && 'bg-accent font-bold',
+                  )}
                 >
                   {Number(date.slice(8))}
                 </button>

@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PageHeader, PriorityBadge, SkillTag, StatusPill } from '@/components/ui';
+import { ArrowRightIcon } from 'lucide-react';
+import { Notice, PageHeader, PriorityBadge, SkillTag, StatusPill } from '@/components/common';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { JobStatus, Priority, Skill } from '@/domain/calendar';
 import { SearchJobsInput } from '@/domain/schemas';
 import { searchJobs } from '@/server/services/jobs';
@@ -34,66 +38,68 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       <PageHeader title="Jobs" subtitle={result ? `${result.total} jobs match` : 'Search jobs'} />
       <main className="space-y-4 px-8 pb-10">
         <JobsFilters initial={raw} />
-        {error && <p className="rounded-xl bg-red/10 px-4 py-3 text-sm font-semibold text-red-dark">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         {result && (
-          <div className="overflow-hidden rounded-2xl border border-line bg-white">
-            <table className="w-full text-sm" data-testid="jobs-table">
-              <thead className="bg-panel text-left text-xs font-semibold text-muted">
-                <tr>
-                  <th className="px-4 py-2.5">Job</th>
-                  <th className="px-4 py-2.5">Title</th>
-                  <th className="px-4 py-2.5">Status</th>
-                  <th className="px-4 py-2.5">Priority</th>
-                  <th className="px-4 py-2.5">Skill</th>
-                  <th className="px-4 py-2.5">Region</th>
-                  <th className="px-4 py-2.5">Customer</th>
-                  <th className="px-4 py-2.5">Slot</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Card className="gap-0 overflow-hidden py-0">
+            <Table data-testid="jobs-table">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Job</TableHead>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Priority</TableHead>
+                  <TableHead>Skill</TableHead>
+                  <TableHead>Region</TableHead>
+                  <TableHead>Customer</TableHead>
+                  <TableHead>Slot</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {result.jobs.map((j) => (
-                  <tr key={j.job} className="border-t border-line hover:bg-canvas" data-testid="job-row" data-job={j.job}>
-                    <td className="px-4 py-2.5 font-bold tabular">
-                      <Link href={`/jobs/${j.job.slice(2)}`} className="hover:text-red">
+                  <TableRow key={j.job} data-testid="job-row" data-job={j.job}>
+                    <TableCell className="font-bold tabular">
+                      <Link href={`/jobs/${j.job.slice(2)}`} className="hover:text-red-dark">
                         {j.job}
                       </Link>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Link href={`/jobs/${j.job.slice(2)}`} className="font-semibold hover:text-red">
+                    </TableCell>
+                    <TableCell className="max-w-[360px] whitespace-normal">
+                      <Link href={`/jobs/${j.job.slice(2)}`} className="font-semibold hover:text-red-dark">
                         {j.title}
                       </Link>
-                      {'customer_note' in j && j.customer_note && <div className="mt-0.5 text-xs text-muted">“{j.customer_note}”</div>}
-                    </td>
-                    <td className="px-4 py-2.5">
+                      {'customer_note' in j && j.customer_note && <div className="mt-0.5 truncate text-xs text-muted-foreground">“{j.customer_note}”</div>}
+                    </TableCell>
+                    <TableCell>
                       <StatusPill status={j.status as JobStatus} />
-                    </td>
-                    <td className="px-4 py-2.5">
+                    </TableCell>
+                    <TableCell>
                       <PriorityBadge priority={j.priority as Priority} />
-                    </td>
-                    <td className="px-4 py-2.5">
+                    </TableCell>
+                    <TableCell>
                       <SkillTag skill={j.skill as Skill} />
-                    </td>
-                    <td className="px-4 py-2.5">{j.region}</td>
-                    <td className="px-4 py-2.5 text-muted">{j.customer}</td>
-                    <td className="px-4 py-2.5 text-muted tabular">{j.slot}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{j.region}</TableCell>
+                    <TableCell className="text-muted-foreground">{j.customer}</TableCell>
+                    <TableCell className="text-muted-foreground tabular">{j.slot}</TableCell>
+                  </TableRow>
                 ))}
                 {result.jobs.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-muted">
-                      No jobs match.
-                    </td>
-                  </tr>
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={8} className="py-12 text-center text-muted-foreground">
+                      No jobs match. Clear a filter or search for something else.
+                    </TableCell>
+                  </TableRow>
                 )}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </Card>
         )}
         {next && (
           <div className="flex justify-end">
-            <Link href={`/jobs?${next}`} className="text-sm font-bold hover:text-red">
-              Next page →
-            </Link>
+            <Button variant="outline" asChild>
+              <Link href={`/jobs?${next}`}>
+                Next page <ArrowRightIcon data-icon="inline-end" />
+              </Link>
+            </Button>
           </div>
         )}
       </main>

@@ -3,7 +3,8 @@
 import { toolError } from '@webmcp-in-practice/webmcp-kit';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toasts';
-import { buttonClass, inputClass } from '@/components/ui';
+import { Notice, inputClass, selectClass } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { team } from '@/lib/api';
 
 // Declarative form states: the agent filled the form, the user still has to click Save absence.
@@ -12,12 +13,12 @@ import { team } from '@/lib/api';
 type ToolSubmitEvent = SubmitEvent & { agentInvoked?: boolean; respondWith(result: Promise<unknown>): void };
 
 const TOOL_FORM_CSS = `
-form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 8px; border-radius: 1rem; }
+form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 10px; border-radius: 0.75rem; }
 button:tool-submit-active { outline: 3px solid var(--color-red); outline-offset: 3px; animation: pulse-ring 1.2s ease-in-out infinite; }
 `;
 
 /**
- * Slide 13: a declarative WebMCP tool. The browser builds the schema from the form; there is no
+ * Slide 9: a declarative WebMCP tool. The browser builds the schema from the form; there is no
  * toolautosubmit, so an agent can only fill it in and the user clicks Save absence.
  */
 export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
@@ -54,7 +55,7 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
     // For the demo and the tests: was this submit part of an agent's call?
     const mark = (e: Event) => (form.dataset.lastSubmitAgentInvoked = String(Boolean((e as ToolSubmitEvent).agentInvoked)));
 
-    // The submit handler from slide 13
+    // The submit handler from slide 9
     const onSubmit = (e: ToolSubmitEvent) => {
       e.preventDefault();
       const done = saveAbsence(form);
@@ -75,12 +76,12 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
         ref={ref}
         toolname="report_absence"
         tooldescription="Mark a technician as absent for a day."
-        className="space-y-4"
+        className="space-y-5"
         data-testid="report-absence"
       >
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">Technician</span>
-          <select name="technician" required className={inputClass} defaultValue="">
+        <label className="block space-y-2">
+          <span className="block text-sm font-semibold">Technician</span>
+          <select name="technician" required className={selectClass} defaultValue="">
             <option value="" disabled>
               Choose a technician
             </option>
@@ -91,25 +92,25 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
             ))}
           </select>
         </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">Date</span>
+        <label className="block space-y-2">
+          <span className="block text-sm font-semibold">Date</span>
           <input type="date" name="date" required className={inputClass} />
         </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold">Reason</span>
-          <select name="reason" toolparamdescription="Why the technician is out" className={inputClass}>
+        <label className="block space-y-2">
+          <span className="block text-sm font-semibold">Reason</span>
+          <select name="reason" toolparamdescription="Why the technician is out" className={selectClass}>
             <option value="sick">Sick</option>
             <option value="training">Training</option>
           </select>
         </label>
         {message && (
-          <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${message.ok ? 'bg-green/10 text-green' : 'bg-red/10 text-red-dark'}`} role="status" data-testid="absence-message">
+          <Notice tone={message.ok ? 'success' : 'error'} role="status" data-testid="absence-message">
             {message.text}
-          </p>
+          </Notice>
         )}
-        <div className="flex items-center gap-4">
-          <button className={buttonClass.primary}>Save absence</button> {/* no toolautosubmit */}
-          <span className="text-sm text-muted">The board greys out the day.</span>
+        <div className="flex items-center gap-4 pt-1">
+          <Button size="lg">Save absence</Button> {/* no toolautosubmit */}
+          <span className="text-sm text-muted-foreground">The board greys out the day.</span>
         </div>
       </form>
     </>

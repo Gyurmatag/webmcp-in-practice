@@ -2,7 +2,9 @@
 
 import { type AgentSubmitEvent, getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
 import { useEffect, useRef, useState } from 'react';
-import { buttonClass, inputClass } from '@/components/ui';
+import { ArrowRightIcon } from 'lucide-react';
+import { Notice, inputClass, selectClass } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { EMPLOYMENT_LABELS, EMPLOYMENT_TYPES, MAX_TERM, MIN_TERM, type ApplicationView } from '@/domain/loans';
 import { formatAmount } from '@/domain/money';
 import { loans } from '@/lib/api';
@@ -10,7 +12,7 @@ import { loans } from '@/lib/api';
 // WebMCP declarative form states: the assistant filled the form, the customer still has to click Next.
 // Inline because the CSS optimizer does not know these pseudo-classes yet.
 export const TOOL_FORM_CSS = `
-form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 8px; border-radius: 1rem; }
+form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 12px; border-radius: 0.75rem; }
 button:tool-submit-active { outline: 3px solid var(--color-red); outline-offset: 3px; animation: pulse-ring 1.2s ease-in-out infinite; }
 `;
 
@@ -65,10 +67,10 @@ function useStepForm(step: StepName, describe: (app: ApplicationView) => string,
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+    <label className="block space-y-2">
+      <span className="block text-sm font-semibold">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
     </label>
   );
 }
@@ -76,20 +78,16 @@ function Field({ label, children, hint }: { label: string; children: React.React
 function Actions({ onBack, error }: { onBack?(): void; error: string | null }) {
   return (
     <>
-      {error && (
-        <p className="rounded-xl bg-red/10 px-4 py-3 text-sm font-semibold text-red-dark" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="flex items-center gap-3 pt-2">
+      {error && <Notice role="alert">{error}</Notice>}
+      <div className="flex items-center gap-3 border-t pt-6">
         {onBack && (
-          <button type="button" className={buttonClass.secondary} onClick={onBack}>
+          <Button type="button" variant="outline" size="lg" onClick={onBack}>
             Back
-          </button>
+          </Button>
         )}
-        <button className={buttonClass.primary} data-testid="next">
-          Next
-        </button>
+        <Button size="lg" className="ml-auto min-w-32" data-testid="next">
+          Next <ArrowRightIcon data-icon="inline-end" />
+        </Button>
         {/* no toolautosubmit: the customer clicks Next */}
       </div>
     </>
@@ -146,10 +144,10 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
       ref={ref}
       toolname="loan_details"
       tooldescription="Step 1 of the loan application: amount, term and purpose. Fills the form; the customer checks it and clicks Next."
-      className="space-y-5"
+      className="space-y-6"
       data-testid="loan-details"
     >
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-6">
         <Field label="Amount (HUF)" hint="Car loan 1–20 million, personal loan 0.2–10 million">
           <input type="number" name="amount" required min={1} className={inputClass} defaultValue={app.offer?.amount ?? ''} toolparamdescription="Loan amount in HUF, e.g. 3000000" />
         </Field>
@@ -158,7 +156,7 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
         </Field>
       </div>
       <Field label="Purpose">
-        <select name="purpose" required className={inputClass} defaultValue={app.purpose ?? ''} toolparamdescription="car for a car loan, other for a personal loan">
+        <select name="purpose" required className={selectClass} defaultValue={app.purpose ?? ''} toolparamdescription="car for a car loan, other for a personal loan">
           <option value="" disabled>
             Choose a purpose
           </option>
@@ -180,10 +178,10 @@ export function PersonalDetailsForm({ app, onSaved, onBack }: StepFormProps) {
       ref={ref}
       toolname="personal_details"
       tooldescription="Step 2 of the loan application: the applicant's personal details, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
-      className="space-y-5"
+      className="space-y-6"
       data-testid="personal-details"
     >
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-6">
         <Field label="Full name">
           <input name="full_name" required className={inputClass} defaultValue={v.full_name} toolparamdescription="As on the identity document" />
         </Field>
@@ -194,7 +192,7 @@ export function PersonalDetailsForm({ app, onSaved, onBack }: StepFormProps) {
       <Field label="Home address">
         <input name="address" required className={inputClass} defaultValue={v.address} />
       </Field>
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-6">
         <Field label="Phone">
           <input type="tel" name="phone" required className={inputClass} defaultValue={v.phone} />
         </Field>
@@ -216,15 +214,15 @@ export function IncomeDetailsForm({ app, onSaved, onBack }: StepFormProps) {
       ref={ref}
       toolname="income_details"
       tooldescription="Step 3 of the loan application: employment, net monthly income and existing repayments, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
-      className="space-y-5"
+      className="space-y-6"
       data-testid="income-details"
     >
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-6">
         <Field label="Employer">
           <input name="employer" required className={inputClass} defaultValue={v.employer} />
         </Field>
         <Field label="Employment type">
-          <select name="employment_type" required className={inputClass} defaultValue={v.employment_type}>
+          <select name="employment_type" required className={selectClass} defaultValue={v.employment_type}>
             {EMPLOYMENT_TYPES.map((t) => (
               <option key={t} value={t}>
                 {EMPLOYMENT_LABELS[t]}
@@ -233,7 +231,7 @@ export function IncomeDetailsForm({ app, onSaved, onBack }: StepFormProps) {
           </select>
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-2 gap-6">
         <Field label="Net monthly income (HUF)">
           <input type="number" name="net_monthly_income" required min={0} className={inputClass} defaultValue={v.net_monthly_income} toolparamdescription="Take-home pay per month in HUF" />
         </Field>

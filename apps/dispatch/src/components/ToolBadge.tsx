@@ -2,6 +2,7 @@
 
 import { getModelContext } from '@webmcp-in-practice/webmcp-kit';
 import { useEffect, useState } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 type Listed = { name: string; annotations: WebMCP.ToolAnnotations | null };
 
@@ -16,7 +17,6 @@ function tags(a: WebMCP.ToolAnnotations | null): string {
 /** "WebMCP · 4 tools": the current page's tools. Follows toolchange, so it changes with the route and the role. */
 export function ToolBadge() {
   const [tools, setTools] = useState<Listed[] | null>(null);
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const mc = getModelContext();
@@ -39,39 +39,41 @@ export function ToolBadge() {
 
   if (tools === null)
     return (
-      <span className="rounded-full border border-white/25 px-3 py-1 text-xs font-semibold text-white/60" title="This browser does not expose WebMCP">
+      <span className="rounded-full px-3 py-1 text-xs font-semibold text-white/55 ring-1 ring-white/20" title="This browser does not expose WebMCP">
         WebMCP off
       </span>
     );
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-navy"
-        data-testid="tool-badge"
-      >
-        <span className="h-2 w-2 rounded-full bg-green" />
-        WebMCP · {tools.length} {tools.length === 1 ? 'tool' : 'tools'}
-      </button>
-      {open && (
-        <div className="absolute top-9 right-0 z-40 w-80 rounded-xl border border-line bg-white p-3 text-sm text-black">
-          <div className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Tools on this page</div>
-          {tools.length === 0 ? (
-            <div className="text-muted">None</div>
-          ) : (
-            <ul className="space-y-1.5">
-              {tools.map((t) => (
-                <li key={t.name} className="flex items-baseline justify-between gap-3">
-                  <span className="font-mono text-[13px]">{t.name}</span>
-                  <span className="text-[11px] text-muted">{tags(t.annotations)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-navy shadow-sm outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white/60 active:scale-[0.97]"
+          data-testid="tool-badge"
+        >
+          <span className="size-2 rounded-full bg-green" />
+          WebMCP · {tools.length} {tools.length === 1 ? 'tool' : 'tools'}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={8} className="w-80 gap-0 rounded-xl p-0">
+        <div className="border-b px-4 py-3">
+          <div className="text-sm font-bold">Tools on this page</div>
+          <div className="text-xs text-muted-foreground">What an assistant in this browser can call here</div>
         </div>
-      )}
-    </div>
+        {tools.length === 0 ? (
+          <div className="px-4 py-3 text-sm text-muted-foreground">None</div>
+        ) : (
+          <ul className="space-y-0.5 p-2">
+            {tools.map((t) => (
+              <li key={t.name} className="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5">
+                <span className="font-mono text-sm">{t.name}</span>
+                <span className="text-2xs text-muted-foreground">{tags(t.annotations)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

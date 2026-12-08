@@ -22,10 +22,10 @@ export function Sidebar({ userName }: { userName: string }) {
     .slice(0, 2)
     .toUpperCase();
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-navy px-4 py-6 text-white">
+    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-sidebar px-4 py-6 text-sidebar-foreground">
       <div className="px-3 pb-8">
         <div className="font-heading text-xl leading-tight font-bold tracking-tight">Online banking (demo)</div>
-        <div className="mt-1 text-xs text-white/50">WebMCP reference app</div>
+        <div className="mt-1 text-xs text-white/45">WebMCP reference app</div>
       </div>
       <nav className="flex flex-col gap-1">
         {NAV.map((item) => {
@@ -34,12 +34,13 @@ export function Sidebar({ userName }: { userName: string }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
-                active ? 'bg-white/10 text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'
+              aria-current={active ? 'page' : undefined}
+              className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring ${
+                active ? 'bg-sidebar-accent text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
               }`}
             >
-              {active && <span className="absolute top-2 bottom-2 left-0 w-1 rounded-full bg-red" />}
-              <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {active && <span className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-full bg-red" />}
+              <svg viewBox="0 0 24 24" className="size-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d={item.icon} />
               </svg>
               {item.label}
@@ -47,11 +48,11 @@ export function Sidebar({ userName }: { userName: string }) {
           );
         })}
       </nav>
-      <div className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2">
-        <div className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-xs font-bold">{initials}</div>
+      <div className="mt-auto flex items-center gap-3 rounded-lg border-t border-sidebar-border px-3 pt-5">
+        <div className="grid size-9 place-items-center rounded-full bg-white/10 text-xs font-bold ring-1 ring-white/10">{initials}</div>
         <div className="text-sm">
           <div className="font-semibold">{userName}</div>
-          <div className="text-xs text-white/50">Signed in</div>
+          <div className="text-xs text-white/45">Signed in</div>
         </div>
       </div>
     </aside>

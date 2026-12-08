@@ -1,5 +1,5 @@
 import { formatAmount } from '@/domain/money';
-import { Main, PageHeader, Panel } from '@/components/ui';
+import { Main, PageHeader, Panel } from '@/components/common';
 import { accountsSummary } from '@/server/services/accounts';
 import { listPayees, payeeView } from '@/server/services/payees';
 import { currentUser } from '@/server/session';
@@ -15,7 +15,7 @@ export default async function NewTransferPage({ searchParams }: { searchParams: 
     <>
       <PageHeader title="New transfer" subtitle="Step 1 of 2: enter the details. Step 2: review and confirm." />
       <Main>
-        <div className="grid grid-cols-3 gap-5">
+        <div className="grid grid-cols-3 items-start gap-6">
           <Panel className="col-span-2">
             <NewTransferForm
               accounts={summary.accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency, balance: formatAmount(a.balance, a.currency) }))}
@@ -24,7 +24,7 @@ export default async function NewTransferPage({ searchParams }: { searchParams: 
             />
           </Panel>
           <Panel title="How transfers work">
-            <ol className="list-decimal space-y-3 pl-5 text-[15px] text-muted">
+            <ol className="list-decimal space-y-3 pl-5 text-base text-muted-foreground">
               <li>You, or your assistant, prepare a transfer. Nothing moves yet.</li>
               <li>You review the exact values on the next screen.</li>
               <li>You confirm with the 6-digit code from your phone. Only then is the money sent.</li>

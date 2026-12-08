@@ -3,14 +3,15 @@
 import { type AgentSubmitEvent, toolError } from '@webmcp-in-practice/webmcp-kit';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { buttonClass, inputClass } from '@/components/ui';
+import { Notice, selectClass } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/Toasts';
 import { cards } from '@/lib/api';
 
 // WebMCP declarative form states: the agent filled the form, the user still has to click.
 // Inline because the CSS optimizer does not know these pseudo-classes yet.
 const TOOL_FORM_CSS = `
-form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 6px; border-radius: 1rem; }
+form:tool-form-active { outline: 2px dashed var(--color-blue); outline-offset: 10px; border-radius: 0.75rem; }
 button:tool-submit-active { outline: 3px solid var(--color-red); outline-offset: 3px; animation: pulse-ring 1.2s ease-in-out infinite; }
 `;
 
@@ -56,9 +57,9 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
     <>
     <style>{TOOL_FORM_CSS}</style>
     <form ref={ref} toolname="report_lost_card" tooldescription="Block a lost or stolen card." className="space-y-5" data-testid="report-lost-card">
-      <label className="block">
-        <span className="mb-1.5 block text-sm font-semibold">Card</span>
-        <select name="card_id" required className={inputClass} defaultValue="">
+      <label className="block space-y-2">
+        <span className="block text-sm font-semibold">Card</span>
+        <select name="card_id" required className={selectClass} defaultValue="">
           <option value="" disabled>
             Choose a card
           </option>
@@ -70,24 +71,24 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
         </select>
       </label>
       <fieldset toolparamdescription="Why it is blocked">
-        <legend className="mb-1.5 text-sm font-semibold">Reason</legend>
+        <legend className="mb-2 text-sm font-semibold">Reason</legend>
         <div className="flex gap-3">
-          <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 has-checked:border-navy">
+          <label className="flex h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-4 text-base shadow-xs transition-colors hover:border-foreground/30 has-checked:border-navy has-checked:ring-3 has-checked:ring-ring/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/15">
             <input type="radio" name="reason" value="lost" className="accent-red" /> Lost
           </label>
-          <label className="flex flex-1 cursor-pointer items-center gap-2 rounded-xl border border-line bg-white px-4 py-3 has-checked:border-navy">
+          <label className="flex h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-input bg-card px-4 text-base shadow-xs transition-colors hover:border-foreground/30 has-checked:border-navy has-checked:ring-3 has-checked:ring-ring/10 has-focus-visible:ring-3 has-focus-visible:ring-ring/15">
             <input type="radio" name="reason" value="stolen" className="accent-red" /> Stolen
           </label>
         </div>
       </fieldset>
       {message && (
-        <p className={`rounded-xl px-4 py-3 text-sm font-semibold ${message.ok ? 'bg-green/10 text-green' : 'bg-red/10 text-red-dark'}`} role="status">
+        <Notice tone={message.ok ? 'success' : 'error'} role="status">
           {message.text}
-        </p>
+        </Notice>
       )}
       <div className="flex items-center gap-4">
-        <button className={buttonClass.primary}>Block card</button> {/* no toolautosubmit */}
-        <span className="text-sm text-muted">Blocking is permanent. Freeze the card instead if you might find it.</span>
+        <Button size="lg">Block card</Button> {/* no toolautosubmit */}
+        <span className="text-sm text-muted-foreground">Blocking is permanent. Freeze the card instead if you might find it.</span>
       </div>
     </form>
     </>

@@ -2,18 +2,18 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { buttonClass } from '@/components/ui';
+import { Button } from '@/components/ui/button';
 import { cards } from '@/lib/api';
 
 export function CardActions({ id, status }: { id: string; status: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  if (status === 'blocked') return <span className="text-sm text-muted">Replacement on its way</span>;
+  if (status === 'blocked') return <span className="text-sm text-muted-foreground">Replacement on its way</span>;
   const frozen = status === 'frozen';
   return (
-    <button
+    <Button
       type="button"
-      className={buttonClass.secondary}
+      variant="outline"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -23,6 +23,6 @@ export function CardActions({ id, status }: { id: string; status: string }) {
       }}
     >
       {frozen ? 'Unfreeze' : 'Freeze'}
-    </button>
+    </Button>
   );
 }

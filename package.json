@@ -23,6 +23,7 @@
     "build:dispatch": "pnpm --filter dispatch build",
     "reset:dispatch": "curl -s -X POST http://localhost:3000/api/dev/reset",
     "test:contract:bank": "pnpm --filter contract-tests test:bank",
+    "screens": "pnpm --filter contract-tests screens",
     "check:devtools:bank": "node scripts/devtools-mcp-check.mjs"
   },
   "devDependencies": {

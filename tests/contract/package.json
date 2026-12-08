@@ -5,6 +5,7 @@
   "scripts": {
     "test": "playwright test",
     "test:bank": "playwright test -c playwright.bank.config.ts",
+    "screens": "playwright test -c playwright.screens.config.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

@@ -2,7 +2,9 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { buttonClass, inputClass } from '@/components/ui';
+import { SearchIcon } from 'lucide-react';
+import { inputClass, selectClass } from '@/components/common';
+import { Button } from '@/components/ui/button';
 
 const PERIODS = ['this month', 'last month', 'last 3 months', 'this year', 'all'];
 
@@ -33,14 +35,17 @@ export function Filters() {
         apply({ query, period });
       }}
     >
+      <div className="relative w-full max-w-xs">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <input
-        className={`${inputClass} max-w-xs`}
+        className={`${inputClass} pl-9`}
         placeholder="Merchant, category or text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         aria-label="Search"
         name="query"
       />
+      </div>
       <input
         className={`${inputClass} max-w-[200px]`}
         placeholder="Period, e.g. last month"
@@ -55,19 +60,19 @@ export function Filters() {
           <option key={p} value={p} />
         ))}
       </datalist>
-      <select className={`${inputClass} max-w-[170px]`} value={params.get('type') ?? 'any'} onChange={(e) => apply({ type: e.target.value === 'any' ? '' : e.target.value })} aria-label="Type">
+      <select className={`${selectClass} max-w-[170px]`} value={params.get('type') ?? 'any'} onChange={(e) => apply({ type: e.target.value === 'any' ? '' : e.target.value })} aria-label="Type">
         <option value="any">All types</option>
         <option value="card_payment">Card payments</option>
         <option value="transfer">Transfers</option>
         <option value="income">Income</option>
       </select>
-      <select className={`${inputClass} max-w-[150px]`} value={params.get('sort') ?? 'newest'} onChange={(e) => apply({ sort: e.target.value === 'newest' ? '' : e.target.value })} aria-label="Sort">
+      <select className={`${selectClass} max-w-[150px]`} value={params.get('sort') ?? 'newest'} onChange={(e) => apply({ sort: e.target.value === 'newest' ? '' : e.target.value })} aria-label="Sort">
         <option value="newest">Newest first</option>
         <option value="largest">Largest first</option>
       </select>
-      <button className={buttonClass.secondary} type="submit">
+      <Button variant="secondary" className="h-10 px-5" type="submit">
         Search
-      </button>
+      </Button>
     </form>
   );
 }
