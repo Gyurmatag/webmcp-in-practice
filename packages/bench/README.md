@@ -1,8 +1,17 @@
 # Benchmark: UI automation vs WebMCP (dispatch board)
 
-Ten dispatcher tasks on `apps/dispatch`, two modes, the same model, prompt and MCP server, the database reset
-before every run. Success comes from a checker that reads the database (and what the harness saw in the page),
-never from the agent's own words.
+Ten dispatcher tasks on `apps/dispatch`, two modes, the same model, prompt and MCP server (Playwright MCP 0.0.86 in
+both, on Chrome for Testing 159), the database reset before every run. Success comes from a checker, never from the
+agent's own words: question tasks are checked against expected answers computed from the database, write tasks
+against the database state (and what the harness saw in the page).
+
+**Latest run** ([`results/2026-12-08-dispatch-claude-sonnet-5-5-n10/`](results/2026-12-08-dispatch-claude-sonnet-5-5-n10/),
+8 Dec 2026, Claude Sonnet 5.5, N = 10 per task and mode, versions in its `meta.json`):
+
+| all 10 tasks | success | median tokens | median time | median model calls |
+|---|---|---|---|---|
+| A · UI automation | 100/100 | 171,613 | 15.5 s | 8 |
+| B · WebMCP | 100/100 | 97,213 | 11.0 s | 5 |
 
 ## Run it
 
@@ -146,7 +155,9 @@ loan form steps wait for a human click, and the ambiguous cases expect no call a
 **End-to-end eval** (`src/e2e.ts`): task 4 in 20 wordings (`E2E_PROMPTS`), 5 runs each, mode B only, checked by
 task 4's checker. It writes `e2e_pass_rate.json` (overall and per prompt) next to `results.csv`. Meant to run
 nightly; it needs a Claude login (or `CLAUDE_CODE_OAUTH_TOKEN`) on the machine that runs it.
-`--agent oracle` / `saboteur` check the runner without a model (100 % / 0 %).
+`--agent oracle` / `saboteur` check the runner without a model (100 % / 0 %). Latest run, 8 Dec 2026, Claude
+Sonnet 5.5: 100/100 passed, every one of the 20 wordings 5/5, median 96,126 tokens, 11.1 s, 5 model calls
+([`results/2026-12-08-e2e-task4-claude-sonnet-5-5-n5/`](results/2026-12-08-e2e-task4-claude-sonnet-5-5-n5/)).
 
 ## Output
 

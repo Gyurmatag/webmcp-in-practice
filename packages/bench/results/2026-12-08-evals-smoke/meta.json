@@ -1,0 +1,67 @@
+{
+  "command": "smoke",
+  "chrome_channel": "chrome",
+  "versions": {
+    "chrome": "Google Chrome 158.0.8127.108",
+    "playwright": "1.65.2",
+    "playwright_mcp": "0.0.86",
+    "webmcp_evals": "0.1.1",
+    "claude_code": "2.1.332",
+    "model": null,
+    "webmcp_spec": {
+      "repo": "webmachinelearning/webmcp",
+      "commit": "818b5c0492a8",
+      "date": "2026-12-08T10:52:16Z"
+    },
+    "node": "v26.3.0",
+    "app_commit": "9150956",
+    "app_dirty": false,
+    "collected_at": "2026-12-08T12:53:21.049Z"
+  },
+  "pages": [
+    {
+      "file": "board.evals.json",
+      "route": "/board",
+      "cases": 9,
+      "skipped": [
+        "Ambiguous: no job named, so ask which one"
+      ],
+      "passed": true
+    },
+    {
+      "file": "jobs.evals.json",
+      "route": "/jobs",
+      "cases": 4,
+      "skipped": [],
+      "passed": true
+    },
+    {
+      "file": "job-1042.evals.json",
+      "route": "/jobs/1042",
+      "cases": 2,
+      "skipped": [
+        "Cancel this job"
+      ],
+      "passed": true
+    },
+    {
+      "file": "team.evals.json",
+      "route": "/team",
+      "cases": 3,
+      "skipped": [],
+      "passed": true
+    },
+    {
+      "file": "bank-loan.evals.json",
+      "route": "/loans/apply",
+      "cases": 1,
+      "skipped": [
+        "Slide 27: check the price, then start the application (in order)",
+        "Ambiguous: no amount or term, so ask instead of guessing",
+        "Mid-chain: step 1 saved, the next step is personal_details"
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true
+}

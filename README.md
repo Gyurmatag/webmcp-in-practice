@@ -190,8 +190,16 @@ tools through Chrome DevTools MCP.
 
 ## Benchmark (on the dispatch board)
 
-A = Playwright MCP with `--no-webmcp` (Chrome with WebMCP off), B = the same Playwright MCP with the page's tools
-(Chrome with `--enable-features=WebMCP`). Ten dispatcher tasks; the harness plays the dispatcher's clicks.
+A = Playwright MCP 0.0.86 with `--no-webmcp` (Chrome for Testing 159 with WebMCP off), B = the same Playwright MCP
+with the page's tools (the same Chrome with `--enable-features=WebMCP`). Ten dispatcher tasks; the harness plays the
+dispatcher's clicks. Question tasks are checked against expected answers computed from the database, write tasks
+against the database state.
+
+Latest run, 8 Dec 2026, Claude Sonnet 5.5, N = 10 per task and mode
+([`packages/bench/results/2026-12-08-dispatch-claude-sonnet-5-5-n10/`](packages/bench/results/2026-12-08-dispatch-claude-sonnet-5-5-n10/)):
+both modes 100/100; medians UI automation 171,613 tokens, 15.5 s, 8 model calls; WebMCP 97,213 tokens, 11.0 s,
+5 model calls. The earlier banking runs in `packages/bench/results/bank/` used Chrome DevTools MCP in B and are not
+comparable.
 
 ```bash
 pnpm bench:selftest     # no model calls: proves the checker (oracle passes, no-op and saboteur fail)

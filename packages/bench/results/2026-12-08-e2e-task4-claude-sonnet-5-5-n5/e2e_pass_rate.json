@@ -1,0 +1,149 @@
+{
+  "task": 4,
+  "mode": "webmcp",
+  "agent": "claude",
+  "model": "claude-sonnet-5-5",
+  "prompts": 20,
+  "runs": 100,
+  "successes": 100,
+  "pass_rate": 1,
+  "per_prompt": [
+    {
+      "id": 1,
+      "prompt": "Find a gas-certified technician for job 1042 on Thursday afternoon and schedule it.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 2,
+      "prompt": "Job 1042 needs a gas technician on Thursday afternoon. Book someone.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 3,
+      "prompt": "Schedule J-1042 for Thursday afternoon with someone who is certified for gas.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 4,
+      "prompt": "Can you get J-1042 onto the board for Thursday afternoon? It's a gas job.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 5,
+      "prompt": "Thursday afternoon: put a qualified gas technician on job 1042.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 6,
+      "prompt": "Please plan job 1042 for tomorrow afternoon with a gas-certified technician.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 7,
+      "prompt": "Assign 1042 to a free gas tech on Thursday after lunch.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 8,
+      "prompt": "Find someone for job 1042 on Thursday afternoon. It needs gas certification. Schedule it.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 9,
+      "prompt": "The customer of job 1042 wants a visit on Thursday afternoon. Find a gas technician and schedule it.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 10,
+      "prompt": "J-1042: gas work, Thursday PM. Who's free? Schedule the best fit.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 11,
+      "prompt": "I need job 1042 done on Thursday afternoon by a technician with gas skills. Set it up.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 12,
+      "prompt": "Book job 1042 for Thursday, 10 December, in the afternoon, with a gas-qualified technician.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 13,
+      "prompt": "Schedule job 1042 on Thursday afternoon. Only gas-certified technicians can do it.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 14,
+      "prompt": "Look for an open Thursday afternoon slot for job 1042 with a gas technician, and schedule the job there.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 15,
+      "prompt": "Get a gas technician to job 1042 on Thursday afternoon.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 16,
+      "prompt": "Put job 1042 on Thursday afternoon's schedule with whoever is gas-certified and free.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 17,
+      "prompt": "Job 1042 is still unassigned. Schedule it for Thursday afternoon with a gas technician.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 18,
+      "prompt": "Plan J-1042 on Thu 10 Dec after 12:00 with a technician who has the gas skill.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 19,
+      "prompt": "Thursday afternoon works for the customer of job 1042. Find a gas-certified technician and schedule the job.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 20,
+      "prompt": "Find the first free gas-certified technician on Thursday afternoon for job 1042 and book them.",
+      "runs": 5,
+      "successes": 5
+    }
+  ],
+  "versions": {
+    "chrome": "Google Chrome for Testing 159.0.8154.6",
+    "playwright": "1.65.2",
+    "playwright_mcp": "0.0.86",
+    "webmcp_evals": "0.1.1",
+    "claude_code": "2.1.332",
+    "model": "claude-sonnet-5-5",
+    "webmcp_spec": {
+      "repo": "webmachinelearning/webmcp",
+      "commit": "818b5c0492a8",
+      "date": "2026-12-08T10:52:16Z"
+    },
+    "node": "v26.3.0",
+    "app_commit": "9150956",
+    "app_dirty": false,
+    "collected_at": "2026-12-08T12:53:57.553Z"
+  }
+}
