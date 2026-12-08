@@ -42,7 +42,7 @@ export function AssistantFillingChip() {
 /** Place it after the submit button, in the same parent (the CSS uses a sibling selector). */
 export function WaitingCaption({ className = '' }: { className?: string }) {
   return (
-    <span data-tool-waiting className={`hidden items-center gap-1.5 text-[13px] font-semibold text-blue ${className}`}>
+    <span data-tool-waiting className={`hidden items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-blue ${className}`}>
       <span className="size-1.5 animate-pulse rounded-full bg-blue" aria-hidden />
       Waiting for you
     </span>

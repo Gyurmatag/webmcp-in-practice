@@ -148,7 +148,7 @@ export function ReportAbsenceForm({ technicians }: { technicians: string[] }) {
             {message.text}
           </Notice>
         )}
-        <div className="flex items-center gap-4 pt-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-1">
           <Button size="lg">Save absence</Button> {/* no toolautosubmit */}
           {/* Only while the assistant's fill waits: the reset ends its call with an error and saves nothing */}
           <Button type="reset" size="lg" variant="ghost" data-tool-cancel className="hidden">
