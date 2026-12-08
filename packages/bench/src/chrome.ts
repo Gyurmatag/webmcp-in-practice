@@ -43,6 +43,8 @@ export async function launchChrome(opts: {
   startUrl: string;
   headed: boolean;
   executablePath?: string;
+  /** More Chrome flags (the recordings set the UI language). */
+  extraArgs?: string[];
 }): Promise<Chrome> {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), `bench-chrome-${opts.mode}-`));
   const executable = opts.executablePath ?? chromium.executablePath();
@@ -61,6 +63,7 @@ export async function launchChrome(opts: {
     '--window-size=1440,900',
     opts.mode === 'B' ? '--enable-features=WebMCP' : '--disable-features=WebMCP',
     ...(opts.headed ? [] : ['--headless']),
+    ...(opts.extraArgs ?? []),
     opts.startUrl,
   ];
   const child = spawn(executable, args, { stdio: ['ignore', 'ignore', 'pipe'] });

@@ -19,6 +19,8 @@ next-env.d.ts
 # Benchmark: keep results.csv, summaries, meta and per-run JSON; not the raw transcripts or worker databases
 packages/bench/results/**/work/
 packages/bench/results/**/*.stream.jsonl
+# Screen captures and render configs behind assets/ (pnpm --filter bench record)
+packages/bench/.recordings/
 
 # Notes between the Cowork session and Claude Code (never committed)
 .cowork/

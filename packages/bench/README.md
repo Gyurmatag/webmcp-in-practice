@@ -190,3 +190,20 @@ compare cost on medians over several runs, not on a single run.
 
 Durations are affected by `--concurrency` (several Chromes and app servers at once). Modes interleave in the
 queue, so both see the same load; for the cleanest times use `--concurrency 1`.
+
+## Recordings for the talk (`pnpm --filter bench record`)
+
+`src/record/assets.ts` writes the Phase D clips into `assets/` (1440×900). No model is called.
+
+| file | what it shows | how it is made |
+|---|---|---|
+| `backup-demo1.mp4` | task 4, A and B side by side | **replay of two real runs**: the successful task 4 run closest to each mode's median time. The agent's own tool calls are read from its transcript and sent again through the same Playwright MCP, in the same mode, at their original times, to a fresh app (same seed). The replay runs the task's checker and reports whether it reproduced the run's outcome. |
+| `hook-ui-automation.mp4` | the mode A replay alone, sped up to about 20 s | the same capture, with the speed and the real elapsed time in the caption band |
+| `backup-demo2.mp4` | Demo 2's live script on the bank, signed with the mock SCA | scripted (labelled so): the page tools the assistant calls, then the customer's clicks (Next ×3, uploads, Sign and submit, the code) |
+| `mini-1…4-*.gif` | the four mini demos, app side only | scripted tool calls (labelled so) and the dispatcher's clicks; no DevTools UI |
+
+Captures (CDP screencast frames plus click positions and caption events) stay in `packages/bench/.recordings/`
+(gitignored); `--rerender` lays them out again without recording, `--only demo1,hook,demo2,mini` picks clips,
+`--results <folder>` picks the benchmark run. `scripts/frames-to-video.swift` encodes them with macOS's own
+AVFoundation (H.264) and ImageIO (GIF): no ffmpeg needed. The scenes use Playwright's headless shell with
+`--lang=en-US` (native date inputs as in the screenshots); the replays use the bench's own Chrome, unchanged.
