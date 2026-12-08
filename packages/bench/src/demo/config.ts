@@ -19,15 +19,22 @@ export interface DemoApp {
 }
 
 /**
- * dispatch :3000 (mini demos, both live demos' WebMCP side), bank :3001 (the loan demo), and a second dispatch on
- * :3002 with its own database for the UI-automation side of live demo 1, so the two agents never see each other's
- * proposals (as in the benchmark, where every run has its own database).
+ * cinema :3000 (live demo 1's WebMCP side), bank :3001 (live demo 2), and a second cinema on :3002 with its own
+ * database for the UI-automation side of live demo 1, so the two agents never see each other's holds (as in the
+ * benchmark, where every run has its own database).
  */
 export const DEMO_APPS: DemoApp[] = [
-  { app: 'dispatch', label: 'dispatch', port: 3000, dbPath: path.join(DEMO_DIR, 'data/dispatch.db'), logPath: path.join(DEMO_DIR, 'logs/dispatch.log') },
+  { app: 'cinema', label: 'cinema', port: 3000, dbPath: path.join(DEMO_DIR, 'data/cinema.db'), logPath: path.join(DEMO_DIR, 'logs/cinema.log') },
   { app: 'bank', label: 'bank', port: 3001, dbPath: path.join(DEMO_DIR, 'data/bank.db'), logPath: path.join(DEMO_DIR, 'logs/bank.log') },
-  { app: 'dispatch', label: 'dispatch (UI automation)', port: 3002, dbPath: path.join(DEMO_DIR, 'data/dispatch-ui.db'), logPath: path.join(DEMO_DIR, 'logs/dispatch-ui.log') },
+  { app: 'cinema', label: 'cinema (UI automation)', port: 3002, dbPath: path.join(DEMO_DIR, 'data/cinema-ui.db'), logPath: path.join(DEMO_DIR, 'logs/cinema-ui.log') },
 ];
+
+/** Space drama, Friday 11 Dec at 20:00: the show of live demo 1 (benchmark task 4). */
+export const LIVE_SHOW = 'S-1062';
+
+/** What György asks in the live demos (DEMO.md §3 and §4). Live demo 1 is benchmark task 4, word for word. */
+export const LIVE1_PROMPT = 'Find two seats together for the space drama on Friday at 20:00, in the middle rows, and hold them.';
+export const LIVE2_PROMPT = "I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start the application.";
 
 export const url = (port: number, route = '') => `http://localhost:${port}${route}`;
 
@@ -52,7 +59,7 @@ export const WINDOWS: Record<WindowKind, DemoWindow> = {
     cdpPort: 9240,
     profileDir: path.join(DEMO_DIR, 'chrome-webmcp'),
     webmcp: true,
-    tabs: [url(3000, '/board'), url(3000, '/team'), url(3000, '/jobs/J-1042'), url(3001, '/loans/apply')],
+    tabs: [url(3000, '/'), url(3000, `/shows/${LIVE_SHOW}`), url(3000, '/bookings'), url(3000, '/films/space-drama'), url(3001, '/loans/apply')],
     position: [0, 0],
   },
   'ui-automation': {
@@ -61,14 +68,14 @@ export const WINDOWS: Record<WindowKind, DemoWindow> = {
     cdpPort: 9241,
     profileDir: path.join(DEMO_DIR, 'chrome-ui-automation'),
     webmcp: false,
-    tabs: [url(3002, '/board')],
+    tabs: [url(3002, '/')],
     position: [80, 60],
   },
 };
 
 export const cdpUrl = (w: DemoWindow) => `http://127.0.0.1:${w.cdpPort}`;
 
-/** Which of a window's start tabs a URL belongs to (/jobs/J-1042 may be redirected to /jobs/1042). */
+/** Which of a window's start tabs a URL belongs to: origin and first path segment (/shows/S-1062 → /shows). */
 export const tabKey = (u: string) => new URL(u).origin + new URL(u).pathname.split('/').slice(0, 2).join('/');
 
 /**

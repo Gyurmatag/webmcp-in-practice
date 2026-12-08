@@ -5,33 +5,34 @@ rules for working on the code are in [CLAUDE.md](CLAUDE.md).
 
 | Path | What it is | Status |
 |---|---|---|
-| `apps/dispatch` | **Demo 1, Dispatch board (demo)**: a field-service board with 8 technicians, jobs, proposals (ghost blocks), role switch | Phase A ✅ |
+| `apps/cinema` | **Demo 1, Cinema (demo)**: seat booking for one week, 4 screens. Showtimes, seat maps, holds the customer confirms, bookings, refund requests, an audit log, and a Signed in / Guest switch | ✅ (live demo 1 and the mini demos since 8 Dec) |
+| `apps/dispatch` | The earlier Demo 1, Dispatch board (demo): technicians, jobs, proposals (ghost blocks). Kept in the repo; the demo scripts no longer use it | Phase A ✅ |
 | `apps/bank` | **Demo 2, Online banking (demo)**: the five-step loan application on `/loans/apply` (slides 33–35), plus the earlier accounts, transactions, transfers, cards and statements | Phase C ✅ |
 | `packages/webmcp-kit` | `defineTool`, `instrumentTool` (telemetry, fixable errors, budgets), `useWebMCPTools` React hook (slide 17), readiness signal, feature detection | ✅ |
 | `tests/contract` | Playwright `page.webmcp` contract tests (own project with `--enable-features=WebMCP`), one config per app | ✅ |
 | `scripts/devtools-mcp-check-dispatch.mjs` | Runs every dispatch tool through Chrome DevTools MCP (`list_webmcp_tools`, `execute_webmcp_tool`) | ✅ |
-| `packages/bench` | Benchmark harness on the dispatch board, UI automation vs WebMCP, DB-checked | Phase B ✅ (real runs: György's login) |
+| `packages/bench` | Benchmark harness, UI automation vs WebMCP, DB-checked: the cinema (default) and the dispatch board | ✅ (real runs: György's login) |
 
 ## Demo day
 
-The runbook for the talk is [DEMO.md](DEMO.md). Both apps run at once from production builds: dispatch on :3000, bank
-on :3001, and a second dispatch on :3002 for the UI-automation side of live demo 1. Everything the demo scripts write
+The runbook for the talk is [DEMO.md](DEMO.md). The mini demos are recorded clips; the two live demos run from one
+command each. The apps run at once from production builds: the cinema on :3000, the bank on :3001, and a second cinema
+on :3002 for the UI-automation side of live demo 1. Everything the demo scripts write
 (databases, logs, Chrome profiles, MCP configs) goes to `.demo/`, which git ignores.
 
 | Command | What it does |
 |---|---|
 | `pnpm demo:start` | Builds what changed, starts the three servers on fresh databases (foreground; Ctrl-C stops them) |
-| `pnpm demo:reset` | Reseeds all three without restarting, clears the demo windows' cookies, reloads their tabs |
-| `pnpm demo:chrome` | The shared window: Chrome for Testing with WebMCP on, own profile, remote debugging on :9240, tabs `/board`, `/team`, `/jobs/1042`, `/loans/apply`, each with DevTools on Application → WebMCP (`--restart`, `--chrome stable`, `--no-devtools`) |
-| `pnpm demo:chrome:ui` | The second window for live demo 1: WebMCP off, :9241, dispatch :3002 `/board` |
-| `pnpm demo:devtools` | Reopens DevTools on Application → WebMCP in every tab of the shared window (`--close` closes them) |
+| `pnpm demo:reset` | Reseeds all three without restarting, clears the demo windows' cookies, reloads their tabs (a tab an agent moved goes back to its start page) |
+| `pnpm demo:chrome` | The shared window: Chrome for Testing with WebMCP on, own profile, remote debugging on :9240, tabs cinema `/`, `/shows/S-1062`, `/bookings`, `/films/space-drama` and bank `/loans/apply` (`--restart`, `--chrome stable`, `--devtools`) |
+| `pnpm demo:chrome:ui` | The second window for live demo 1: WebMCP off, :9241, cinema :3002 `/` |
+| `pnpm demo:devtools` | Opens DevTools on Application → WebMCP in every tab of the shared window (`--close` closes them) |
 | `pnpm demo:tile` | Live demo 1 side by side: UI-automation window left, shared window right (`--restore` puts both back to 1440×900, skipping a closed one) |
-| `pnpm demo:live1` | Before live demo 1: opens either window if closed, `demo:reset`, then `demo:tile` |
-| `pnpm demo:live2` | Before live demo 2: opens the shared window if closed, `demo:tile --restore`, then `demo:reset` |
-| `pnpm demo:minis` | Back to the mini demos after a live demo: `demo:tile --restore` and `demo:devtools`, or reopens the shared window if tabs are missing |
-| `pnpm demo:agent [bank]` | The live demos' agent: Claude Code with Playwright MCP attached to the shared window as its only tool (uses your login; `--print` shows the command) |
+| `pnpm demo:live1 --go` | Live demo 1 in one command: opens either window if closed, `demo:reset`, `demo:tile`, then both agents at once with a live log and a scoreboard (`--dry-run` replays a real run without a model; without `--go` it only prepares) |
+| `pnpm demo:live2 --go` | Live demo 2 in one command: the shared window, `demo:tile --restore`, `demo:reset`, then the loan agent with a live log (`--dry-run` as above) |
+| `pnpm demo:agent [bank]` | The live demos' agent, interactive: Claude Code with Playwright MCP attached to the shared window as its only tool (uses your login; `--print` shows the command) |
 | `pnpm demo:agent:ui` | The same with Playwright MCP `--no-webmcp`, attached to the second window |
-| `pnpm demo:check` | The whole setup end to end without a model, then back to the start |
+| `pnpm demo:check` | The whole setup end to end without a model, including both `--go` dry runs, then back to the start |
 
 ## Requirements
 
@@ -39,7 +40,41 @@ on :3001, and a second dispatch on :3002 for the UI-automation side of live demo
 - Chrome 149+ for WebMCP (Chrome 158 stable works with the flag below). WebMCP needs a secure context: use
   `http://localhost`, not another host name over plain http.
 
-## Demo 1: the dispatch board
+## Demo 1: the cinema
+
+```bash
+pnpm dev:cinema      # http://localhost:3000 (signed in as "Demo customer")
+pnpm reset:cinema    # reload the deterministic seed while the dev server runs
+pnpm test:contract   # the cinema's contract tests (builds it and starts a test server on :3210)
+```
+
+One week of shows (Mon 7 – Sun 13 Dec 2026, `APP_TODAY=2026-12-09`) on 4 screens, rows A–L. The seed is busy on
+purpose: the live demo 1 show (Space drama, Friday 20:00, `S-1062`) has few free pairs in the middle rows. Films are
+generic descriptions ("Space drama", "Family animation", …), not real titles.
+
+Each route registers its own tools (`app/**/*Tools.tsx`, `useWebMCPTools` from `packages/webmcp-kit`):
+
+| Route | Tools (signed in) | Guest |
+|---|---|---|
+| `/` | `find_showtimes`, `find_seats`, `list_bookings` (all read-only) | the same |
+| `/shows/<id>` | `find_seats`, `get_film` (read-only, untrusted content), `hold_seats` | `find_seats`, `get_film` |
+| `/bookings` | `list_bookings`, `cancel_booking` (consequential), the declarative form `request_refund` | `list_bookings` |
+| `/films/<id>` | `get_film` | `get_film` |
+| `/audit` | none: served with `Permissions-Policy: tools=()` | none |
+
+Nothing an agent does is committed without the customer:
+- `hold_seats` creates a hold, a proposal: "Held for you, not paid. Nothing is booked until you confirm." Only the
+  customer's **Confirm** books it, and the confirmation is bound to a hash of the exact seats.
+- `cancel_booking` opens an in-page dialog labelled "Requested by your assistant"; **Keep booking** returns
+  "Nothing was changed."
+- `request_refund` has no `toolautosubmit`: the agent fills the form, the customer clicks **Send request**.
+- Guests are refused on the server too (403), for the UI and the tools alike. A request without the session
+  cookie is a guest; POST bodies must be JSON.
+
+Every `execute` calls the same browser client as the UI (`apps/cinema/src/lib/api.ts`), which calls the same server
+services (`apps/cinema/src/server/services`).
+
+## The earlier Demo 1: the dispatch board
 
 ```bash
 pnpm install
@@ -209,18 +244,20 @@ server services (`apps/bank/src/server/services`). Input contracts are shared zo
 submit (only the customer's Sign and submit with the code does). `pnpm check:devtools:bank` runs the earlier bank
 tools through Chrome DevTools MCP.
 
-## Benchmark (on the dispatch board)
+## Benchmark
 
 A = Playwright MCP 0.0.86 with `--no-webmcp` (Chrome for Testing 159 with WebMCP off), B = the same Playwright MCP
-with the page's tools (the same Chrome with `--enable-features=WebMCP`). Ten dispatcher tasks; the harness plays the
-dispatcher's clicks. Question tasks are checked against expected answers computed from the database, write tasks
-against the database state.
+with the page's tools (the same Chrome with `--enable-features=WebMCP`). Ten everyday tasks per app; the harness
+plays the customer's (or dispatcher's) clicks. Question tasks are checked against expected answers computed from
+the database, write tasks against the database state.
 
-Latest run, 8 Dec 2026, Claude Sonnet 5.5, N = 10 per task and mode
-([`packages/bench/results/2026-12-08-dispatch-claude-sonnet-5-5-n10/`](packages/bench/results/2026-12-08-dispatch-claude-sonnet-5-5-n10/)):
-both modes 100/100; medians UI automation 171,613 tokens, 15.5 s, 8 model calls; WebMCP 97,213 tokens, 11.0 s,
-5 model calls. The earlier banking runs in `packages/bench/results/bank/` used Chrome DevTools MCP in B and are not
-comparable.
+Latest run, cinema, 8–9 Dec 2026, Claude Sonnet 5.5, N = 10 per task and mode
+([`packages/bench/results/2026-12-08-cinema-claude-sonnet-5-5-n10/`](packages/bench/results/2026-12-08-cinema-claude-sonnet-5-5-n10/)):
+both modes 96/100; medians UI automation 104,719 tokens, 11.8 s, 7 model calls; WebMCP 90,270 tokens, 11.8 s,
+6 model calls. Live demo 1 is task 4. The dispatch run of 8 Dec is in
+[`2026-12-08-dispatch-claude-sonnet-5-5-n10/`](packages/bench/results/2026-12-08-dispatch-claude-sonnet-5-5-n10/)
+(`pnpm bench --app dispatch`). The earlier banking runs in `packages/bench/results/bank/` used Chrome DevTools MCP in
+B and are not comparable.
 
 ```bash
 pnpm bench:selftest     # no model calls: proves the checker (oracle passes, no-op and saboteur fail)
@@ -235,9 +272,10 @@ Details, the prompt, every check and the CSV columns: [packages/bench/README.md]
 
 ## Dev-only endpoints
 
-With `DISPATCH_DEV_ENDPOINTS=1` / `BANK_DEV_ENDPOINTS=1` (set by `pnpm dev:dispatch`, `pnpm dev:bank` and the test
-servers, never in production):
+With `CINEMA_DEV_ENDPOINTS=1` / `DISPATCH_DEV_ENDPOINTS=1` / `BANK_DEV_ENDPOINTS=1` (set by `pnpm dev:*`, the test
+servers and `pnpm demo:start`, never in a plain production start):
 
 - `POST /api/dev/reset`: reload the seed
-- `GET /api/dev/state`: DB probe (dispatch: jobs, proposals, absences, outbox, audit; bank: balances, cards,
+- `GET /api/dev/state`: DB probe (cinema: bookings, holds, refunds, tickets, audit; dispatch: jobs, proposals,
+  absences, outbox, audit; bank: balances, cards,
   transfer plans, statement downloads, tool audit log, loan applications)

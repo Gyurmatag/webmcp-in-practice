@@ -1,6 +1,6 @@
 /**
  * pnpm demo:start: production builds of both apps (built first if missing or older than the sources), fresh
- * seeds, on fixed ports: dispatch :3000, bank :3001, and a second dispatch on :3002 for the UI-automation side of
+ * seeds, on fixed ports: cinema :3000, bank :3001, and a second cinema on :3002 for the UI-automation side of
  * live demo 1. Stays in the foreground; Ctrl-C stops all three. Add --build to rebuild anyway.
  */
 import fs from 'node:fs';
@@ -43,7 +43,7 @@ for (const { port, label } of DEMO_APPS) {
   }
 }
 
-for (const app of ['dispatch', 'bank'] as const) {
+for (const app of new Set(DEMO_APPS.map((a) => a.app))) {
   const reason = process.argv.includes('--build') ? '--build' : buildIsStale(app);
   if (reason) {
     log(`apps/${app}: ${reason}.`);

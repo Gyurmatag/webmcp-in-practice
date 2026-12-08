@@ -1,13 +1,14 @@
 /**
  * pnpm demo:chrome: the visible Chrome György shares. WebMCP on, its own profile in .demo/, remote debugging on
- * :9240 (Playwright MCP attaches there for the live demos), tabs: dispatch /board, /team, /jobs/J-1042 and bank
- * /loans/apply, each with DevTools open on Application → WebMCP (pnpm demo:devtools reopens them after a live demo).
+ * :9240 (Playwright MCP attaches there for the live demos), tabs: cinema /, /shows/S-1062 (live demo 1's show),
+ * /bookings, /films/space-drama and bank /loans/apply. No DevTools: the mini demos are recorded clips now.
+ * --devtools opens DevTools on Application → WebMCP in every tab (or later: pnpm demo:devtools).
  *
  * pnpm demo:chrome:ui (--ui-automation): the second window for live demo 1, WebMCP off, :9241, one tab:
- * the second dispatch (:3002) /board.
+ * the second cinema (:3002) /.
  *
  * Options: --restart (close the window this script opened earlier and open it fresh), --chrome stable (the installed
- * Google Chrome instead of Chrome for Testing, the benchmark's browser), --no-devtools. English UI whatever the
+ * Google Chrome instead of Chrome for Testing, the benchmark's browser), --devtools. English UI whatever the
  * system language. Chrome keeps running after the command returns; quit it as usual (⌘Q).
  */
 import { spawn } from 'node:child_process';
@@ -24,7 +25,7 @@ const args = process.argv.slice(2);
 const w: DemoWindow = WINDOWS[args.includes('--ui-automation') ? 'ui-automation' : 'webmcp'];
 const channel = args.includes('--chrome') ? args[args.indexOf('--chrome') + 1] : 'cft';
 const executable = channel === 'stable' ? CHROME_STABLE : chromium.executablePath();
-const devtools = w.webmcp && !args.includes('--no-devtools');
+const devtools = w.webmcp && args.includes('--devtools');
 
 async function appTabs(): Promise<PageTarget[]> {
   const res = await fetch(`${cdpUrl(w)}/json/list`);
@@ -144,7 +145,7 @@ if (devtools) {
   console.log(`${selected === tabs ? 'ok  ' : 'FAIL'} DevTools open on Application → WebMCP in ${selected} of ${tabs} tabs`);
 }
 
-// The first tab in front: it is where the mini demos start and where Playwright MCP starts.
+// The first tab in front: it is where live demo 1 starts and where Playwright MCP starts.
 const first = (await appTabs()).find((t) => tabKey(t.url) === tabKey(w.tabs[0]!));
 if (first) await fetch(`${cdpUrl(w)}/json/activate/${first.id}`);
 

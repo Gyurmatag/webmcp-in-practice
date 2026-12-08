@@ -1,6 +1,7 @@
 /**
  * pnpm demo:reset: reseed every running demo server without restarting it, then bring the demo windows back to
- * the start: cookies cleared (dispatcher and demo customer again, not the viewer role) and the app tabs reloaded.
+ * the start: cookies cleared (signed in as the demo customer again, not as a guest), each start tab reloaded, and a
+ * tab an agent navigated elsewhere (a show page, ?day=…) sent back to a start page that has no tab.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,12 +33,23 @@ export async function resetDemo(log: (s: string) => void = console.log): Promise
       await first.send('Network.clearBrowserCookies');
       first.close();
     }
+    const free = [...w.tabs];
+    const elsewhere = appTabs.filter((t) => {
+      const i = free.indexOf(t.url);
+      if (i >= 0) free.splice(i, 1);
+      return i < 0;
+    });
+    let moved = 0;
     for (const tab of appTabs) {
       const page = await CdpPage.attach(tab);
-      await page.send('Page.reload', { ignoreCache: true });
+      const target = elsewhere.includes(tab) ? free.shift() : undefined;
+      if (target) {
+        await page.send('Page.navigate', { url: target });
+        moved++;
+      } else await page.send('Page.reload', { ignoreCache: true });
       page.close();
     }
-    log(`ok   ${w.title}: cookies cleared, ${appTabs.length} app tab(s) reloaded`);
+    log(`ok   ${w.title}: cookies cleared, ${appTabs.length} app tab(s) reloaded${moved ? `, ${moved} of them back on their start page` : ''}`);
   }
   return ok;
 }

@@ -7,6 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev:cinema": "pnpm --filter cinema dev",
+    "build:cinema": "pnpm --filter cinema build",
+    "reset:cinema": "curl -s -X POST http://localhost:3000/api/dev/reset",
     "dev:bank": "pnpm --filter bank dev",
     "build:bank": "pnpm --filter bank build",
     "test:contract": "pnpm --filter contract-tests test",
@@ -33,7 +36,6 @@
     "demo:devtools": "node packages/bench/src/demo/devtools.ts",
     "demo:tile": "node packages/bench/src/demo/tile.ts",
     "demo:live1": "node packages/bench/src/demo/live1.ts",
-    "demo:minis": "node packages/bench/src/demo/live1.ts --minis",
     "demo:live2": "node packages/bench/src/demo/live1.ts --live2",
     "demo:agent": "node packages/bench/src/demo/agent.ts",
     "demo:agent:ui": "node packages/bench/src/demo/agent.ts --ui-automation",
