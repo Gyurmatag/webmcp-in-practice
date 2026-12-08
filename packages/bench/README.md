@@ -204,7 +204,10 @@ queue, so both see the same load; for the cleanest times use `--concurrency 1`.
 
 ## Recordings for the talk (`pnpm --filter bench record`)
 
-`src/record/assets.ts` writes the Phase D clips into `assets/` (1440×900). No model is called.
+`src/record/assets.ts` writes the Phase D clips into `assets/`. No model is called. Every clip is laid out on a
+1440×900 canvas from 2× captures. The MP4s come out at 1920×1200 (so Google Drive offers 1080p playback): H.264 High,
+4:2:0, faststart, a 12 Mbit/s ceiling (VideoToolbox uses 1–2 Mbit/s on this mostly static screen content). Each MP4
+has a first-frame poster (`<name>-poster.png`, 1920×1200) next to it. The GIFs stay at 1440×900.
 
 | file | what it shows | how it is made |
 |---|---|---|
@@ -216,5 +219,5 @@ queue, so both see the same load; for the cleanest times use `--concurrency 1`.
 Captures (CDP screencast frames plus click positions and caption events) stay in `packages/bench/.recordings/`
 (gitignored); `--rerender` lays them out again without recording, `--only demo1,hook,demo2,mini` picks clips,
 `--results <folder>` picks the benchmark run. `scripts/frames-to-video.swift` encodes them with macOS's own
-AVFoundation (H.264) and ImageIO (GIF): no ffmpeg needed. The scenes use Playwright's headless shell with
+AVFoundation (H.264) and ImageIO (GIF and the posters): no ffmpeg needed. The scenes use Playwright's headless shell with
 `--lang=en-US` (native date inputs as in the screenshots); the replays use the bench's own Chrome, unchanged.

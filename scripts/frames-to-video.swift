@@ -5,7 +5,8 @@
 //
 // A capture folder holds frames.json: { width, height, end, frames: [{ file, t }], clicks: [{ t, x, y, who }],
 // events: [{ t, text }] } with t in ms from the start of the capture. render.json says how to lay them out
-// (see packages/bench/src/record/render.ts).
+// (see packages/bench/src/record/render.ts). The layout is drawn on a layoutWidth × layoutHeight canvas and scaled to
+// the output size, so a 1440×900 layout comes out at 1920×1200 unchanged, only sharper (the captures are 2×).
 
 import AVFoundation
 import CoreGraphics
@@ -39,8 +40,12 @@ struct Pane: Decodable {
 struct Config: Decodable {
     let out: String
     let format: String      // "mp4" | "gif"
-    let width: Int
+    let width: Int          // output size
     let height: Int
+    let layoutWidth: Int?   // the canvas the layout is drawn on (default: the output size)
+    let layoutHeight: Int?
+    let bitrate: Int?       // MP4: average bit rate in bit/s (default 8 Mbit/s)
+    let poster: String?     // MP4: also write the first frame as a PNG here
     let fps: Double
     let speed: Double?
     let layout: String      // "single" | "side-by-side"
@@ -224,6 +229,7 @@ guard args.count == 2 else {
 let config = try JSONDecoder().decode(Config.self, from: Data(contentsOf: URL(fileURLWithPath: args[1])))
 let sources = try config.panes.map { try Source(dir: $0.dir) }
 let W = config.width, H = config.height
+let LW = config.layoutWidth ?? W, LH = config.layoutHeight ?? H
 let speed = config.speed ?? 1
 let lead = config.leadMs ?? 0
 let tail = config.tailMs ?? 1500
@@ -341,7 +347,9 @@ func render(_ ctx: CGContext, outMs: Double) {
     ctx.saveGState()
     ctx.translateBy(x: 0, y: CGFloat(H))
     ctx.scaleBy(x: 1, y: -1)
-    let cv = Canvas(ctx: ctx, w: W, h: H)
+    // Then from the layout canvas to the output size.
+    ctx.scaleBy(x: CGFloat(W) / CGFloat(LW), y: CGFloat(H) / CGFloat(LH))
+    let cv = Canvas(ctx: ctx, w: LW, h: LH)
     if config.layout == "side-by-side" { renderSideBySide(cv, outMs: outMs) } else { renderSingle(cv, outMs: outMs) }
     ctx.restoreGState()
 }
@@ -356,7 +364,18 @@ func bitmap() -> CGContext {
 }
 
 if config.format == "mp4" {
+    if let poster = config.poster {
+        let ctx = bitmap()
+        render(ctx, outMs: 0)
+        let url = URL(fileURLWithPath: poster)
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { throw NSError(domain: "png", code: 1) }
+        CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+        if !CGImageDestinationFinalize(dest) { throw NSError(domain: "png", code: 2) }
+        print("\(poster): \(W)×\(H) first frame")
+    }
     let writer = try AVAssetWriter(outputURL: outURL, fileType: .mp4)
+    // moov before mdat ("faststart"): players and Drive can start before the whole file is loaded.
+    writer.shouldOptimizeForNetworkUse = true
     let settings: [String: Any] = [
         AVVideoCodecKey: AVVideoCodecType.h264,
         AVVideoWidthKey: W,
@@ -367,7 +386,7 @@ if config.format == "mp4" {
             AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
         ],
         AVVideoCompressionPropertiesKey: [
-            AVVideoAverageBitRateKey: 8_000_000,
+            AVVideoAverageBitRateKey: config.bitrate ?? 8_000_000,
             AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
             AVVideoMaxKeyFrameIntervalKey: Int(config.fps * 2),
         ],
@@ -402,6 +421,11 @@ if config.format == "mp4" {
     writer.finishWriting { done.signal() }
     done.wait()
     if writer.status != .completed { throw writer.error ?? NSError(domain: "mp4", code: 3) }
+    // The unoptimized first pass of the faststart rewrite can stay next to the output ("<name>.sb-…"): remove it.
+    let dir = outURL.deletingLastPathComponent()
+    for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where name.hasPrefix(outURL.lastPathComponent + ".sb-") {
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
+    }
 } else {
     // GIF: render at fps, merge runs of identical frames into one with a longer delay.
     var images: [(CGImage, Double)] = []

@@ -1,5 +1,7 @@
 /**
- * Recordings for the talk (BRIEF.md, Phase D), 1440×900, into assets/:
+ * Recordings for the talk (BRIEF.md, Phase D), into assets/. All are laid out on a 1440×900 canvas from 2× captures;
+ * the MP4s come out at 1920×1200 (1080p playback on Google Drive), each with a first-frame poster PNG next to it,
+ * and the GIFs at 1440×900:
  *
  *   backup-demo1.mp4         task 4, A and B side by side: replays of two real runs from a results folder
  *   hook-ui-automation.mp4   the same mode A replay, sped up to about 20 s
@@ -35,6 +37,7 @@ const ASSETS = path.join(REPO_DIR, 'assets');
 fs.mkdirSync(CAPTURES, { recursive: true });
 fs.mkdirSync(ASSETS, { recursive: true });
 const out = (name: string) => path.join(ASSETS, name);
+const poster = (video: string) => out(video.replace(/\.mp4$/, '-poster.png'));
 const cap = (name: string) => path.join(CAPTURES, name);
 
 function latestResults(): string {
@@ -91,6 +94,7 @@ if (only.has('demo1') || only.has('hook')) {
       render(
         {
           out: out('backup-demo1.mp4'),
+          poster: poster('backup-demo1.mp4'),
           format: 'mp4',
           layout: 'side-by-side',
           title: 'Same task, two ways: schedule job 1042 on Thursday afternoon',
@@ -112,6 +116,7 @@ if (only.has('demo1') || only.has('hook')) {
       render(
         {
           out: out('hook-ui-automation.mp4'),
+          poster: poster('hook-ui-automation.mp4'),
           format: 'mp4',
           layout: 'single',
           band: true,
@@ -165,7 +170,7 @@ if (only.has('demo2')) {
   }
   results.push(
     render(
-      { out: out('backup-demo2.mp4'), format: 'mp4', layout: 'single', band: true, badge: 'Scripted replay of the live script · no model', panes: [{ dir: cap('demo2'), toolLog: true }], tailMs: 2000 },
+      { out: out('backup-demo2.mp4'), poster: poster('backup-demo2.mp4'), format: 'mp4', layout: 'single', band: true, badge: 'Scripted replay of the live script · no model', panes: [{ dir: cap('demo2'), toolLog: true }], tailMs: 2000 },
       WORK,
     ),
   );
