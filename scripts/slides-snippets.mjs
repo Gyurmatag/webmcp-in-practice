@@ -9,21 +9,24 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'docs/slides-snippets.md');
 
-/** [file, [[from, to], …]] with 1-based, inclusive line numbers. */
+/**
+ * [file, [[from, to], …], options?] with 1-based, inclusive line numbers. `lead: true` puts a `// …` above the
+ * first line, for an excerpt that starts inside a function whose start is left out.
+ */
 const SNIPPETS = [
   {
     id: 'a',
     title: 'Tools per route: `useWebMCPTools` and the show page\'s tools',
     note: 'Each route registers its own tools with one AbortController; leaving the route aborts it, and the tools are gone. The show page offers `hold_seats` only to a signed-in customer.',
     parts: [
-      ['packages/webmcp-kit/src/react.ts', [[16, 19], [22, 24], [26, 26], [28, 28]]],
+      ['packages/webmcp-kit/src/react.ts', [[16, 19], [22, 24], [26, 26], [28, 28]], { lead: true }],
       ['apps/cinema/src/app/shows/[id]/ShowTools.tsx', [[10, 23]]],
     ],
   },
   {
     id: 'b',
     title: '`hold_seats`: a hold is a proposal',
-    note: 'No `consequentialHint`: holding books nothing. The customer\'s Confirm click books it, bound to a hash of the exact seats, which the agent never sees.',
+    note: 'No `consequentialHint`: holding books nothing, and no tool books. Only the customer\'s Confirm click on the seat map books, and that click is bound to the seats on screen.',
     parts: [['apps/cinema/src/tools/cinema.ts', [[61, 66], [75, 75], [80, 84]]]],
   },
   {
@@ -32,7 +35,7 @@ const SNIPPETS = [
     note: 'The reviews are text other people wrote, so `get_film` carries `untrustedContentHint`. `cancel_booking` is consequential: the page asks, and "Keep booking" returns an error result that says nothing changed.',
     parts: [
       ['apps/cinema/src/tools/cinema.ts', [[101, 107], [115, 115], [119, 120]]],
-      ['apps/cinema/src/tools/cinema.ts', [[137, 138], [144, 146], [155, 161]]],
+      ['apps/cinema/src/tools/cinema.ts', [[137, 138], [145, 146], [156, 163]]],
     ],
   },
   {
@@ -47,14 +50,14 @@ const SNIPPETS = [
     note: '`document.modelContext` is the only entry point (`navigator.modelContext` was removed in Chrome 152). The audit log is served with `Permissions-Policy: tools=()`, so no tool registers there. The policy applies per document, so the header reaches /audit with a full page load.',
     parts: [
       ['packages/webmcp-kit/src/shim.ts', [[3, 14]]],
-      ['apps/cinema/next.config.ts', [[1, 3], [13, 19]]],
+      ['apps/cinema/next.config.ts', [[1, 3], [15, 21]]],
     ],
   },
 ];
 
-function excerpt(file, ranges) {
+function excerpt(file, ranges, { lead = false } = {}) {
   const lines = fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n');
-  const out = [];
+  const out = lead ? [`${lines[ranges[0][0] - 1].match(/^\s*/)[0]}// …`] : [];
   ranges.forEach(([from, to], i) => {
     if (i > 0 && from > ranges[i - 1][1] + 1) {
       const first = lines[ranges[i - 1][1]];
@@ -74,8 +77,8 @@ each excerpt.
 `;
 for (const s of SNIPPETS) {
   md += `\n## ${s.id}. ${s.title}\n\n${s.note}\n`;
-  for (const [file, ranges] of s.parts) {
-    const body = excerpt(file, ranges);
+  for (const [file, ranges, options] of s.parts) {
+    const body = excerpt(file, ranges, options);
     md += `\n\`${file}\` (lines ${ranges.map(([a, b]) => (a === b ? a : `${a}–${b}`)).join(', ')}; ${body.length} lines)\n\n\`\`\`${lang(file)}\n${body.join('\n')}\n\`\`\`\n`;
   }
 }

@@ -30,5 +30,5 @@ task  mode            success   tokens(med)  time(med)  model calls(med)  cost(m
 9     webmcp          10/10          54,512        7 s                 4     $0.050  10/10
 10    ui_automation   10/10          71,453        9 s                 5     $0.048  0/10
 10    webmcp          10/10          54,433        7 s                 4     $0.050  10/10
-all   ui_automation   96/100        104,719     11.8 s                 7     $0.059  0/100
+all   ui_automation   96/100        104,719     11.8 s                 7     $0.058  0/100
 all   webmcp          96/100         90,270     11.8 s                 6     $0.090  93/100

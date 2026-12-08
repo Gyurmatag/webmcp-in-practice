@@ -39,3 +39,17 @@ test('find_showtimes: errors the agent can fix', async ({ page }) => {
     expect(text(result)).toContain(message);
   }
 });
+
+test('find_showtimes: a range of days includes the days in between', async ({ page }) => {
+  await page.goto('/');
+  for (const when of ['Friday to Sunday evening', 'Fri 11 Dec to Sun 13 Dec evening', 'between Friday and Sunday evening']) {
+    const result = parse(await page.webmcp.callTool('find_showtimes', { when, film: 'Nordic thriller' }));
+    expect(result.when, when).toBe('Fri 11 Dec – Sun 13 Dec, 17:00–24:00');
+    expect([...new Set(result.showtimes.map((s: any) => s.day))], when).toEqual(['Fri 11 Dec', 'Sat 12 Dec', 'Sun 13 Dec']);
+  }
+  const gap = parse(await page.webmcp.callTool('find_showtimes', { when: 'Thursday and Saturday evening', film: 'Nordic thriller' }));
+  expect(gap.when).toBe('Thu 10 Dec and Sat 12 Dec, 17:00–24:00');
+  const backwards = await page.webmcp.callTool('find_showtimes', { when: 'Sunday to Friday' });
+  expect(backwards.isError).toBe(true);
+  expect(text(backwards)).toContain('ends before it starts');
+});

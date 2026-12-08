@@ -29,7 +29,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm --filter bank build && pnpm --filter bank start:test',
+    command: 'pnpm --filter bank build:test && pnpm --filter bank start:test',
     cwd: '../..',
     url: `http://localhost:${PORT}/accounts`,
     reuseExistingServer: !process.env.CI,

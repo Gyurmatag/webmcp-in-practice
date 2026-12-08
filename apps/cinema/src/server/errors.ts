@@ -18,4 +18,5 @@ export const forbidden = (message = 'Guests can browse but not hold, cancel or r
   new ServiceError(403, 'forbidden', message);
 export const notFound = (message: string) => new ServiceError(404, 'not_found', message);
 export const conflict = (message: string) => new ServiceError(409, 'conflict', message);
+export const crossSite = () => new ServiceError(403, 'cross_site', 'Requests that change data must come from this app\'s own pages.');
 export const unsupported = () => new ServiceError(415, 'unsupported_media_type', 'Send the request body as JSON (content-type: application/json).');

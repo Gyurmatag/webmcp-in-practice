@@ -36,7 +36,7 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: 'pnpm --filter bank build && pnpm --filter bank start:test',
+      command: 'pnpm --filter bank build:test && pnpm --filter bank start:test',
       cwd: '../..',
       url: `http://localhost:${BANK_PORT}/accounts`,
       reuseExistingServer: true,

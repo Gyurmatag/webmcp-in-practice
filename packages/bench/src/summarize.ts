@@ -35,7 +35,7 @@ function summarizeGroup(task: string, mode: string, rows: Record<string, string>
     median_duration_ms: round(median(nums(rows, 'duration_ms'))),
     median_model_calls: round(median(nums(rows, 'model_calls')), 1),
     median_turns: round(median(nums(rows, 'turns')), 1),
-    median_cost_usd: round(median(cost), 4),
+    median_cost_usd: round(median(cost), 6), // 6 digits: the printed table rounds this once more, to 3
     total_cost_usd: round(cost.reduce((s, c) => s + c, 0), 4),
     runs_using_page_tools: rows.filter((r) => Number(r.page_tool_calls) > 0).length,
   };

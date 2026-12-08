@@ -4,6 +4,8 @@ import { BOOKABLE_DAYS, PROGRAMME_DAYS, TODAY, WEEK_END, WEEK_START, addDays, fo
  * Free-text times, as people and agents say them: "Friday 20:00", "Friday evening", "tonight", "tomorrow
  * afternoon", "Sat 12 Dec 8pm", "this weekend", "after 18:00". Parsed in code and validated strictly; anything we
  * can't read is an error that says what works. The programme is this week, Monday 7 to Sunday 13 December.
+ * A range of days ("Friday to Sunday", "Fri 11 Dec – Sun 13 Dec", "between Friday and Sunday") includes the days
+ * in between.
  */
 export interface When {
   /** Days, in order. */
@@ -75,19 +77,26 @@ export function parseWhen(raw: string | undefined | null): When {
       return ' ';
     });
   };
+  // A day expression leaves a marker (@<index in days>@), so a range between two of them can be found afterwards.
+  const takeDay = (re: RegExp, fn: (...m: string[]) => boolean) => {
+    s = s.replace(re, (...m: string[]) => (fn(...m) ? ` @${days.length - 1}@ ` : ' '));
+  };
 
   // ISO dates
-  take(/\b(\d{4}-\d{2}-\d{2})(?:t[\d:]+z?)?\b/g, (_m, d) => {
+  takeDay(/\b(\d{4}-\d{2}-\d{2})(?:t[\d:]+z?)?\b/g, (_m, d) => {
     if (!isISODate(d!)) throw new WhenError(`"${d}" is not a valid date. ${EXAMPLES}`);
     days.push(d!);
+    return true;
   });
   // "11 Dec", "11th of December", "Dec 11"
   const month = String.raw`(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*`;
-  take(new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${month}(?:\s+(\d{4}))?\b`, 'g'), (_m, d, mon, y) => {
+  takeDay(new RegExp(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?${month}(?:\s+(\d{4}))?\b`, 'g'), (_m, d, mon, y) => {
     days.push(dateFromDayMonth(Number(d), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined));
+    return true;
   });
-  take(new RegExp(String.raw`\b${month}\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?\b`, 'g'), (_m, mon, d, y) => {
+  takeDay(new RegExp(String.raw`\b${month}\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?\b`, 'g'), (_m, mon, d, y) => {
     days.push(dateFromDayMonth(Number(d), MONTH_WORDS.indexOf(mon!), y ? Number(y) : undefined));
+    return true;
   });
 
   // Ranges of days
@@ -107,16 +116,28 @@ export function parseWhen(raw: string | undefined | null): When {
 
   // Weekdays: always this week's (Monday to Sunday). A date with its weekday ("Fri 11 Dec") must agree.
   const dated = [...days];
-  take(/\b(?:(next|this|coming)\s+)?(mon|monday|tue|tues|tuesday|wed|wednesday|thu|thur|thurs|thursday|fri|friday|sat|saturday|sun|sunday)\b/g, (_m, prefix, word) => {
+  takeDay(/\b(?:(next|this|coming)\s+)?(mon|monday|tue|tues|tuesday|wed|wednesday|thu|thur|thurs|thursday|fri|friday|sat|saturday|sun|sunday)\b/g, (_m, prefix, word) => {
     const n = weekdayNumber(word!)!;
     if (dated.length) {
-      if (dated.some((d) => weekday(d) === n)) return;
+      if (dated.some((d) => weekday(d) === n)) return false;
       throw new WhenError(`${formatDay(dated[0]!)} is a ${weekdayName(dated[0]!)}, not a ${word}. ${EXAMPLES}`);
     }
     const iso = addDays(WEEK_START, (n + 6) % 7);
     if (prefix === 'next' && iso <= TODAY) throw new WhenError(`${PROGRAMME}; next ${word} isn't in it yet.`);
     days.push(iso);
+    return true;
   });
+
+  // Ranges between two days: every day from the first to the second
+  const fill = (a: string, b: string) => {
+    const first = days[Number(a)]!;
+    const last = days[Number(b)]!;
+    if (last < first) throw new WhenError(`"${original}" ends before it starts. ${EXAMPLES}`);
+    for (let d = first; d <= last; d = addDays(d, 1)) days.push(d);
+  };
+  s = s.replace(/@(\d+)@\s*(?:-|–|to|through|thru|till|until)\s*@(\d+)@/g, (_m, a: string, b: string) => (fill(a, b), ' '));
+  s = s.replace(/\bbetween\s+@(\d+)@\s*and\s*@(\d+)@/g, (_m, a: string, b: string) => (fill(a, b), ' '));
+  s = s.replace(/@\d+@/g, ' ');
 
   // Parts of the day
   take(/\bmorning\b/g, () => ((from = 0), (to = 12 * 60)));

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Fixed "today": the seed and every relative period ("last month") resolve against it.
   env: { APP_TODAY: process.env.APP_TODAY ?? '2026-12-09' },
+  // Contract tests build into .next-test, so they never replace the build the demo servers are running.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
 };
 
 export default nextConfig;

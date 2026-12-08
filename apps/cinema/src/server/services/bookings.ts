@@ -121,6 +121,7 @@ export async function cancelBooking(user: User, raw: string, reason: string | un
 export async function requestRefund(user: User, input: RefundInput, initiator: 'agent' | 'ui') {
   requireCustomer(user);
   const b = await booking(user, input.booking);
+  if (b.status === 'cancelled') throw conflict(`${b.booking} is cancelled: the ticket price has already gone back to the card. Nothing was sent.`);
   if (input.reason === 'Other' && !input.note) throw invalid('note is required when the reason is "Other": say what happened.');
   const open = await getDb().first<{ id: string }>("SELECT id FROM refunds WHERE booking_id = ? AND status = 'pending'", b.booking);
   if (open) throw conflict(`Refund request ${open.id} for ${b.booking} is already waiting for the box office. Nothing new was sent.`);

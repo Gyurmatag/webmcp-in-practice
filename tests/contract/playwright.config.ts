@@ -29,7 +29,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm --filter cinema build && pnpm --filter cinema start:test',
+    command: 'pnpm --filter cinema build:test && pnpm --filter cinema start:test',
     cwd: '../..',
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,

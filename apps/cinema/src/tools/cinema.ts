@@ -130,7 +130,7 @@ export function cancelBookingTool(page: { bookings: { booking: string; film: str
       type: 'object',
       properties: {
         booking: { type: 'string', description: 'Booking id, e.g. "B-2002" (list_bookings)' },
-        reason: { type: 'string', description: 'Why, in a few words' },
+        reason: { type: 'string', maxLength: 200, description: 'Why, in a few words' },
       },
       required: ['booking'],
     },
@@ -140,6 +140,7 @@ export function cancelBookingTool(page: { bookings: { booking: string; film: str
       const b = page.bookings.find((x) => x.booking === id);
       if (!b) throw new ToolError(`No upcoming booking ${String(input.booking ?? '')}. Upcoming: ${page.bookings.map((x) => x.booking).join(', ') || 'none'}.`);
       const reason = typeof input.reason === 'string' && input.reason.trim() ? input.reason.trim() : undefined;
+      if (reason && reason.length > 200) throw new ToolError(`reason has ${reason.length} characters; keep it to 200 at most.`);
       if (isConfirmationOpen()) throw new ToolError('The customer is answering another question in the page. Wait for it, then try again.');
       const confirmed = await requestConfirmation(
         {

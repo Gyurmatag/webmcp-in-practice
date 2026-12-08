@@ -8,9 +8,10 @@ each excerpt.
 
 Each route registers its own tools with one AbortController; leaving the route aborts it, and the tools are gone. The show page offers `hold_seats` only to a signed-in customer.
 
-`packages/webmcp-kit/src/react.ts` (lines 16–19, 22–24, 26, 28; 12 lines)
+`packages/webmcp-kit/src/react.ts` (lines 16–19, 22–24, 26, 28; 13 lines)
 
 ```ts
+  // …
   useEffect(() => {
     const modelContext = getModelContext();
     if (!modelContext) return; // no WebMCP: the page works the same without tools
@@ -46,7 +47,7 @@ export function ShowTools({ show, film, filmId, when }: { show: string; film: st
 
 ## b. `hold_seats`: a hold is a proposal
 
-No `consequentialHint`: holding books nothing. The customer's Confirm click books it, bound to a hash of the exact seats, which the agent never sees.
+No `consequentialHint`: holding books nothing, and no tool books. Only the customer's Confirm click on the seat map books, and that click is bound to the seats on screen.
 
 `apps/cinema/src/tools/cinema.ts` (lines 61–66, 75, 80–84; 14 lines)
 
@@ -88,7 +89,7 @@ export function getFilmTool(page?: { film: string; title: string }) {
 }
 ```
 
-`apps/cinema/src/tools/cinema.ts` (lines 137–138, 144–146, 155–161; 14 lines)
+`apps/cinema/src/tools/cinema.ts` (lines 137–138, 145–146, 156–163; 14 lines)
 
 ```ts
     annotations: { consequentialHint: true },
@@ -96,7 +97,6 @@ export function getFilmTool(page?: { film: string; title: string }) {
       // …
       const confirmed = await requestConfirmation(
         {
-          title: `Cancel booking ${b.booking}?`,
           // …
           cancelLabel: 'Keep booking',
           requestedBy: 'assistant',
@@ -105,6 +105,7 @@ export function getFilmTool(page?: { film: string; title: string }) {
       );
       if (!confirmed) return toolError(`The customer chose to keep ${b.booking}. Nothing was changed.`);
       return bookings.cancel(b.booking, reason, { signal, agent: true });
+    },
 ```
 
 ## d. The contract test
@@ -138,7 +139,7 @@ test('cinema tools contract', async ({ page }) => {
 ```ts
 /**
  * Feature detection. `document.modelContext` is the entry point (`navigator.modelContext` was removed in Chrome 152).
- * Undefined on the server, in a browser without WebMCP, and where `Permissions-Policy: tools=()` turns tools off.
+ * Undefined on the server and without WebMCP. Under `Permissions-Policy: tools=()` it exists, but registerTool rejects.
  */
 export function getModelContext(): WebMCP.ModelContext | undefined {
   if (typeof document === 'undefined') return undefined;
@@ -150,7 +151,7 @@ export function isWebMCPAvailable(): boolean {
 }
 ```
 
-`apps/cinema/next.config.ts` (lines 1–3, 13–19; 11 lines)
+`apps/cinema/next.config.ts` (lines 1–3, 15–21; 11 lines)
 
 ```ts
 import type { NextConfig } from 'next';

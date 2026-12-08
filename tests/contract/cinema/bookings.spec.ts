@@ -116,3 +116,21 @@ test('request_refund: a second request for the same booking comes back as isErro
   expect(result.isError).toBe(true);
   expect(text(result)).toContain('R-1 for B-2003 is already waiting');
 });
+
+test('cancel_booking: a reason over 200 characters is refused before the customer is asked', async ({ page }) => {
+  await page.goto('/bookings');
+  const result = await page.webmcp.callTool('cancel_booking', { booking: 'B-2002', reason: 'x'.repeat(215) });
+  expect(result.isError).toBe(true);
+  expect(text(result)).toContain('reason has 215 characters; keep it to 200 at most.');
+  await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);
+});
+
+test('a refund for a cancelled booking is refused by the server', async ({ page }) => {
+  await page.goto('/bookings');
+  const call = page.webmcp.callTool('cancel_booking', { booking: 'B-2002' });
+  await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Cancel booking' }).click();
+  expect((await call).isError).toBeFalsy();
+  const refund = await page.request.post('/api/refunds', { data: { booking: 'B-2002', reason: "Can't make it" } });
+  expect(refund.status()).toBe(409);
+  expect((await refund.json()).error.message).toContain('B-2002 is cancelled');
+});

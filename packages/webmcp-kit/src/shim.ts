@@ -2,7 +2,7 @@
 
 /**
  * Feature detection. `document.modelContext` is the entry point (`navigator.modelContext` was removed in Chrome 152).
- * Undefined on the server, in a browser without WebMCP, and where `Permissions-Policy: tools=()` turns tools off.
+ * Undefined on the server and without WebMCP. Under `Permissions-Policy: tools=()` it exists, but registerTool rejects.
  */
 export function getModelContext(): WebMCP.ModelContext | undefined {
   if (typeof document === 'undefined') return undefined;

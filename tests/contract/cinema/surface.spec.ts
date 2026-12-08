@@ -121,5 +121,18 @@ test('a write without the session cookie is a guest, and a POST must be JSON', a
     data: JSON.stringify({ show: LIVE_SHOW, seats: ['F9', 'F10'] }),
   });
   expect(asForm.status()).toBe(415);
+  const releaseAsForm = await anonymous.post('/api/holds/H-1/release', { headers: { cookie: 'cinema_session=demo-customer' }, form: {} });
+  expect(releaseAsForm.status()).toBe(415);
   await anonymous.dispose();
+});
+
+test("a write from another origin's page is refused, even with the session cookie and JSON", async ({ playwright, baseURL }) => {
+  const other = await playwright.request.newContext({ baseURL });
+  const headers = { origin: 'http://localhost:3001', cookie: 'cinema_session=demo-customer' };
+  for (const url of ['/api/holds', '/api/holds/H-1/release', '/api/audit', '/api/dev/reset']) {
+    const response = await other.post(url, { headers, data: {} });
+    expect(response.status(), url).toBe(403);
+    expect((await response.json()).error.code, url).toBe('cross_site');
+  }
+  await other.dispose();
 });

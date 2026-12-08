@@ -6,7 +6,8 @@
     "dev": "BANK_DEV_ENDPOINTS=1 next dev --port 3001",
     "build": "next build",
     "start": "next start --port 3001",
-    "start:test": "BANK_DEV_ENDPOINTS=1 BANK_DB_PATH=.data/test.db next start --port 3100",
+    "build:test": "NEXT_DIST_DIR=.next-test next build",
+    "start:test": "NEXT_DIST_DIR=.next-test BANK_DEV_ENDPOINTS=1 BANK_DB_PATH=.data/test.db next start --port 3100",
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {

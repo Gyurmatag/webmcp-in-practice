@@ -2,7 +2,7 @@ import 'server-only';
 import { formatIssues } from '@webmcp-in-practice/webmcp-kit';
 import type { z } from 'zod';
 import { WhenError } from '@/domain/when';
-import { ServiceError, invalid, unsupported } from './errors';
+import { ServiceError, crossSite, invalid, unsupported } from './errors';
 
 /** Validate with the shared schema; errors read like "hours must be at most 8, got 12." */
 export function parseInput<S extends z.ZodType>(schema: S, data: unknown): z.output<S> {
@@ -22,10 +22,16 @@ export function errorResponse(error: unknown): Response {
   return Response.json({ error: { code: 'internal', message: 'Something went wrong on our side.' } }, { status: 500 });
 }
 
-/** Thin HTTP adapter: run the service, map errors to status codes. */
+/**
+ * Thin HTTP adapter: run the service, map errors to status codes. A request that changes data and comes from
+ * another origin's page (an Origin header that isn't ours, e.g. a form on localhost:3001) is refused first: the
+ * session cookie is SameSite=Lax, and the other demo apps on localhost count as the same site.
+ */
 export function handler<C = unknown>(fn: (request: Request, context: C) => Promise<unknown>) {
   return async (request: Request, context: C): Promise<Response> => {
     try {
+      const origin = request.headers.get('origin');
+      if (request.method !== 'GET' && request.method !== 'HEAD' && origin && origin !== new URL(request.url).origin) throw crossSite();
       const result = await fn(request, context);
       return result instanceof Response ? result : Response.json(result);
     } catch (error) {

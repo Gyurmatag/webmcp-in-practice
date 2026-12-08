@@ -45,12 +45,14 @@ export const dayOfMonth = (iso: ISODate) => new Date(toMs(iso)).getUTCDate();
 
 /** 1200 → "20:00" */
 export const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-/** "Mon 7 Dec – Sun 13 Dec" or "Fri 11 Dec" */
+/** Sorted days as a label: "Fri 11 Dec", "Fri 11 Dec – Sun 13 Dec" (no gaps) or "Thu 10 Dec and Sat 12 Dec". */
 export function formatRange(days: ISODate[]): string {
   if (!days.length) return '';
   const first = days[0]!;
   const last = days[days.length - 1]!;
-  return first === last ? formatDay(first) : `${formatDay(first)} – ${formatDay(last)}`;
+  if (first === last) return formatDay(first);
+  if (days.every((d, i) => d === addDays(first, i))) return `${formatDay(first)} – ${formatDay(last)}`;
+  return `${days.slice(0, -1).map(formatDay).join(', ')} and ${formatDay(last)}`;
 }
 
 /** Prices in forints, per seat. */

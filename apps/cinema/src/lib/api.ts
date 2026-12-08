@@ -87,7 +87,7 @@ export const holds = {
     return result;
   },
   async release(id: string) {
-    const result = await request<HoldView>(`/api/holds/${encodeURIComponent(id)}/release`, { method: 'POST' });
+    const result = await request<HoldView>(`/api/holds/${encodeURIComponent(id)}/release`, { method: 'POST', body: {} });
     emit('changed', { what: 'hold' });
     return result;
   },

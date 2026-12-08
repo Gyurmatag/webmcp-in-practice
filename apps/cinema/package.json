@@ -6,7 +6,8 @@
     "dev": "CINEMA_DEV_ENDPOINTS=1 next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
-    "start:test": "CINEMA_DEV_ENDPOINTS=1 CINEMA_DB_PATH=.data/test.db next start --port 3210",
+    "build:test": "NEXT_DIST_DIR=.next-test next build",
+    "start:test": "NEXT_DIST_DIR=.next-test CINEMA_DEV_ENDPOINTS=1 CINEMA_DB_PATH=.data/test.db next start --port 3210",
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {

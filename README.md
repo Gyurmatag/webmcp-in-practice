@@ -45,7 +45,7 @@ on :3002 for the UI-automation side of live demo 1. Everything the demo scripts 
 ```bash
 pnpm dev:cinema      # http://localhost:3000 (signed in as "Demo customer")
 pnpm reset:cinema    # reload the deterministic seed while the dev server runs
-pnpm test:contract   # the cinema's contract tests (builds it and starts a test server on :3210)
+pnpm test:contract   # the cinema's contract tests (builds into .next-test, test server on :3210)
 ```
 
 One week of shows (Mon 7 – Sun 13 Dec 2026, `APP_TODAY=2026-12-09`) on 4 screens, rows A–L. The seed is busy on
@@ -63,13 +63,14 @@ Each route registers its own tools (`app/**/*Tools.tsx`, `useWebMCPTools` from `
 | `/audit` | none: served with `Permissions-Policy: tools=()` | none |
 
 Nothing an agent does is committed without the customer:
-- `hold_seats` creates a hold, a proposal: "Held for you, not paid. Nothing is booked until you confirm." Only the
-  customer's **Confirm** books it, and the confirmation is bound to a hash of the exact seats.
+- `hold_seats` creates a hold, a proposal: "Held for you, not paid. Nothing is booked until you confirm." No tool
+  books: only the customer's **Confirm** click on the seat map does, and that click is bound to the seats on screen.
 - `cancel_booking` opens an in-page dialog labelled "Requested by your assistant"; **Keep booking** returns
   "Nothing was changed."
 - `request_refund` has no `toolautosubmit`: the agent fills the form, the customer clicks **Send request**.
 - Guests are refused on the server too (403), for the UI and the tools alike. A request without the session
-  cookie is a guest; POST bodies must be JSON.
+  cookie is a guest; POST bodies must be JSON, and a POST from another origin's page (another demo app on
+  localhost) is refused.
 
 Every `execute` calls the same browser client as the UI (`apps/cinema/src/lib/api.ts`), which calls the same server
 services (`apps/cinema/src/server/services`).
@@ -253,8 +254,13 @@ the database, write tasks against the database state.
 
 Latest run, cinema, 8–9 Dec 2026, Claude Sonnet 5.5, N = 10 per task and mode
 ([`packages/bench/results/2026-12-08-cinema-claude-sonnet-5-5-n10/`](packages/bench/results/2026-12-08-cinema-claude-sonnet-5-5-n10/)):
-both modes 96/100; medians UI automation 104,719 tokens, 11.8 s, 7 model calls; WebMCP 90,270 tokens, 11.8 s,
-6 model calls. Live demo 1 is task 4. The dispatch run of 8 Dec is in
+both modes 96/100; medians UI automation 104,719 tokens, 11.8 s, 7 model calls, $0.058 a run; WebMCP 90,270
+tokens, 11.8 s, 6 model calls, $0.090 a run. Live demo 1 is task 4 (UI automation 151,953 tokens, 15.4 s, 8 calls;
+WebMCP 90,282 tokens, 12.3 s, 6 calls). Two things to know when quoting it:
+- Fewer tokens is not lower cost here. Each change of the page's tool list (a new route) makes the client rebuild its
+  prompt cache, about twice per WebMCP run, and cache writes cost more than reads.
+- Task 3's WebMCP runs hit a bug in `find_showtimes`, fixed after the run: "Friday to Sunday" skipped Saturday. Nine
+  of ten runs noticed and checked Saturday separately; one answered wrong. The dispatch run of 8 Dec is in
 [`2026-12-08-dispatch-claude-sonnet-5-5-n10/`](packages/bench/results/2026-12-08-dispatch-claude-sonnet-5-5-n10/)
 (`pnpm bench --app dispatch`). The earlier banking runs in `packages/bench/results/bank/` used Chrome DevTools MCP in
 B and are not comparable.
