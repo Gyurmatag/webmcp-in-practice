@@ -10,6 +10,6 @@ import { BOARD_READ_TOOLS, BOARD_WRITE_TOOLS } from '@/tools/board';
 export function BoardTools() {
   const role = useRole();
   const tools = useMemo(() => [...BOARD_READ_TOOLS, ...(role === 'dispatcher' ? BOARD_WRITE_TOOLS : [])].map(instrumentTool), [role]);
-  useWebMCPTools(tools, [tools]);
+  useWebMCPTools(tools);
   return null;
 }

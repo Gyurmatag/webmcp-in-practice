@@ -17,9 +17,9 @@ const SNIPPETS = [
   {
     id: 'a',
     title: 'Tools per route: `useWebMCPTools` and the show page\'s tools',
-    note: 'Each route registers its own tools with one AbortController; leaving the route aborts it, and the tools are gone. The show page offers `hold_seats` only to a signed-in customer.',
+    note: 'Each route registers its own tools with one AbortController; leaving the route aborts it, and the tools are gone. The effect depends on the tools array itself, so each page keeps it stable (`useMemo`, or a constant). The show page offers `hold_seats` only to a signed-in customer.',
     parts: [
-      ['packages/webmcp-kit/src/react.ts', [[16, 19], [22, 24], [26, 26], [28, 28]], { lead: true }],
+      ['packages/webmcp-kit/src/react.ts', [[12, 16], [19, 27]]],
       ['apps/cinema/src/app/shows/[id]/ShowTools.tsx', [[10, 23]]],
     ],
   },

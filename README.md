@@ -8,7 +8,7 @@ rules for working on the code are in [CLAUDE.md](CLAUDE.md).
 | `apps/cinema` | **Demo 1, Cinema (demo)**: seat booking for one week, 4 screens. Showtimes, seat maps, holds the customer confirms, bookings, refund requests, an audit log, and a Signed in / Guest switch | ✅ (live demo 1 and the mini demos since 8 Dec) |
 | `apps/dispatch` | The earlier Demo 1, Dispatch board (demo): technicians, jobs, proposals (ghost blocks). Kept in the repo; the demo scripts no longer use it | Phase A ✅ |
 | `apps/bank` | **Demo 2, Online banking (demo)**: the five-step loan application on `/loans/apply` (slides 33–35), plus the earlier accounts, transactions, transfers, cards and statements | Phase C ✅ |
-| `packages/webmcp-kit` | `defineTool`, `instrumentTool` (telemetry, fixable errors, budgets), `useWebMCPTools` React hook (slide 17), readiness signal, feature detection | ✅ |
+| `packages/webmcp-kit` | `defineTool`, `instrumentTool` (telemetry, fixable errors, budgets), `useWebMCPTools` React hook (slide 16), readiness signal, feature detection | ✅ |
 | `tests/contract` | Playwright `page.webmcp` contract tests (own project with `--enable-features=WebMCP`), one config per app | ✅ |
 | `scripts/devtools-mcp-check-dispatch.mjs` | Runs every dispatch tool through Chrome DevTools MCP (`list_webmcp_tools`, `execute_webmcp_tool`) | ✅ |
 | `packages/bench` | Benchmark harness, UI automation vs WebMCP, DB-checked: the cinema (default) and the dispatch board | ✅ (real runs: György's login) |

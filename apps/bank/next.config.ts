@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // No Next.js badge in the corner: the apps appear in screenshots and live demos (no logos)
   devIndicators: false,
-  // As in the cinema: StrictMode's dev-only double mount aborts the first tool registration and lights up the dev
-  // overlay with an AbortError.
+  // As in the cinema: off since the rehearsals. The tool hook no longer logs the AbortError of StrictMode's double
+  // mount, so this can go after the talk.
   reactStrictMode: false,
   // Fixed "today": the seed and every relative period ("last month") resolve against it.
   env: { APP_TODAY: process.env.APP_TODAY ?? '2026-12-09' },

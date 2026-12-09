@@ -5,8 +5,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // No Next.js badge in the corner: the apps appear in screenshots and live demos (no logos)
   devIndicators: false,
-  // The slides register tools with `.catch(console.error)`. StrictMode's dev-only double mount aborts the first
-  // registration, which rejects with an AbortError and lights up the dev overlay during live demos.
+  // Off since the rehearsals. The tool hook no longer logs the AbortError of StrictMode's dev-only double mount,
+  // so this can go after the talk (check the dev overlay on every route first).
   reactStrictMode: false,
   // Fixed "today" (a Wednesday): the seed and every relative day ("Thursday", "next week") resolve against it.
   env: { APP_TODAY: process.env.APP_TODAY ?? '2026-12-09' },

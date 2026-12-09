@@ -6,24 +6,26 @@ each excerpt.
 
 ## a. Tools per route: `useWebMCPTools` and the show page's tools
 
-Each route registers its own tools with one AbortController; leaving the route aborts it, and the tools are gone. The show page offers `hold_seats` only to a signed-in customer.
+Each route registers its own tools with one AbortController; leaving the route aborts it, and the tools are gone. The effect depends on the tools array itself, so each page keeps it stable (`useMemo`, or a constant). The show page offers `hold_seats` only to a signed-in customer.
 
-`packages/webmcp-kit/src/react.ts` (lines 16–19, 22–24, 26, 28; 13 lines)
+`packages/webmcp-kit/src/react.ts` (lines 12–16, 19–27; 15 lines)
 
 ```ts
-  // …
+export function useWebMCPTools(tools: WebMCP.ModelContextTool[]): void {
   useEffect(() => {
     const modelContext = getModelContext();
     if (!modelContext) return; // no WebMCP: the page works the same without tools
     const controller = new AbortController();
     // …
-    const registrations = latest.current.map((tool) =>
-      modelContext.registerTool(tool as never, { signal: controller.signal }).catch(console.error),
+    const registrations = tools.map((tool) =>
+      modelContext.registerTool(tool, { signal: controller.signal }).catch((e) => {
+        if (!controller.signal.aborted) console.error(e);
+      }),
     );
-    // …
+    trackRegistration(Promise.all(registrations));
     return () => controller.abort(); // route change → the tools are gone
-    // …
-  }, deps);
+  }, [tools]);
+}
 ```
 
 `apps/cinema/src/app/shows/[id]/ShowTools.tsx` (lines 10–23; 14 lines)
@@ -40,7 +42,7 @@ export function ShowTools({ show, film, filmId, when }: { show: string; film: st
       ].map(instrumentTool),
     [role, show, film, filmId, when],
   );
-  useWebMCPTools(tools, [tools]);
+  useWebMCPTools(tools);
   return null;
 }
 ```

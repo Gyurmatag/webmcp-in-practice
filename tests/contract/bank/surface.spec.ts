@@ -111,3 +111,38 @@ test('the navigation has two items: Overview and Loans', async ({ page }) => {
   await page.goto('/accounts');
   await expect(page.locator('aside nav a')).toHaveText(['Overview', 'Loans']);
 });
+
+test('tool calls that re-render the page keep its tools registered once (tools arrays stay stable)', async ({ page }) => {
+  // useWebMCPTools re-registers when its tools array changes: count registerTool calls per tool name.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __registered: Record<string, number> };
+    const modelContext = (document as unknown as { modelContext: { registerTool: (t: { name: string }, o: unknown) => unknown } }).modelContext;
+    const register = modelContext.registerTool.bind(modelContext);
+    w.__registered = {};
+    modelContext.registerTool = (tool, options) => {
+      w.__registered[tool.name] = (w.__registered[tool.name] ?? 0) + 1;
+      return register(tool, options);
+    };
+  });
+  const registered = () => page.evaluate(() => (window as unknown as { __registered: Record<string, number> }).__registered);
+  const calls: [string, string, Record<string, unknown>, () => Promise<void>][] = [
+    // a toast and router.refresh()
+    ['/cards', 'freeze_card', { card: '4821' }, () => expect(page.getByTestId('card-4821')).toContainText('Frozen')],
+    // router.replace() with new search params
+    ['/transactions', 'search_transactions', { query: 'restaurants', period: 'last month' }, () => expect(page).toHaveURL(/query=restaurants/)],
+    // setState: the calculator shows the result
+    ['/loans/apply', 'calculate_installment', { amount: '3 million', term_months: '4 years', product: 'car' }, () =>
+      expect(page.getByTestId('calculator')).toHaveAttribute('data-source', 'assistant')],
+  ];
+  for (const [route, tool, input, rendered] of calls) {
+    await page.goto(route);
+    await toolsReady(page);
+    await page.webmcp.callTool(tool, input);
+    await rendered();
+    await page.waitForTimeout(300); // effects of the re-render have run
+    await toolsReady(page);
+    const counts = await registered();
+    expect(Object.keys(counts), route).toContain(tool);
+    expect(Object.entries(counts).filter(([, n]) => n !== 1), route).toEqual([]);
+  }
+});

@@ -18,6 +18,6 @@ export function ShowTools({ show, film, filmId, when }: { show: string; film: st
       ].map(instrumentTool),
     [role, show, film, filmId, when],
   );
-  useWebMCPTools(tools, [tools]);
+  useWebMCPTools(tools);
   return null;
 }

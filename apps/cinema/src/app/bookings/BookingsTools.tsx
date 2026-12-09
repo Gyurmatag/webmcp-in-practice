@@ -17,6 +17,6 @@ export function BookingsTools({ upcoming }: { upcoming: Upcoming[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [role, key],
   );
-  useWebMCPTools(tools, [tools]);
+  useWebMCPTools(tools);
   return null;
 }

@@ -13,6 +13,6 @@ export function JobTools({ job }: { job: { id: string; title: string; customer: 
     const { read, write } = jobTools(job);
     return [...read, ...(role === 'dispatcher' ? write : [])].map(instrumentTool);
   }, [job.id, job.title, job.customer, job.slot, role]); // eslint-disable-line react-hooks/exhaustive-deps
-  useWebMCPTools(tools, [tools]);
+  useWebMCPTools(tools);
   return null;
 }
