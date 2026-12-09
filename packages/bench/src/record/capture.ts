@@ -48,6 +48,11 @@ export class ScreenCapture {
   static async start(cdpUrl: string, match: (url: string) => boolean, dir: string, opts: { quality?: number; everyNthFrame?: number } = {}): Promise<ScreenCapture> {
     const target = (await listPages(cdpUrl)).find((t) => match(t.url));
     if (!target) throw new Error(`capture: no page matching in ${cdpUrl}`);
+    return ScreenCapture.attach(target, dir, opts);
+  }
+
+  /** Attach to this page and start the screencast (a tab in the background sends frames only once it is in front). */
+  static async attach(target: PageTarget, dir: string, opts: { quality?: number; everyNthFrame?: number } = {}): Promise<ScreenCapture> {
     const cap = new ScreenCapture(target, dir);
     await new Promise<void>((resolve, reject) => {
       cap.ws.addEventListener('open', () => resolve(), { once: true });
@@ -61,6 +66,12 @@ export class ScreenCapture {
     cap.t0 = Date.now();
     await cap.send('Page.startScreencast', { format: 'jpeg', quality: opts.quality ?? 90, everyNthFrame: opts.everyNthFrame ?? 1 });
     return cap;
+  }
+
+  /** Whether the page is the window's tab in front. */
+  async visible(): Promise<boolean> {
+    const r = (await this.send('Runtime.evaluate', { expression: 'document.visibilityState', returnByValue: true })) as { result: { value: string } };
+    return r.result.value === 'visible';
   }
 
   /** Milliseconds since the capture started. */
@@ -80,6 +91,11 @@ export class ScreenCapture {
   /** A caption line (shown in the band or under the pane from this moment on). */
   event(text: string) {
     this.data.events.push({ t: this.now(), text });
+  }
+
+  /** A caption line from a given time on the timeline (e.g. a terminal line printed then). Add them in time order. */
+  eventAt(t: number, text: string) {
+    this.data.events.push({ t, text });
   }
 
   async stop(): Promise<CaptureFile> {

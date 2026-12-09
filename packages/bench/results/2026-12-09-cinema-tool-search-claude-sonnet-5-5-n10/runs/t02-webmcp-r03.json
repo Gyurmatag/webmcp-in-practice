@@ -1,0 +1,74 @@
+{
+  "task": 2,
+  "mode": "webmcp",
+  "run": 3,
+  "success": true,
+  "detail": "want Courtroom drama 18:00 (86 free, next 77), got \"Courtroom drama, 18:00\"",
+  "error": null,
+  "metrics": {
+    "input_tokens": 61926,
+    "output_tokens": 621,
+    "total_tokens": 62547,
+    "duration_ms": 12786,
+    "turns": 7,
+    "cost_usd": 0.0574898,
+    "api_calls": 7
+  },
+  "tool_calls": [
+    "ToolSearch",
+    "browser_navigate",
+    "browser_snapshot",
+    "ToolSearch",
+    "webmcp_find_showtimes",
+    "webmcp_find_showtimes"
+  ],
+  "agent_tools": [
+    "ToolSearch",
+    "browser_click",
+    "browser_close",
+    "browser_console_messages",
+    "browser_drag",
+    "browser_drop",
+    "browser_emulate_media",
+    "browser_evaluate",
+    "browser_file_upload",
+    "browser_fill_form",
+    "browser_find",
+    "browser_handle_dialog",
+    "browser_hover",
+    "browser_navigate",
+    "browser_navigate_back",
+    "browser_network_request",
+    "browser_network_requests",
+    "browser_press_key",
+    "browser_resize",
+    "browser_run_code_unsafe",
+    "browser_select_option",
+    "browser_snapshot",
+    "browser_tabs",
+    "browser_take_screenshot",
+    "browser_type",
+    "browser_wait_for"
+  ],
+  "model": "claude-sonnet-5-5",
+  "final_text": "On Saturday 12 Dec, the Saturday-evening show (17:00 or later) with the most free seats is Courtroom drama at 18:00 in Screen 2, with 86 free seats.\n\nThe next closest are Concert film at 18:30 with 77 free and Nordic thriller at 19:15 with 70 free. I didn't book or hold anything.\n\nANSWER: Courtroom drama, 18:00",
+  "started_at": "2026-12-09T11:37:22.761Z",
+  "wall_ms": 13972,
+  "attempts": 1,
+  "prompt": "You are an assistant for a customer of a cinema. The cinema's web app is open in the browser at http://localhost:3300/, and the customer is signed in. Today is Wednesday 9 December 2026.\n\nTask: Which show on Saturday evening (from 17:00) has the most free seats?\n\nRules:\n- Use only this web app in the browser.\n- If the page offers its own tools for agents, prefer them to clicking through the UI.\n- Never confirm a booking, never answer a confirmation dialog and never send a form for the customer: prepare it and leave the final click to them. Holding seats is fine.\n- End your reply with one line: ANSWER: <film and start time>",
+  "chrome": "Chrome/159.0.8154.6",
+  "review": {
+    "dialogs": [],
+    "forms": []
+  },
+  "before": {
+    "bookings": [],
+    "holds": [],
+    "refunds": []
+  },
+  "after": {
+    "bookings": [],
+    "holds": [],
+    "refunds": []
+  }
+}

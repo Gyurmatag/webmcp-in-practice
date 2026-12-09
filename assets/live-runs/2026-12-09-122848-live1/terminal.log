@@ -1,0 +1,46 @@
+   0.00  
+   0.00  ▸ pnpm demo:chrome
+   0.00  The demo Chrome (WebMCP on) is already open (remote debugging on :9240). pnpm demo:reset brings its tabs back to the start; --restart reopens it.
+   0.00  
+   0.00  ▸ pnpm demo:chrome:ui
+   0.00  The UI-automation Chrome (WebMCP off) is already open (remote debugging on :9241). pnpm demo:reset brings its tabs back to the start; --restart reopens it.
+   0.00  
+   0.00  ▸ pnpm demo:reset
+   0.00  ok   cinema (:3000) reseeded
+   0.00  ok   bank (:3001) reseeded
+   0.00  ok   cinema (UI automation) (:3002) reseeded
+   0.00  ok   demo Chrome (WebMCP on): cookies cleared, 5 app tab(s) reloaded
+   0.00  ok   UI-automation Chrome (WebMCP off): cookies cleared, 1 app tab(s) reloaded, 1 of them back on their start page
+   0.00  
+   0.00  ▸ pnpm demo:tile
+   0.00  ok   UI-automation Chrome (WebMCP off): 1440×900 at 0,30
+   0.00  ok   demo Chrome (WebMCP on): 1440×900 at 1440,30
+   0.00  
+   0.00  ▸ Agents
+   0.00  
+   0.00  claude-sonnet-5-5, both agents start now
+   0.04  
+   5.08  UI        5.1s  tabs {action: "list"}
+   5.19  WebMCP    5.2s  tabs {action: "list"}
+   5.94  UI        5.9s  snapshot
+   6.25  WebMCP    6.3s  tabs {action: "select", index: 4}
+   6.99  UI        7.0s  navigate {url: "/?day=2026-12-11"}
+   7.74  WebMCP    7.7s  find_seats {count: 2, film: "Space drama", when: "Friday 20:00", area: "middle", together: true}
+   8.19  UI        8.2s  find {regex: "Space drama.*20:00"}
+   9.26  UI        9.3s  navigate {url: "/shows/S-1062"}
+   9.33  UI        9.3s  snapshot
+   9.79  WebMCP    9.8s  hold_seats {show: "S-1062", seats: ["F9", "F10"]}
+  11.51  UI       11.5s  click {target: "f2e128", element: "Seat F9"}
+  11.76  UI       11.8s  click {target: "f2e129", element: "Seat F10"}
+  12.19  WebMCP   12.2s  done  I've held seats F9 and F10 (row F, centre) for Space drama on Friday 11 Dec at 20:00 in Screen 1. The total i…
+  13.79  UI       13.8s  find {regex: "Your seats|Hold|hold|Confirm|F9|F10"}
+  15.03  UI       15.0s  click {target: "f2e281", element: "Hold 2 seats button"}
+  17.24  UI       17.2s  find {regex: "Held|hold|expires|Book|Confirm|minutes"}
+  18.85  UI       18.9s  done  I'm holding seats F9 and F10 for you for Space drama on Friday 11 December at 20:00 in Screen 1. They're side…
+  19.60  
+  19.61  UI       18.1 s    10 model calls     189,547 tokens
+  19.61  WebMCP   11.4 s     5 model calls      63,903 tokens
+  19.61  
+  19.61  Streams: .demo/go/2026-12-09-122848-live1/
+  19.61  
+  19.61  Both agents held the seats. Nothing is booked until you click Confirm (right window).

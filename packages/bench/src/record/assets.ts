@@ -8,7 +8,7 @@
  *   backup-demo2.mp4         Demo 2's live script on the bank (scripted, no model; the customer's clicks)
  *   mini-1-find-seats.gif, mini-2-refund-form.gif, mini-3-tools-follow-page.gif, mini-4-injection.gif (cinema)
  *
- *   node src/record/assets.ts [--results <folder>] [--only demo1,hook,demo2,mini] [--rerender]
+ *   node src/record/assets.ts [--results <folder>] [--only demo1,hook,demo2,mini] [--minis 1,2,3,4] [--rerender]
  *
  * The replays pick, per mode, the successful task 4 run closest to that mode's median time. Captures stay in
  * packages/bench/.recordings/ so --rerender can lay them out again without recording.
@@ -30,6 +30,8 @@ const { values } = parseArgs({
     results: { type: 'string' },
     only: { type: 'string', default: 'demo1,hook,demo2,mini' },
     rerender: { type: 'boolean', default: false },
+    // Which mini demos to record (with --only mini): e.g. --minis 3 after an app change that only affects mini 3
+    minis: { type: 'string', default: '1,2,3,4' },
   },
 });
 const only = new Set(values.only.split(',').map((s) => s.trim()));
@@ -146,7 +148,7 @@ if (only.has('mini')) {
     { name: 'mini-2-refund-form', start: '/bookings', body: mini2RefundForm },
     { name: 'mini-3-tools-follow-page', start: '/?day=2026-12-11', body: mini3ToolsFollowPage },
     { name: 'mini-4-injection', start: '/films/space-drama', body: mini4Injection },
-  ];
+  ].filter((s) => values.minis.split(',').some((n) => s.name.startsWith(`mini-${n.trim()}-`)));
   if (!values.rerender) {
     const app = await cinemaApp(3383, WORK);
     try {

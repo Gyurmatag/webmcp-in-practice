@@ -1,0 +1,35 @@
+   0.00  
+   0.00  ▸ pnpm demo:chrome
+   0.00  The demo Chrome (WebMCP on) is already open (remote debugging on :9240). pnpm demo:reset brings its tabs back to the start; --restart reopens it.
+   0.00  
+   0.00  ▸ pnpm demo:tile --restore
+   0.00  ok   UI-automation Chrome (WebMCP off): 1440×900 at 80,90
+   0.00  ok   demo Chrome (WebMCP on): 1440×900 at 0,30
+   0.00  
+   0.00  ▸ pnpm demo:reset
+   0.00  ok   cinema (:3000) reseeded
+   0.00  ok   bank (:3001) reseeded
+   0.00  ok   cinema (UI automation) (:3002) reseeded
+   0.00  ok   demo Chrome (WebMCP on): cookies cleared, 5 app tab(s) reloaded
+   0.00  ok   UI-automation Chrome (WebMCP off): cookies cleared, 1 app tab(s) reloaded, 1 of them back on their start page
+   0.00  
+   0.00  ▸ Agents
+   0.00  
+   0.00  claude-sonnet-5-5, the agent starts now
+   0.05  
+   3.26  WebMCP    3.3s  tabs {action: "list"}
+   4.14  WebMCP    4.1s  snapshot
+   4.98  WebMCP    5.0s  calculate_installment
+   4.98                  error: <tool_use_error>Error: No such tool available: mcp__browser__calculate_installment</tool_use_error>
+   5.94  WebMCP    5.9s  calculate_installment {amount: 3000000, term_months: 48, product: "car"}
+   8.24  WebMCP    8.2s  loan_details {amount: 3000000, term_months: 48, purpose: "car"}
+   8.24                  waiting for your click (30 s)
+  10.93                  clicked after 2.7 s
+  12.25  WebMCP   12.3s  snapshot
+  15.60  WebMCP   15.6s  done  Your monthly payment would be **75,944 HUF**, which is under your 80,000 limit, so I started the application.…
+  16.29  
+  16.31  WebMCP   14.9 s     7 model calls     101,935 tokens
+  16.31  
+  16.31  Streams: .demo/go/2026-12-09-123156-live2/
+  16.31  
+  16.31  Application LA-1001: draft, on step 2 of 5. Nothing is signed: Review and sign is the customer's.

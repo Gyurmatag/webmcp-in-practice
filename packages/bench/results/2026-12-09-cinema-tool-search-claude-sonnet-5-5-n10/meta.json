@@ -1,0 +1,176 @@
+{
+  "app": "cinema",
+  "app_today": "2026-12-09",
+  "expected": {
+    "liveShow": {
+      "show": "S-1062",
+      "film": "Space drama",
+      "date": "2026-12-11",
+      "time": "20:00",
+      "free": 27
+    },
+    "saturdayEveningMostFree": {
+      "show": "S-1073",
+      "film": "Courtroom drama",
+      "date": "2026-12-12",
+      "time": "18:00",
+      "free": 86,
+      "runnerUp": 77
+    },
+    "nordic4Middle": {
+      "show": "S-1075",
+      "film": "Nordic thriller",
+      "date": "2026-12-12",
+      "time": "19:15"
+    },
+    "familySat13": {
+      "show": "S-1067",
+      "film": "Family animation",
+      "date": "2026-12-12",
+      "time": "13:00"
+    },
+    "nordicSat21": {
+      "show": "S-1078",
+      "film": "Nordic thriller",
+      "date": "2026-12-12",
+      "time": "21:00"
+    },
+    "courtroomSat2045": {
+      "show": "S-1077",
+      "film": "Courtroom drama",
+      "date": "2026-12-12",
+      "time": "20:45",
+      "free": 63
+    },
+    "sundayFilmRuntime": {
+      "booking": "B-2004",
+      "film": "Family animation",
+      "runtime": 96
+    }
+  },
+  "board_tools": {
+    "route": "/shows/S-1062",
+    "count": 6,
+    "names": [
+      "cancel_booking",
+      "find_seats",
+      "find_showtimes",
+      "get_film",
+      "hold_seats",
+      "list_bookings"
+    ],
+    "definition_chars": 3678,
+    "agent_page_tools_chars": 4865,
+    "agent_browser_tools": 25,
+    "agent_browser_tools_chars": 21199,
+    "tokens": null,
+    "tokens_model": null,
+    "tokens_note": "not counted: set ANTHROPIC_API_KEY to count with the count_tokens endpoint"
+  },
+  "sessions": [
+    {
+      "started_at": "2026-12-09T11:19:24.698Z",
+      "agent": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "default",
+      "tool_search": true,
+      "n": 10,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "modes": [
+        "A = ui_automation",
+        "B = webmcp"
+      ],
+      "concurrency": 2,
+      "timeout_s": 480,
+      "headed": false,
+      "claude_cli": "2.1.339 (Claude Code)",
+      "node": "v26.3.0",
+      "platform": "darwin 25.6.0 arm64",
+      "playwright_mcp": "0.0.86",
+      "mcp_modes": "A: Playwright MCP --no-webmcp, Chrome --disable-features=WebMCP; B: Playwright MCP (page tools on), Chrome --enable-features=WebMCP",
+      "playwright_core": "1.65.2",
+      "git_commit": "a8243e1",
+      "git_dirty": false,
+      "versions": {
+        "chrome": "Google Chrome for Testing 159.0.8154.6",
+        "playwright": "1.65.2",
+        "playwright_mcp": "0.0.86",
+        "webmcp_evals": "0.1.1",
+        "claude_code": "2.1.339",
+        "model": "claude-sonnet-5-5",
+        "webmcp_spec": {
+          "repo": "webmachinelearning/webmcp",
+          "commit": "818b5c0492a8",
+          "date": "2026-12-08T10:52:16Z"
+        },
+        "node": "v26.3.0",
+        "app_commit": "a8243e1",
+        "app_dirty": false,
+        "collected_at": "2026-12-09T11:19:24.698Z"
+      }
+    },
+    {
+      "started_at": "2026-12-09T11:35:14.556Z",
+      "agent": "claude",
+      "model": "claude-sonnet-5-5",
+      "effort": "default",
+      "tool_search": true,
+      "n": 10,
+      "tasks": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "modes": [
+        "A = ui_automation",
+        "B = webmcp"
+      ],
+      "concurrency": 2,
+      "timeout_s": 480,
+      "headed": false,
+      "claude_cli": "2.1.339 (Claude Code)",
+      "node": "v26.3.0",
+      "platform": "darwin 25.6.0 arm64",
+      "playwright_mcp": "0.0.86",
+      "mcp_modes": "A: Playwright MCP --no-webmcp, Chrome --disable-features=WebMCP; B: Playwright MCP (page tools on), Chrome --enable-features=WebMCP",
+      "playwright_core": "1.65.2",
+      "git_commit": "a8243e1",
+      "git_dirty": true,
+      "versions": {
+        "chrome": "Google Chrome for Testing 159.0.8154.6",
+        "playwright": "1.65.2",
+        "playwright_mcp": "0.0.86",
+        "webmcp_evals": "0.1.1",
+        "claude_code": "2.1.339",
+        "model": "claude-sonnet-5-5",
+        "webmcp_spec": {
+          "repo": "webmachinelearning/webmcp",
+          "commit": "818b5c0492a8",
+          "date": "2026-12-08T10:52:16Z"
+        },
+        "node": "v26.3.0",
+        "app_commit": "a8243e1",
+        "app_dirty": false,
+        "collected_at": "2026-12-09T11:35:14.556Z"
+      }
+    }
+  ]
+}

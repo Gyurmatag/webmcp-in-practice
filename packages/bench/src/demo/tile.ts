@@ -5,6 +5,9 @@
  *   pnpm demo:tile             side by side
  *   pnpm demo:tile --restore   both back to 1440×900 at their start positions (for the mini demos and live demo 2);
  *                              a window that is closed is skipped
+ *
+ * DEMO_TILE_SIZE=1440x900 makes each window that size, still side by side (the live recordings, record/live.ts: on a
+ * wide screen, half a screen makes the pages too small to read in a video).
  */
 import { CdpPage, listPages } from '../cdp.ts';
 import { answers, cdpUrl, WINDOWS, type DemoWindow } from './config.ts';
@@ -55,10 +58,12 @@ async function place(w: DemoWindow, bounds: Bounds) {
 
 const area = await screenArea(order.at(-1)!);
 const half = Math.floor(area.width / 2);
+const size = /^(\d+)x(\d+)$/.exec(process.env.DEMO_TILE_SIZE ?? '');
+const [width, height] = size ? [Math.min(half, Number(size[1])), Math.min(area.height, Number(size[2]))] : [half, area.height];
 for (const [i, w] of order.entries()) {
   const bounds = restore
     ? { left: area.left + w.position[0], top: area.top + w.position[1], width: 1440, height: 900 }
-    : { left: area.left + i * half, top: area.top, width: half, height: area.height };
+    : { left: area.left + i * width, top: area.top, width, height };
   await place(w, bounds);
   console.log(`ok   ${w.title}: ${bounds.width}×${bounds.height} at ${bounds.left},${bounds.top}`);
 }
