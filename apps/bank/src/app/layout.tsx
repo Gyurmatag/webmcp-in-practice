@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Manrope } from 'next/font/google';
+import { DemoNotice } from '@/components/DemoNotice';
 import { Sidebar } from '@/components/Sidebar';
 import { ToastProvider } from '@/components/Toasts';
 import { WebMCPRuntime } from '@/components/WebMCPRuntime';
@@ -21,6 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${bricolage.variable} ${manrope.variable}`}>
       <body className="min-h-screen">
         <ToastProvider>
+          <DemoNotice />
           <div className="flex min-h-screen">
             <Sidebar userName={user.display_name} />
             <div className="flex min-w-0 flex-1 flex-col">{children}</div>

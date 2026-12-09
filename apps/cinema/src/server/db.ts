@@ -1,12 +1,13 @@
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { onWorkers, visitorDb, type SqlValue, type Statement } from '@webmcp-in-practice/cloudflare-kit/next';
 import { SCHEMA_SQL, SEED_VERSION, seedDatabase } from './seed';
 
 /**
- * The async, D1-shaped interface every service uses. Locally it is backed by node:sqlite;
- * a Cloudflare D1 adapter implements the same four methods.
+ * The async, D1-shaped interface every service uses. Locally it is backed by node:sqlite; in the public demo on
+ * Cloudflare Workers, by the visitor's own Durable Object (VisitorDb below).
  */
 export interface Db {
   all<T>(sql: string, ...params: SQLInputValue[]): Promise<T[]>;
@@ -53,6 +54,22 @@ class SqliteDb implements Db {
   }
 }
 
+/** The public demo on Cloudflare Workers: each visitor's queries go to their own seeded copy (cloudflare-kit). */
+class VisitorDb implements Db {
+  async all<T>(sql: string, ...params: SQLInputValue[]) {
+    return (await (await visitorDb()).all(sql, params as SqlValue[])) as T[];
+  }
+  async first<T>(sql: string, ...params: SQLInputValue[]) {
+    return (await (await visitorDb()).first(sql, params as SqlValue[])) as T | null;
+  }
+  async run(sql: string, ...params: SQLInputValue[]) {
+    return (await visitorDb()).run(sql, params as SqlValue[]);
+  }
+  async batch(statements: [string, ...SQLInputValue[]][], options: { claim?: boolean } = {}) {
+    return (await visitorDb()).batch(statements as Statement[], Boolean(options.claim));
+  }
+}
+
 function dbPath(): string {
   // Runtime-only path (local SQLite); keep it out of build-time file tracing.
   return path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.CINEMA_DB_PATH ?? '.data/cinema.db');
@@ -77,7 +94,9 @@ export function resetDatabase(raw: DatabaseSync): void {
 function open(): SqliteDb {
   const file = dbPath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const raw = new DatabaseSync(file);
+  // Loaded at run time, not imported: the Cloudflare build has no node:sqlite and never runs this
+  const sqlite = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
+  const raw = new sqlite.DatabaseSync(file);
   raw.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
   let version: string | undefined;
   try {
@@ -90,8 +109,15 @@ function open(): SqliteDb {
 }
 
 const globalForDb = globalThis as unknown as { __cinemaDb?: SqliteDb };
+const visitorBackend = new VisitorDb();
 
-export function getDb(): SqliteDb {
+/** The Db every service uses: the local database, or in the deployed Worker the visitor's own copy. */
+export function getDb(): Db {
+  return onWorkers() ? visitorBackend : localDb();
+}
+
+/** The local node:sqlite database (the dev endpoints reset it). */
+export function localDb(): SqliteDb {
   globalForDb.__cinemaDb ??= open();
   return globalForDb.__cinemaDb;
 }

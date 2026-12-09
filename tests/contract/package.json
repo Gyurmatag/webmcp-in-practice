@@ -7,7 +7,8 @@
     "test:bank": "playwright test -c playwright.bank.config.ts",
     "test:dispatch": "playwright test -c playwright.dispatch.config.ts",
     "screens": "playwright test -c playwright.screens.config.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "test:public": "playwright test -c playwright.public.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

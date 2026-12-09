@@ -1,0 +1,19 @@
+// The public demo on Cloudflare Workers (account cfi-ops): pnpm --filter cinema deploy:cf
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "webmcp-cinema",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "routes": [{ "pattern": "webmcp-cinema.shiwa.io", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // One SQLite Durable Object per visitor, holding their own copy of the seed (cloudflare-kit)
+  "durable_objects": { "bindings": [{ "name": "VISITOR_DB", "class_name": "VisitorDb" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["VisitorDb"] }],
+  // Fixed "today", as locally. The dev endpoints stay off (no *_DEV_ENDPOINTS here).
+  // ORIGIN_TRIAL_TOKENS is a secret: wrangler secret put ORIGIN_TRIAL_TOKENS (a deploy keeps it)
+  "vars": { "APP_TODAY": "2026-12-09", "DEMO_PUBLIC": "1" },
+  "observability": { "enabled": true }
+}

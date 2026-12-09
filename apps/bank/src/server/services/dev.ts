@@ -1,5 +1,6 @@
 import 'server-only';
-import { getDb, resetDatabase } from '../db';
+import { getDb, localDb, resetDatabase } from '../db';
+import { onWorkers } from '@webmcp-in-practice/cloudflare-kit/next';
 import { forbidden } from '../errors';
 import { accountsSummary } from './accounts';
 import { listCards } from './cards';
@@ -7,11 +8,12 @@ import { loanState } from './loans';
 
 /** Test and benchmark hooks. Off unless BANK_DEV_ENDPOINTS=1; never enable in production. */
 export function assertDevEndpoints() {
-  if (process.env.BANK_DEV_ENDPOINTS !== '1') throw forbidden();
+  // Never on the public deploy, whatever its variables say
+  if (onWorkers() || process.env.BANK_DEV_ENDPOINTS !== '1') throw forbidden();
 }
 
 export function resetDemoData() {
-  resetDatabase(getDb().raw);
+  resetDatabase(localDb().raw);
 }
 
 /** A DB probe: what changed, without trusting the agent's word. */

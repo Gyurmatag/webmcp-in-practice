@@ -4,6 +4,8 @@ packages:
   - tests/*
 allowBuilds:
   '@google/genai': false # webmcp-evals dependency; its install script is not needed
+  esbuild: true # wrangler and OpenNext (Cloudflare deploy): installs esbuild's platform binary
+  workerd: true # wrangler (Cloudflare deploy): installs the Workers runtime binary
   protobufjs: false # webmcp-evals dependency; its install script is not needed
 minimumReleaseAgeExclude:
   - '@next/env@16.5.1'
