@@ -189,12 +189,12 @@
               {
                 "type": "string",
                 "const": "car",
-                "title": "Buying a car (car loan)"
+                "title": "Car"
               },
               {
                 "type": "string",
                 "const": "other",
-                "title": "Something else (personal loan)"
+                "title": "Something else"
               }
             ],
             "enum": [
@@ -224,8 +224,8 @@
           },
           "date_of_birth": {
             "type": "string",
-            "format": "date",
-            "description": "Date of birth (Dates MUST be provided in 'YYYY-MM-DD' format.)"
+            "pattern": "\\d{4}-\\d{2}-\\d{2}",
+            "description": "YYYY-MM-DD, e.g. 1988-04-12"
           },
           "address": {
             "type": "string",

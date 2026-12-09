@@ -68,7 +68,14 @@ const kTok = (n: number) => `${Math.round(n / 1000)}k`;
 async function replays(): Promise<{ A: ReplayResult; B: ReplayResult; resultsDir: string }> {
   const resultsDir = values.results ? path.resolve(values.results) : latestResults();
   const file = path.join(WORK, 'replays.json');
-  if (values.rerender && fs.existsSync(file)) return { ...(JSON.parse(fs.readFileSync(file, 'utf8')) as { A: ReplayResult; B: ReplayResult }), resultsDir };
+  if (values.rerender && fs.existsSync(file)) {
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8')) as { A: ReplayResult; B: ReplayResult };
+    // The committed replays were recorded in a worktree of the benchmark-time app (DEMO.md §6); its captures went
+    // with it. Captures left here from a replay that didn't reproduce must not be laid out again.
+    if (!saved.A.reproduced || !saved.B.reproduced)
+      throw new Error(`${file} holds a replay that did not reproduce its run. Record the replays again on the benchmark-time app (DEMO.md §6) instead of --rerender.`);
+    return { ...saved, resultsDir };
+  }
   const A = await replayRun(CINEMA, pickRun(resultsDir, 'ui_automation'), cap('task4-A'), { app: 3381, cdp: 9381 });
   const B = await replayRun(CINEMA, pickRun(resultsDir, 'webmcp'), cap('task4-B'), { app: 3382, cdp: 9382 });
   fs.writeFileSync(file, JSON.stringify({ A, B }, null, 2));

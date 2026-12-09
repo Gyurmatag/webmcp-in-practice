@@ -1,0 +1,82 @@
+[
+  {
+    "name": "What's on Friday evening",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What's on on Friday evening?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_showtimes",
+        "arguments": {
+          "when": {
+            "$pattern": "Friday"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Space drama with room for four this weekend",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "When can four of us see Space drama this weekend?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_showtimes",
+        "arguments": {
+          "film": "Space drama",
+          "when": {
+            "$pattern": "weekend"
+          },
+          "seats": 4
+        }
+      }
+    ]
+  },
+  {
+    "name": "Seats for a show from the programme page",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Find two seats together for Space drama on Friday at 20:00."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_seats",
+        "arguments": {
+          "film": "Space drama",
+          "when": {
+            "$pattern": "Friday.*20:00"
+          },
+          "count": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "My bookings",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What have I booked?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "list_bookings",
+        "arguments": {}
+      }
+    ]
+  }
+]

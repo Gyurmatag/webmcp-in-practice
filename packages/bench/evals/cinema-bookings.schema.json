@@ -1,0 +1,124 @@
+{
+  "tools": [
+    {
+      "name": "cancel_booking",
+      "description": "Cancel one of the customer's upcoming bookings and free its seats. The customer must confirm in the page; if they decline, nothing changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "type": "string",
+            "description": "Booking id, e.g. \"B-2002\" (list_bookings)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Why, in a few words"
+          }
+        },
+        "required": [
+          "booking"
+        ]
+      }
+    },
+    {
+      "name": "list_bookings",
+      "description": "List the customer's bookings: booking id, film, day, time and seats. Use it to find the booking to cancel or to ask a refund for.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "past",
+              "all"
+            ],
+            "description": "Default: upcoming"
+          }
+        }
+      }
+    },
+    {
+      "name": "request_refund",
+      "description": "Ask the box office for money back on one of the customer's bookings. The customer checks the request and sends it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "B-1998",
+                "title": "B-1998 · Space drama, Mon 7 Dec 20:00"
+              },
+              {
+                "type": "string",
+                "const": "B-2003",
+                "title": "B-2003 · Courtroom drama, Thu 10 Dec 18:00"
+              },
+              {
+                "type": "string",
+                "const": "B-2001",
+                "title": "B-2001 · Nordic thriller, Fri 11 Dec 21:00"
+              },
+              {
+                "type": "string",
+                "const": "B-2002",
+                "title": "B-2002 · Concert film, Sat 12 Dec 18:30"
+              },
+              {
+                "type": "string",
+                "const": "B-2004",
+                "title": "B-2004 · Family animation, Sun 13 Dec 13:00"
+              }
+            ],
+            "enum": [
+              "B-1998",
+              "B-2003",
+              "B-2001",
+              "B-2002",
+              "B-2004"
+            ],
+            "description": "The booking id, e.g. B-2003"
+          },
+          "reason": {
+            "type": "string",
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "Can't make it",
+                "title": "Can't make it"
+              },
+              {
+                "type": "string",
+                "const": "Seat problem",
+                "title": "Seat problem"
+              },
+              {
+                "type": "string",
+                "const": "Other",
+                "title": "Other"
+              }
+            ],
+            "enum": [
+              "Can't make it",
+              "Seat problem",
+              "Other"
+            ],
+            "description": "Why the customer wants the money back"
+          },
+          "note": {
+            "type": "string",
+            "description": "Anything the box office should know. Required for \"Other\""
+          }
+        },
+        "required": [
+          "booking",
+          "reason"
+        ]
+      }
+    }
+  ]
+}

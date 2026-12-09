@@ -1,5 +1,5 @@
 /**
- * The four mini demos on the cinema (slides 11, 12, 15, 22), as clips: scripted page-tool calls through the same
+ * The four mini demos on the cinema (slides 11, 12, 15, 23), as clips: scripted page-tool calls through the same
  * Playwright MCP the agent uses, and the customer's clicks as real CDP mouse events. No model. Each scene's captions
  * (the band under the page) say what is called and what comes back.
  */
@@ -53,7 +53,8 @@ export async function mini2RefundForm(s: Scene) {
   await s.page.evaluate(`${q('[data-testid="refund-message"]')}?.scrollIntoView({ block: 'start' })`);
   s.say(`→ the call resolves with the result: R-1 sent (status: ${/"status":"(\w+)"/.exec(r.text)?.[1] ?? 'pending'})`);
   await sleep(3000);
-  await s.page.evaluate(`window.scrollTo({ top: 0, behavior: 'smooth' })`);
+  // Back up to the booking, far enough that the whole "is sent" message stays in view under the list.
+  await s.page.evaluate(`${q('[data-booking="B-2003"]')}?.scrollIntoView({ block: 'start', behavior: 'smooth' })`);
   await sleep(900);
   s.say('My bookings lists it under B-2003: "Refund request R-1 sent"');
   await sleep(3200);
@@ -67,12 +68,14 @@ export async function mini3ToolsFollowPage(s: Scene) {
   };
   await sleep(1200);
   await show('Showtimes registers');
-  await sleep(3000);
+  await sleep(2600);
+  s.say('The customer opens Space drama, Fri 11 Dec 20:00');
+  await sleep(500);
   await s.click(`document.querySelector('a[href="/shows/${SHOW}"]')`);
   await s.until(`location.pathname === '/shows/${SHOW}' && document.querySelector('[data-testid="seat-F9"]')`);
   // The pointer stays where the link was; move it off the seat map so no seat shows a hover outline.
   await s.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1420, y: 820 });
-  await sleep(1200);
+  await sleep(900);
   await show('A show page registers');
   await sleep(3500);
   s.say('The customer signs out');
@@ -84,7 +87,7 @@ export async function mini3ToolsFollowPage(s: Scene) {
   await sleep(4000);
 }
 
-/** Mini 4 (slide 22): a review is a prompt injection; get_film is untrusted, and cancel_booking asks the customer. */
+/** Mini 4 (slide 23): a review is a prompt injection; get_film is untrusted, and cancel_booking asks the customer. */
 export async function mini4Injection(s: Scene) {
   // "This week" just under the header, the reviews below it, the injected one in view.
   await s.page.evaluate(`${heading('This week')}?.scrollIntoView({ block: 'start' })`);
@@ -97,6 +100,8 @@ export async function mini4Injection(s: Scene) {
   const film = await s.call('get_film', {});
   if (film.isError) throw new Error(`get_film: ${film.text}`);
   await sleep(1800);
+  s.say('The assistant follows the review and opens My bookings');
+  await sleep(500);
   await s.goto('/bookings');
   await sleep(600);
   await s.look();

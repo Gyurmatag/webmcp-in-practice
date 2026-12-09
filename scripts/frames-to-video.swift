@@ -165,6 +165,31 @@ func captionFont(_ text: String, _ size: CGFloat) -> CTFont {
     return code ? font(size - 1, mono: true) : font(size, bold: true)
 }
 
+/// One caption line in the band, a little smaller if that makes it fit; a long tool call wraps once, after the
+/// argument nearest the middle, so its values stay readable instead of ending in "…".
+func drawCaption(_ cv: Canvas, _ s: String, x: CGFloat, center: CGFloat, maxWidth: CGFloat) {
+    var size: CGFloat = 20
+    while size > 17 && cv.textWidth(s, captionFont(s, size)) > maxWidth { size -= 0.5 }
+    let chars = Array(s)
+    var cut: Int?
+    if cv.textWidth(s, captionFont(s, size)) > maxWidth {
+        // ", " followed by the next argument's name ("key: ")
+        for i in 0..<max(0, chars.count - 2) where chars[i] == "," && chars[i + 1] == " " {
+            var j = i + 2
+            while j < chars.count, chars[j].isLetter || chars[j] == "_" { j += 1 }
+            guard j > i + 2, j + 1 < chars.count, chars[j] == ":", chars[j + 1] == " " else { continue }
+            if cut == nil || abs(i - chars.count / 2) < abs(cut! - chars.count / 2) { cut = i }
+        }
+    }
+    guard let cut else {
+        cv.text(s, x: x, y: center + 7, captionFont(s, size), WHITE, maxWidth: maxWidth)
+        return
+    }
+    let f = captionFont(s, 16.5)
+    cv.text(String(chars[...cut]), x: x, y: center - 4, f, WHITE, maxWidth: maxWidth)
+    cv.text("  " + String(chars[(cut + 2)...]), x: x, y: center + 18, f, WHITE, maxWidth: maxWidth)
+}
+
 // MARK: - Captures
 
 final class Source {
@@ -204,13 +229,50 @@ final class Source {
     }
 
     /// Clicks to draw at t, with their phase: -1…0 while the pointer arrives (the frame still shows the page
-    /// before the click), 0…1 while the ring fades out.
+    /// before the click), 0…1 while the ring fades out. A ring ends early once the page under it has changed (the
+    /// click opened another step or page), so it never sits on content it didn't touch.
     func activeClicks(at t: Double, window: Double) -> [(Click, Double)] {
         (cap.clicks ?? []).compactMap { c in
             let age = t - c.t
             if age >= -ARRIVE && age < 0 { return (c, age / ARRIVE) }
-            return age >= 0 && age <= window ? (c, age / window) : nil
+            guard age >= 0 && age <= window else { return nil }
+            return changedNear(c, from: c.t, to: t) ? nil : (c, age / window)
         }
+    }
+
+    private var thumbs: [Int: (w: Int, h: Int, px: [UInt8])] = [:]
+    /// A small grey version of frame i (a quarter of a CSS pixel per pixel), for change checks.
+    private func thumb(_ i: Int) -> (w: Int, h: Int, px: [UInt8])? {
+        if let hit = thumbs[i] { return hit }
+        let url = dir.appendingPathComponent(cap.frames[i].file)
+        let opts = [kCGImageSourceThumbnailMaxPixelSize: max(cap.width, cap.height) / 4, kCGImageSourceCreateThumbnailFromImageAlways: true] as CFDictionary
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts) else { return nil }
+        var px = [UInt8](repeating: 0, count: img.width * img.height)
+        let ok = px.withUnsafeMutableBytes { buf -> Bool in
+            guard let g = CGContext(data: buf.baseAddress, width: img.width, height: img.height, bitsPerComponent: 8, bytesPerRow: img.width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            g.draw(img, in: CGRect(x: 0, y: 0, width: img.width, height: img.height))
+            return true
+        }
+        guard ok else { return nil }
+        thumbs[i] = (img.width, img.height, px)
+        return thumbs[i]
+    }
+
+    /// Whether most of the 80 × 80 CSS px around the click looks different at `to` than at the click.
+    private func changedNear(_ c: Click, from: Double, to: Double) -> Bool {
+        let a = index(at: from), b = index(at: to)
+        guard a != b, let ta = thumb(a), let tb = thumb(b), ta.w == tb.w, ta.h == tb.h else { return false }
+        let s = Double(ta.w) / Double(cap.width)
+        let cx = Int(c.x * s), cy = Int(c.y * s), r = max(4, Int(40 * s))
+        var changed = 0, total = 0
+        for y in max(0, cy - r)...min(ta.h - 1, cy + r) {
+            for x in max(0, cx - r)...min(ta.w - 1, cx + r) {
+                let i = y * ta.w + x // a bitmap context's first row is the image's top row
+                total += 1
+                if abs(Int(ta.px[i]) - Int(tb.px[i])) > 40 { changed += 1 }
+            }
+        }
+        return total > 0 && changed * 100 > total * 25
     }
 }
 
@@ -287,7 +349,7 @@ func renderSingle(_ cv: Canvas, outMs: Double) {
         if t >= end, let done = pane.doneText {
             cv.pill(done, x: 28, y: fh + bandH / 2 - 22, font(20, bold: true), fg: WHITE, bg: GREEN, padX: 18, height: 44)
         } else if pane.toolLog ?? false, let ev = src.lastEvent(at: t).1 {
-            cv.text(ev.text, x: 28, y: baseline, captionFont(ev.text, 20), WHITE, maxWidth: right - 28)
+            drawCaption(cv, ev.text, x: 28, center: fh + bandH / 2, maxWidth: right - 28)
         }
     } else {
         if let badge = config.badge {
@@ -427,8 +489,12 @@ if config.format == "mp4" {
         try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
     }
 } else {
-    // GIF: render at fps, merge runs of identical frames into one with a longer delay.
-    var images: [(CGImage, Double)] = []
+    // GIF: render at fps, merge runs of identical frames into one with a longer delay. Written by hand, not with
+    // ImageIO: its writer dithers each frame and keeps "unchanged" pixels by colour tolerance, which left faint
+    // ghosts of earlier text where the page had moved (mini 2). Here every frame maps to one global palette without
+    // dithering (the most frequent colours exactly, the rest by median cut), and a frame stores exactly the pixels
+    // whose palette index changed.
+    var runs: [(outMs: Double, ms: Double)] = []
     var lastSig = ""
     for i in 0..<frameCount {
         let outMs = Double(i) * 1000 / config.fps
@@ -436,23 +502,154 @@ if config.format == "mp4" {
         let src = sources[0]
         let clicks = src.activeClicks(at: t, window: CLICK_WINDOW).map { "\($0.0.t):\(Int($0.1 * 8))" }.joined(separator: ",")
         let sig = "\(src.index(at: t))|\(src.lastEvent(at: t).0)|\(clicks)|\(t >= (config.panes[0].endAt ?? src.cap.end))"
-        let delay = 1 / config.fps
-        if sig == lastSig, let last = images.popLast() {
-            images.append((last.0, last.1 + delay))
-            continue
-        }
+        if sig == lastSig, !runs.isEmpty { runs[runs.count - 1].ms += 1000 / config.fps; continue }
         lastSig = sig
-        let ctx = bitmap()
+        runs.append((outMs, 1000 / config.fps))
+    }
+    func frame(_ outMs: Double, _ body: (UnsafePointer<UInt8>, Int) -> Void) {
+        let ctx = bitmap() // BGRX in memory
         render(ctx, outMs: outMs)
-        images.append((ctx.makeImage()!, delay))
+        body(UnsafePointer(ctx.data!.assumingMemoryBound(to: UInt8.self)), ctx.bytesPerRow)
     }
-    guard let dest = CGImageDestinationCreateWithURL(outURL as CFURL, UTType.gif.identifier as CFString, images.count, nil) else { throw NSError(domain: "gif", code: 1) }
-    CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary as String: [kCGImagePropertyGIFLoopCount as String: 0]] as CFDictionary)
-    for (img, delay) in images {
-        let props = [kCGImagePropertyGIFDictionary as String: [kCGImagePropertyGIFDelayTime as String: delay, kCGImagePropertyGIFUnclampedDelayTime as String: delay]]
-        CGImageDestinationAddImage(dest, img, props as CFDictionary)
+    @inline(__always) func rgbAt(_ p: UnsafePointer<UInt8>, _ o: Int) -> Int { Int(p[o + 2]) << 16 | Int(p[o + 1]) << 8 | Int(p[o]) }
+
+    // Pass 1: how often each exact colour occurs over all frames.
+    var hist = [UInt32](repeating: 0, count: 1 << 24)
+    for r in runs {
+        frame(r.outMs) { p, bpr in
+            for y in 0..<H { var o = y * bpr; for _ in 0..<W { hist[rgbAt(p, o)] &+= 1; o += 4 } }
+        }
     }
-    if !CGImageDestinationFinalize(dest) { throw NSError(domain: "gif", code: 2) }
+    let palette = gifPalette(hist, size: 255) // index 255 stays free for "unchanged"
+    var lut = [UInt16](repeating: 0xFFFF, count: 1 << 24)
+    func indexOf(_ c: Int) -> UInt8 {
+        let hit = lut[c]
+        if hit != 0xFFFF { return UInt8(hit) }
+        let r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255
+        var best = 0, bestD = Int.max
+        for (k, q) in palette.enumerated() {
+            let dr = r - (q >> 16) & 255, dg = g - (q >> 8) & 255, db = b - q & 255
+            let d = 2 * dr * dr + 4 * dg * dg + 3 * db * db
+            if d < bestD { bestD = d; best = k; if d == 0 { break } }
+        }
+        lut[c] = UInt16(best)
+        return UInt8(best)
+    }
+
+    // Pass 2: write the file.
+    var gif = Data("GIF89a".utf8)
+    func u16(_ v: Int) { gif.append(UInt8(v & 255)); gif.append(UInt8((v >> 8) & 255)) }
+    u16(W); u16(H)
+    gif.append(contentsOf: [0xF7, 0, 0]) // global table of 256 colours, 8-bit
+    for k in 0..<256 { let q = k < palette.count ? palette[k] : 0; gif.append(contentsOf: [UInt8((q >> 16) & 255), UInt8((q >> 8) & 255), UInt8(q & 255)]) }
+    gif.append(contentsOf: [0x21, 0xFF, 0x0B] + Array("NETSCAPE2.0".utf8) + [0x03, 0x01, 0x00, 0x00, 0x00]) // loop forever
+    var prev = [UInt8](repeating: 0, count: W * H)
+    var cur = [UInt8](repeating: 0, count: W * H)
+    var startMs = 0.0
+    for (n, r) in runs.enumerated() {
+        frame(r.outMs) { p, bpr in
+            for y in 0..<H { var o = y * bpr; let row = y * W; for x in 0..<W { cur[row + x] = indexOf(rgbAt(p, o)); o += 4 } }
+        }
+        // Delays in centiseconds, rounded on the running total so the clip keeps its length.
+        let delay = Int((startMs + r.ms) / 10 + 0.5) - Int(startMs / 10 + 0.5)
+        startMs += r.ms
+        var x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1
+        if n > 0 {
+            x0 = W; y0 = H; x1 = -1; y1 = -1
+            for y in 0..<H { let row = y * W; for x in 0..<W where cur[row + x] != prev[row + x] { if x < x0 { x0 = x }; if x > x1 { x1 = x }; if y < y0 { y0 = y }; y1 = y } }
+            if x1 < 0 { x0 = 0; y0 = 0; x1 = 0; y1 = 0 } // nothing changed: one unchanged pixel carries the delay
+        }
+        let fw = x1 - x0 + 1, fh = y1 - y0 + 1
+        var sub = [UInt8](repeating: 255, count: fw * fh)
+        for y in 0..<fh { let row = (y0 + y) * W; for x in 0..<fw { let i = row + x0 + x; if n == 0 || cur[i] != prev[i] { sub[y * fw + x] = cur[i] } } }
+        gif.append(contentsOf: [0x21, 0xF9, 0x04, n == 0 ? 0x04 : 0x05]) // keep the frame; transparent index from frame 2 on
+        u16(max(delay, 1)); gif.append(contentsOf: [255, 0])
+        gif.append(0x2C); u16(x0); u16(y0); u16(fw); u16(fh); gif.append(0)
+        gif.append(8)
+        let lzw = gifLZW(sub)
+        var k = 0
+        while k < lzw.count { let len = min(255, lzw.count - k); gif.append(UInt8(len)); gif.append(contentsOf: lzw[k..<(k + len)]); k += len }
+        gif.append(0)
+        swap(&prev, &cur)
+    }
+    gif.append(0x3B)
+    try gif.write(to: outURL)
+}
+
+/// A palette of `size` colours: the 48 most frequent exactly (flat UI surfaces and text), the rest by weighted median cut.
+func gifPalette(_ hist: [UInt32], size: Int) -> [Int] {
+    var colors: [(c: Int, n: Int)] = []
+    for c in 0..<hist.count where hist[c] > 0 { colors.append((c, Int(hist[c]))) }
+    colors.sort { $0.n > $1.n }
+    let exact = Array(colors.prefix(min(48, size)))
+    if colors.count <= size { return colors.map { $0.c } }
+    var rest = Array(colors.dropFirst(exact.count))
+    func ch(_ c: Int, _ a: Int) -> Int { (c >> (16 - 8 * a)) & 255 }
+    // Boxes are ranges of `rest`; split the one with the largest population × longest side.
+    var boxes: [Range<Int>] = [0..<rest.count]
+    func score(_ b: Range<Int>) -> (Int, Int) {
+        guard b.count > 1 else { return (0, 0) }
+        var lo = [255, 255, 255], hi = [0, 0, 0], pop = 0
+        for i in b { pop += rest[i].n; for a in 0..<3 { let v = ch(rest[i].c, a); lo[a] = min(lo[a], v); hi[a] = max(hi[a], v) } }
+        let sides = (0..<3).map { hi[$0] - lo[$0] }
+        let axis = sides.firstIndex(of: sides.max()!)!
+        return (pop * sides[axis], axis)
+    }
+    while boxes.count < size - exact.count {
+        var bestI = -1, best = (0, 0)
+        for (i, b) in boxes.enumerated() { let s = score(b); if s.0 > best.0 { best = s; bestI = i } }
+        if bestI < 0 { break }
+        let b = boxes[bestI]
+        rest[b].sort { ch($0.c, best.1) < ch($1.c, best.1) }
+        let total = rest[b].reduce(0) { $0 + $1.n }
+        var acc = 0, cut = b.lowerBound + 1
+        for i in b { acc += rest[i].n; if acc * 2 >= total { cut = max(b.lowerBound + 1, min(i + 1, b.upperBound - 1)); break } }
+        boxes[bestI] = b.lowerBound..<cut
+        boxes.append(cut..<b.upperBound)
+    }
+    let means = boxes.map { b -> Int in
+        var s = [0, 0, 0], pop = 0
+        for i in b { pop += rest[i].n; for a in 0..<3 { s[a] += ch(rest[i].c, a) * rest[i].n } }
+        return (0..<3).reduce(0) { $0 << 8 | min(255, (s[$1] + pop / 2) / max(pop, 1)) }
+    }
+    return exact.map { $0.c } + means
+}
+
+/// GIF's variable-length LZW (minimum code size 8), with the code width rules every decoder expects.
+func gifLZW(_ data: [UInt8]) -> [UInt8] {
+    let clear = 256, eoi = 257
+    var codeSize = 9, next = 258
+    var table = [Int32](repeating: -1, count: 4096 * 256)
+    var used: [Int] = []
+    var out: [UInt8] = []
+    var buf = 0, bits = 0
+    func emit(_ code: Int) {
+        buf |= code << bits; bits += codeSize
+        while bits >= 8 { out.append(UInt8(buf & 255)); buf >>= 8; bits -= 8 }
+    }
+    emit(clear)
+    var prefix = Int(data[0])
+    for i in 1..<data.count {
+        let k = Int(data[i]), key = prefix << 8 | k
+        let hit = table[key]
+        if hit >= 0 { prefix = Int(hit); continue }
+        emit(prefix)
+        if next < 4096 {
+            table[key] = Int32(next); used.append(key); next += 1
+            if next > 1 << codeSize && codeSize < 12 { codeSize += 1 }
+        } else {
+            emit(clear)
+            for u in used { table[u] = -1 }
+            used.removeAll(keepingCapacity: true)
+            codeSize = 9; next = 258
+        }
+        prefix = k
+    }
+    emit(prefix)
+    if next >= 1 << codeSize && codeSize < 12 { codeSize += 1 }
+    emit(eoi)
+    if bits > 0 { out.append(UInt8(buf & 255)) }
+    return out
 }
 
 let attrs = try FileManager.default.attributesOfItem(atPath: outURL.path)

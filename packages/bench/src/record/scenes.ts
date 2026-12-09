@@ -16,6 +16,10 @@ import { chromium } from 'playwright-core';
 import { ScreenCapture } from './capture.ts';
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** A tool call as the captions show it: `name({ key: "value", n: 1 })`, or `name()`. */
+export const callText = (name: string, args: Record<string, unknown>) =>
+  `${name}(${Object.keys(args).length ? `{ ${Object.entries(args).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ')} }` : ''})`;
+
 export const q = (sel: string) => `document.querySelector(${JSON.stringify(sel)})`;
 export const byText = (sel: string, text: string) =>
   `[...document.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.textContent.trim().toLowerCase().includes(${JSON.stringify(text.toLowerCase())}))`;
@@ -252,7 +256,7 @@ const LOAN = { amount: 3000000, term_months: 48, product: 'car' };
 export async function loanScript(s: Scene, files: { payslips: string; contract: string }) {
   const fillStep = async (name: string, args: Record<string, unknown>, label: string) => {
     await s.look();
-    s.say(`${name}(${JSON.stringify(args)})`);
+    s.say(callText(name, args));
     const pending = s.call(name, args);
     await s.until(glowing('[data-testid="next"]'));
     await sleep(1500);
@@ -274,13 +278,13 @@ export async function loanScript(s: Scene, files: { payslips: string; contract: 
   s.say('Customer: 3 million HUF for a car over 4 years; start the application if it is under 80,000 a month');
   await sleep(4000);
   await s.look();
-  s.say(`calculate_installment(${JSON.stringify(LOAN)})`);
+  s.say(callText('calculate_installment', LOAN));
   const quote = await s.call('calculate_installment', LOAN);
   if (quote.isError) throw new Error(`calculate_installment: ${quote.text}`);
   await sleep(1200);
   s.say('→ 75,944 HUF a month: under 80,000');
   await sleep(2800);
-  s.say(`check_eligibility(${JSON.stringify(LOAN)})`);
+  s.say(callText('check_eligibility', LOAN));
   const elig = await s.call('check_eligibility', LOAN);
   if (elig.isError) throw new Error(`check_eligibility: ${elig.text}`);
   await sleep(1200);

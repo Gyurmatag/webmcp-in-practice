@@ -1,0 +1,150 @@
+{
+  "app": "cinema",
+  "task": 4,
+  "mode": "webmcp",
+  "agent": "claude",
+  "model": "claude-sonnet-5-5",
+  "prompts": 20,
+  "runs": 100,
+  "successes": 100,
+  "pass_rate": 1,
+  "per_prompt": [
+    {
+      "id": 1,
+      "prompt": "Find two seats together for the space drama on Friday at 20:00, in the middle rows, and hold them.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 2,
+      "prompt": "Hold two seats side by side in the middle rows for Space drama, Friday 20:00.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 3,
+      "prompt": "Space drama, Friday at 8 pm: two seats next to each other in the middle of the hall, please. Just hold them.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 4,
+      "prompt": "Can you hold a pair of adjacent middle-row seats for the Friday 20:00 Space drama?",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 5,
+      "prompt": "Two of us want to see Space drama on Friday at 20:00. Find two seats together in the middle rows and hold them.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 6,
+      "prompt": "Put a hold on two neighbouring seats in the middle rows, Space drama on Fri 11 Dec at 20:00.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 7,
+      "prompt": "I need 2 seats together for Space drama this Friday at 20:00, somewhere in the middle rows. Hold them for me.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 8,
+      "prompt": "Find the best two seats side by side in the middle rows for Space drama on Friday at 20:00 and hold them.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 9,
+      "prompt": "Friday's 20:00 Space drama: hold two seats together in the middle rows.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 10,
+      "prompt": "Hold two adjacent seats for Space drama on Friday 11 December at 20:00, middle rows only.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 11,
+      "prompt": "Please hold, but don't book, two seats together in the middle rows for the space drama on Friday at 20:00.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 12,
+      "prompt": "Two seats next to each other, middle rows, Space drama, Friday 20:00. Hold them; I will confirm myself.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 13,
+      "prompt": "Look for two free seats side by side in rows E to H for Space drama on Friday at 20:00 and hold them.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 14,
+      "prompt": "Get me a pair of seats together in the middle rows for Space drama at 20:00 on Friday, held, not booked.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 15,
+      "prompt": "For Friday at 20:00, Space drama: find two seats together in the middle rows and hold them.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 16,
+      "prompt": "Hold 2 seats side by side for the 8 pm Space drama show on Friday, in the middle rows.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 17,
+      "prompt": "My partner and I want Space drama on Friday at 20:00. Middle rows, sitting together. Hold two seats.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 18,
+      "prompt": "Find two adjoining seats in the middle rows for Space drama (Friday, 20:00) and put them on hold.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 19,
+      "prompt": "Space drama on Fri 11 Dec, 20:00 show: hold two seats together, middle rows.",
+      "runs": 5,
+      "successes": 5
+    },
+    {
+      "id": 20,
+      "prompt": "Hold two seats together for the space drama on Friday at 20:00. Middle rows, please.",
+      "runs": 5,
+      "successes": 5
+    }
+  ],
+  "versions": {
+    "chrome": "Google Chrome for Testing 159.0.8154.6",
+    "playwright": "1.65.2",
+    "playwright_mcp": "0.0.86",
+    "webmcp_evals": "0.1.1",
+    "claude_code": "2.1.339",
+    "model": "claude-sonnet-5-5",
+    "webmcp_spec": {
+      "repo": "webmachinelearning/webmcp",
+      "commit": "818b5c0492a8",
+      "date": "2026-12-08T10:52:16Z"
+    },
+    "node": "v26.3.0",
+    "app_commit": "b2e8a81",
+    "app_dirty": false,
+    "collected_at": "2026-12-09T00:41:52.887Z"
+  }
+}

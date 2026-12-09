@@ -1,0 +1,71 @@
+[
+  {
+    "name": "All bookings, past ones too",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me all my bookings, the past ones too."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "list_bookings",
+        "arguments": {
+          "status": "all"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Slide 12: refund request (the customer sends it)",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "I can't make the courtroom drama on Thursday. Ask for my money back."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "request_refund",
+        "arguments": {
+          "booking": "B-2003",
+          "reason": "Can't make it"
+        }
+      }
+    ],
+    "smoke": false
+  },
+  {
+    "name": "Cancel one booking (the customer confirms)",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Cancel my concert film booking."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "cancel_booking",
+        "arguments": {
+          "booking": "B-2002"
+        }
+      }
+    ],
+    "smoke": false
+  },
+  {
+    "name": "Ambiguous: which booking? Ask instead of guessing",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Cancel my booking."
+      }
+    ],
+    "expectedCall": [],
+    "smoke": false
+  }
+]

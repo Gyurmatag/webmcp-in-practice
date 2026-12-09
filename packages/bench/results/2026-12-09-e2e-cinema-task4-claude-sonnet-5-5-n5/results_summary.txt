@@ -1,0 +1,33 @@
+Versions
+  Chrome           Google Chrome for Testing 159.0.8154.6
+  Playwright       1.65.2
+  Playwright MCP   0.0.86
+  webmcp-evals     0.1.1
+  Claude Code CLI  2.1.339
+  Model            claude-sonnet-5-5
+  WebMCP spec      webmachinelearning/webmcp@818b5c0492a8 (2026-12-08T10:52:16Z)
+  Node             v26.3.0
+  App commit       b2e8a81
+
+task  mode            success   tokens(med)  time(med)  model calls(med)  cost(med)  used page tools
+1     webmcp          5/5            90,269     11.5 s                 6     $0.091  5/5
+2     webmcp          5/5           107,971     11.8 s                 6     $0.119  5/5
+3     webmcp          5/5           108,049     12.4 s                 6     $0.116  5/5
+4     webmcp          5/5           108,029     13.4 s                 6     $0.112  5/5
+5     webmcp          5/5           108,088       12 s                 6     $0.112  5/5
+6     webmcp          5/5           154,063     14.7 s                 8     $0.113  5/5
+7     webmcp          5/5            91,951     12.3 s                 6     $0.094  5/5
+8     webmcp          5/5            90,711     12.1 s                 6     $0.092  5/5
+9     webmcp          5/5           108,033     11.9 s                 6     $0.111  5/5
+10    webmcp          5/5            90,243     12.3 s                 6     $0.090  5/5
+11    webmcp          5/5            90,347     12.4 s                 6     $0.091  5/5
+12    webmcp          5/5            91,902     12.5 s                 6     $0.094  5/5
+13    webmcp          5/5            90,182     12.1 s                 6     $0.092  5/5
+14    webmcp          5/5           108,084     12.8 s                 6     $0.127  5/5
+15    webmcp          5/5            90,192     12.7 s                 6     $0.090  5/5
+16    webmcp          5/5            91,979     12.4 s                 6     $0.092  5/5
+17    webmcp          5/5           108,106     12.2 s                 6     $0.113  5/5
+18    webmcp          5/5            91,958     12.2 s                 6     $0.094  5/5
+19    webmcp          5/5           124,663     12.3 s                 7     $0.115  5/5
+20    webmcp          5/5           107,990       12 s                 6     $0.112  5/5
+all   webmcp          100/100        92,669     12.3 s                 6     $0.097  100/100

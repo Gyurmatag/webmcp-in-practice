@@ -1,0 +1,86 @@
+{
+  "tools": [
+    {
+      "name": "find_seats",
+      "description": "Find the best free seats for a group at one show and highlight them on its seat map. Use it before hold_seats. Returns up to three options; it does not hold or book anything.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "film": {
+            "type": "string",
+            "description": "Film title, e.g. \"Space drama\""
+          },
+          "when": {
+            "type": "string",
+            "description": "The show's day and time, e.g. \"Friday 20:00\""
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "How many seats"
+          },
+          "together": {
+            "type": "boolean",
+            "description": "Seats side by side. Default: true"
+          },
+          "area": {
+            "type": "string",
+            "enum": [
+              "front",
+              "middle",
+              "back"
+            ],
+            "description": "Part of the hall: front (rows A–D), middle (E–H) or back (I–L). Default: anywhere"
+          }
+        },
+        "required": [
+          "film",
+          "when",
+          "count"
+        ]
+      }
+    },
+    {
+      "name": "find_showtimes",
+      "description": "Find when films are on this week (Mon 7 – Sun 13 Dec) and how many seats each show has left. Use it for \"what's on\" questions or to find a show with enough free seats. For the best seats in one show, use find_seats.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "film": {
+            "type": "string",
+            "description": "Film title, e.g. \"Space drama\". Default: all films"
+          },
+          "when": {
+            "type": "string",
+            "description": "e.g. \"Friday evening\", \"tonight\", \"this weekend\", \"Sat 12 Dec\". Default: today to Sunday"
+          },
+          "seats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Only shows with at least this many free seats"
+          }
+        }
+      }
+    },
+    {
+      "name": "list_bookings",
+      "description": "List the customer's bookings: booking id, film, day, time and seats. Use it to find the booking to cancel or to ask a refund for.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "past",
+              "all"
+            ],
+            "description": "Default: upcoming"
+          }
+        }
+      }
+    }
+  ]
+}

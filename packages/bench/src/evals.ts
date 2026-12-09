@@ -1,6 +1,7 @@
 /**
- * Tool evals in Chrome's format (slide 37), run with Chrome Labs' webmcp-evals (pinned, experimental).
- * Each file in evals/ belongs to one page: four of the dispatch board, one of the bank's loan application.
+ * Tool evals in Chrome's format (slide 31), run with Chrome Labs' webmcp-evals (pinned, experimental).
+ * Each file in evals/ belongs to one page: three of the cinema, four of the dispatch board, one of the bank's loan
+ * application.
  *
  *   node src/evals.ts smoke     no model, no key: starts prod servers with fresh databases and runs every expected
  *                               call on the live page. Cases marked "smoke": false are skipped: they wait for a human
@@ -34,6 +35,9 @@ const PAGES: Record<string, { app: AppName; route: string }> = {
   'job-1042': { app: 'dispatch', route: '/jobs/1042' },
   team: { app: 'dispatch', route: '/team' },
   'bank-loan': { app: 'bank', route: '/loans/apply' },
+  'cinema-home': { app: 'cinema', route: '/' },
+  'cinema-show': { app: 'cinema', route: '/shows/S-1062' },
+  'cinema-bookings': { app: 'cinema', route: '/bookings' },
 };
 const PORTS: Record<AppName, number> = { dispatch: 3395, bank: 3396, cinema: 3397 };
 
