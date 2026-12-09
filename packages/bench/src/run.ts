@@ -33,6 +33,8 @@ export interface BenchOptions {
   resume: boolean;
   claudeBin: string;
   maxBudgetUsd?: number;
+  /** Claude Code's default tool search instead of every tool upfront (#27; off by default, as on 8 Dec). */
+  toolSearch?: boolean;
   appPort: number;
   cdpPort: number;
   quiet?: boolean;
@@ -90,8 +92,14 @@ export async function runBench(options: BenchOptions): Promise<{ records: RunRec
 
   if (!o.resume && fs.existsSync(resultsCsv)) throw new Error(`${resultsCsv} exists; pass --resume to continue it or choose another --out`);
   const metaPath = path.join(outDir, 'meta.json');
-  if (fs.existsSync(metaPath) && (JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { app?: string }).app !== profile.app)
-    throw new Error(`${outDir} holds results of another app; choose another --out`);
+  if (fs.existsSync(metaPath)) {
+    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as { app?: string; sessions?: { tool_search?: boolean | null }[] };
+    if (meta.app !== profile.app) throw new Error(`${outDir} holds results of another app; choose another --out`);
+    // One folder, one tool-search setting: a resumed run must not mix them (folders from before the flag count as off)
+    const last = meta.sessions?.at(-1);
+    if (o.agent === 'claude' && last && last.tool_search !== null && Boolean(last.tool_search) !== Boolean(o.toolSearch))
+      throw new Error(`${outDir} holds runs with tool search ${last.tool_search ? 'on: pass' : 'off: drop'} --tool-search, or choose another --out`);
+  }
   const done = new Set(readCsv(resultsCsv).map((r) => `${r.task}|${r.mode}|${r.run}`));
 
   const items: Item[] = [];
@@ -243,6 +251,7 @@ async function runOne(o: BenchOptions, profile: BenchProfile, item: Item, server
               logPath: path.join(o.outDir, 'runs', `${id}.stream.jsonl`),
               timeoutMs: o.timeoutMs,
               maxBudgetUsd: o.maxBudgetUsd,
+              toolSearch: o.toolSearch,
             })
         : profile.scripted(o.agent, facts);
 
@@ -295,6 +304,7 @@ function writeMeta(o: BenchOptions, profile: BenchProfile, outDir: string, facts
     agent: o.agent,
     model: o.agent === 'claude' ? o.model : null,
     effort: o.effort ?? 'default',
+    tool_search: o.agent === 'claude' ? Boolean(o.toolSearch) : null,
     n: o.n,
     tasks: o.tasks,
     modes: o.modes.map((m) => `${m} = ${MODE_LABEL[m]}`),

@@ -13,13 +13,18 @@ export interface ClaudeOptions {
   logPath: string;
   timeoutMs: number;
   maxBudgetUsd?: number;
+  /**
+   * Claude Code's default tool search (#27): ENABLE_TOOL_SEARCH unset and ToolSearch available, so MCP tools are
+   * deferred. Off by default: every tool definition upfront, as in the benchmark of 8 Dec.
+   */
+  toolSearch?: boolean;
 }
 
 /**
  * A clean environment for the headless agent: nothing inherited from a surrounding Claude Code session
  * (effort, telemetry, host sockets), so the run is the same from a terminal and from inside an agent.
  */
-export function agentEnv(): NodeJS.ProcessEnv {
+export function agentEnv({ toolSearch = false }: { toolSearch?: boolean } = {}): NodeJS.ProcessEnv {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
     if (key === 'CLAUDE_CODE_OAUTH_TOKEN' || key === 'CLAUDE_CONFIG_DIR') continue;
@@ -29,11 +34,12 @@ export function agentEnv(): NodeJS.ProcessEnv {
   env.MCP_TOOL_TIMEOUT = '120000';
   // Every tool definition in the context from the first turn, in both modes: no deferred tools (tool search), so
   // the page tools Playwright MCP adds in mode B (tools/list_changed) reach the model directly, like its own tools.
-  env.ENABLE_TOOL_SEARCH = 'false';
+  // With toolSearch the variable stays unset: Claude Code's default.
+  if (!toolSearch) env.ENABLE_TOOL_SEARCH = 'false';
   return env;
 }
 
-export function claudeArgs(o: Pick<ClaudeOptions, 'model' | 'effort' | 'prompt' | 'mcpConfigPath' | 'maxBudgetUsd'>): string[] {
+export function claudeArgs(o: Pick<ClaudeOptions, 'model' | 'effort' | 'prompt' | 'mcpConfigPath' | 'maxBudgetUsd' | 'toolSearch'>): string[] {
   return [
     '-p', o.prompt,
     '--output-format', 'stream-json',
@@ -42,9 +48,10 @@ export function claudeArgs(o: Pick<ClaudeOptions, 'model' | 'effort' | 'prompt' 
     ...(o.effort ? ['--effort', o.effort] : []),
     '--mcp-config', o.mcpConfigPath,
     '--strict-mcp-config',
-    // No built-in tools (no Bash, no WebFetch): the browser is the only way to the app.
-    '--tools', '',
-    '--allowedTools', `mcp__${SERVER_NAME}`,
+    // No built-in tools (no Bash, no WebFetch): the browser is the only way to the app. With toolSearch, only
+    // ToolSearch: left out of --tools, Claude Code loads MCP tools upfront.
+    '--tools', o.toolSearch ? 'ToolSearch' : '',
+    '--allowedTools', o.toolSearch ? `mcp__${SERVER_NAME},ToolSearch` : `mcp__${SERVER_NAME}`,
     '--permission-mode', 'dontAsk',
     // No user or project settings, plugins, skills, hooks or CLAUDE.md in the agent's context.
     '--setting-sources', '',
@@ -80,7 +87,7 @@ const promptTokens = (u: Usage) => (u.input_tokens ?? 0) + (u.cache_read_input_t
 export async function runClaude(o: ClaudeOptions): Promise<AgentOutcome> {
   const started = Date.now();
   const log = fs.createWriteStream(o.logPath);
-  const child = spawn(o.bin, claudeArgs(o), { cwd: o.cwd, env: agentEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(o.bin, claudeArgs(o), { cwd: o.cwd, env: agentEnv({ toolSearch: o.toolSearch }), stdio: ['ignore', 'pipe', 'pipe'] });
 
   const toolCalls: string[] = [];
   const apiCalls = new Map<string, Usage>();

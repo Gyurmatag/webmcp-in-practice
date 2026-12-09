@@ -13,6 +13,7 @@
     "evals:schemas": "node src/evals.ts schemas",
     "evals:local": "node src/evals.ts local",
     "summary": "node src/summarize.ts",
+    "cache-report": "node src/cache-report.ts",
     "record": "node src/record/assets.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

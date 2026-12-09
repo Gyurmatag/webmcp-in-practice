@@ -27,6 +27,8 @@ Usage: pnpm bench [options]
   --no-build            reuse the existing production build of the app
   --agent <kind>        claude (default) | oracle | noop | saboteur (scripted, no model calls)
   --claude <bin>        Claude Code CLI to run (default: claude)
+  --tool-search         Claude Code's default tool search (MCP tools deferred, ToolSearch on); default off:
+                        every tool upfront, ENABLE_TOOL_SEARCH=false, as on 8 Dec
 `;
 
 function parseList(raw: string): number[] {
@@ -54,6 +56,7 @@ const { values } = parseArgs({
     'no-build': { type: 'boolean', default: false },
     agent: { type: 'string', default: 'claude' },
     claude: { type: 'string', default: 'claude' },
+    'tool-search': { type: 'boolean', default: false },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
@@ -83,13 +86,16 @@ try {
     model: values.model,
     effort: values.effort,
     concurrency: Number(values.concurrency),
-    outDir: values.out ? path.resolve(values.out) : path.join(RESULTS_DIR, `${date}-${profile.app}-${label}-n${n}`),
+    outDir: values.out
+      ? path.resolve(values.out)
+      : path.join(RESULTS_DIR, `${date}-${profile.app}${agent === 'claude' && values['tool-search'] ? '-tool-search' : ''}-${label}-n${n}`),
     resume: values.resume,
     timeoutMs: Number(values.timeout) * 1000,
     maxBudgetUsd: agent === 'claude' ? Number(values['max-budget-usd']) : undefined,
     headed: values.headed,
     build: !values['no-build'],
     claudeBin: values.claude,
+    toolSearch: values['tool-search'],
     appPort: 3300,
     cdpPort: 9300,
   });

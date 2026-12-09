@@ -1,0 +1,18 @@
+Versions
+  Chrome           Google Chrome for Testing 159.0.8154.6
+  Playwright       1.65.2
+  Playwright MCP   0.0.86
+  webmcp-evals     0.1.1
+  Claude Code CLI  2.1.339
+  Model            claude-sonnet-5-5
+  WebMCP spec      webmachinelearning/webmcp@818b5c0492a8 (2026-12-08T10:52:16Z)
+  Node             v26.3.0
+  App commit       b2d22ab
+
+task  mode            success   tokens(med)  time(med)  model calls(med)  cost(med)  used page tools
+4     ui_automation   5/5           175,707     15.7 s                 9     $0.095  0/5
+4     webmcp          5/5           108,020     12.6 s                 6     $0.113  5/5
+8     ui_automation   5/5           104,399     11.2 s                 7     $0.058  0/5
+8     webmcp          5/5           111,589     12.3 s                 7     $0.137  5/5
+all   ui_automation   10/10         139,398     13.2 s                 8     $0.076  0/10
+all   webmcp          10/10         111,522     12.5 s                 7     $0.137  10/10

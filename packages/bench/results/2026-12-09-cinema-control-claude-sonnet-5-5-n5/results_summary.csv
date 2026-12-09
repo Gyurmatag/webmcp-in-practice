@@ -1,0 +1,7 @@
+task,mode,runs,successes,success_rate,median_input_tokens,median_output_tokens,median_total_tokens,median_duration_ms,median_model_calls,median_turns,median_cost_usd,total_cost_usd,runs_using_page_tools
+4,ui_automation,5,5,1,174768,918,175707,15673,9,12,0.09537,0.4793,0
+4,webmcp,5,5,1,107378,679,108020,12582,6,7,0.11295,0.6205,5
+8,ui_automation,5,5,1,103634,742,104399,11223,7,8,0.057508,0.284,0
+8,webmcp,5,5,1,110931,635,111589,12330,7,7,0.137153,0.7603,5
+all,ui_automation,10,10,1,138575,838,139398,13218,8,10,0.075902,0.7633,0
+all,webmcp,10,10,1,110911,647,111522,12456,7,7,0.136618,1.3808,10

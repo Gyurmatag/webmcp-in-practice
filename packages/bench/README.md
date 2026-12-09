@@ -59,6 +59,12 @@ in `-p` mode (code.claude.com/docs/en/mcp, "Dynamic tool updates"); the harness 
 (`ENABLE_TOOL_SEARCH=false`) so every tool definition is in context, in both modes. Until the agent's first look
 at the page, B has the same 25 tools as A.
 
+`--tool-search` runs with Claude Code's default tool search instead (`ToolSearch` on, MCP tools deferred; its calls
+count in `turns` and `tool_calls`). Its default folder ends in `-tool-search-<model>-n<N>`, and a folder never mixes
+the two settings. `pnpm --filter bench cache-report <folder> [--tasks 4,8] [--md]` reports, per task and mode, cache
+reads and writes, cache breaks per run (a call that reuses less than the previous call left in the cache) and
+ToolSearch calls, from the runs' stream logs (kept locally, not in git).
+
 The agent is `claude -p` (stream-json) in an empty temp folder with `--strict-mcp-config`, no built-in tools
 (no Bash, no WebFetch), no user or project settings, plugins, skills or CLAUDE.md, and a clean environment.
 The browser is its only way to the app.
