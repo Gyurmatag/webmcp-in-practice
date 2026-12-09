@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Manrope } from 'next/font/google';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { DemoNotice } from '@/components/DemoNotice';
 import { Header } from '@/components/Header';
 import { RoleProvider } from '@/components/RoleContext';
 import { ToastProvider } from '@/components/Toasts';
@@ -24,6 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen">
         <RoleProvider role={user.role}>
           <ToastProvider>
+            <DemoNotice />
             <Header />
             <div className="min-w-0">{children}</div>
             <ConfirmDialog />

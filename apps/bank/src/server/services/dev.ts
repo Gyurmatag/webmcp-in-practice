@@ -1,5 +1,5 @@
 import 'server-only';
-import { getDb, resetDatabase } from '../db';
+import { getDb, localDb, resetDatabase } from '../db';
 import { forbidden } from '../errors';
 import { accountsSummary } from './accounts';
 import { listCards } from './cards';
@@ -11,7 +11,7 @@ export function assertDevEndpoints() {
 }
 
 export function resetDemoData() {
-  resetDatabase(getDb().raw);
+  resetDatabase(localDb().raw);
 }
 
 /** A DB probe: what changed, without trusting the agent's word. */

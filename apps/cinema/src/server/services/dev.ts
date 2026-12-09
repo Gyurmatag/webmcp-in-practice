@@ -1,5 +1,5 @@
 import 'server-only';
-import { getDb, resetDatabase } from '../db';
+import { getDb, localDb, resetDatabase } from '../db';
 import { forbidden } from '../errors';
 
 /** Dev-only endpoints (CINEMA_DEV_ENDPOINTS=1): reset the seed, and a DB probe for tests and the benchmark. */
@@ -8,7 +8,7 @@ export function assertDevEndpoints(): void {
 }
 
 export function reset(): { ok: true } {
-  resetDatabase(getDb().raw);
+  resetDatabase(localDb().raw);
   return { ok: true };
 }
 
