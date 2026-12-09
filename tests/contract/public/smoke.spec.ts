@@ -77,19 +77,24 @@ for (const [app, base] of [
   ['bank', BANK],
 ] as const) {
   test(`${app}: without the visitor cookie the Worker answers itself; robots.txt disallows all`, async ({ playwright }) => {
-    const http = await playwright.request.newContext({ baseURL: base });
+    // A fresh request context per check: a context keeps the cookie a 307 sets, and these must go without one
+    const fresh = () => playwright.request.newContext({ baseURL: base });
+    const http = await fresh();
     const page = await http.get('/', { maxRedirects: 0 });
     expect(page.status()).toBe(307);
     expect(page.headers()['location']).toBe(`${base}/`);
     expect(page.headers()['set-cookie']).toMatch(/^__Host-demo_visitor=[0-9a-f-]{36}; Path=\/; HttpOnly; Secure; SameSite=Lax$/);
     expect(page.headers()['x-robots-tag']).toBe('noindex, nofollow');
-    const post = await http.post('/api/holds', { data: {}, maxRedirects: 0 });
+    const poster = await fresh();
+    const post = await poster.post('/api/holds', { data: {}, maxRedirects: 0 });
     expect(post.status()).toBe(403);
     expect(post.headers()['set-cookie']).toBeUndefined();
+    // The zone may prepend Cloudflare's managed robots.txt; ours is the last group
     const robots = await http.get('/robots.txt', { maxRedirects: 0 });
     expect(robots.status()).toBe(200);
-    expect(await robots.text()).toContain('Disallow: /');
+    expect((await robots.text()).trimEnd()).toMatch(/User-agent: \*\nDisallow: \/$/);
     await http.dispose();
+    await poster.dispose();
   });
 }
 
