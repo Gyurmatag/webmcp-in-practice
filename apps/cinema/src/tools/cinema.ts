@@ -137,7 +137,8 @@ export const cancelBooking = {
   name: 'cancel_booking',
   description:
     "Cancel one of the customer's upcoming bookings and free its seats, once the customer confirms in the page. " +
-    'If they keep it, the booking stays as it is.',
+    'If they keep it, the booking stays as it is. ' +
+    'When the customer asks for a refund rather than a cancellation, use request_refund instead: the refund form on My bookings (/bookings).',
   inputSchema: {
     type: 'object',
     properties: {
