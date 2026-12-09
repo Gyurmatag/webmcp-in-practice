@@ -235,7 +235,6 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
   const [phoneCode, setPhoneCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const toast = useToast();
   const by = (step: number) => app.filled_by_assistant.includes(step);
 
   useEffect(() => {
@@ -329,8 +328,8 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
             try {
               const result = await loans.submit(code.trim());
               dialog.current?.close();
-              toast({ tone: 'success', title: `Application ${result.id} submitted`, body: result.message });
-              onSubmitted(result);
+              onSubmitted(result); // the "Application submitted" panel says it; no toast on top
+
             } catch (err) {
               setError(err instanceof Error ? err.message : String(err));
             } finally {

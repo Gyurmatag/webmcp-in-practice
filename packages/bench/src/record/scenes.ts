@@ -67,6 +67,8 @@ export async function bankApp(port: number, work: string): Promise<App> {
 }
 
 /** Fresh database, a fresh Chrome (WebMCP on) at `start`, a Playwright MCP client; records while `body` runs. */
+const HIDE_SCROLLBAR = `{ const st = document.createElement('style'); st.textContent = 'html { scrollbar-width: none; }'; document.head.append(st); }`;
+
 export async function recordScene(app: App, start: string, captureDir: string, cdpPort: number, body: (s: Scene) => Promise<void>): Promise<void> {
   await app.reset();
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-scene-'));
@@ -82,9 +84,16 @@ export async function recordScene(app: App, start: string, captureDir: string, c
     await client.connect(new StdioClientTransport({ command: mcp.command, args: mcp.args, stderr: 'ignore' }));
     // 1440 wide and 836 high, so the frame plus the 64 px caption band is 1440×900; rendered at 2x for crisp text.
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 836, deviceScaleFactor: 2, mobile: false });
+    // No scrollbar in the clips. Emulation.setScrollbarsHidden doesn't hide the overlay scrollbar a scroll brings up,
+    // so a style on the root does it, in this document and every one the scene navigates to. Only the bar changes.
+    await page.send('Emulation.setScrollbarsHidden', { hidden: true });
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `document.addEventListener('DOMContentLoaded', () => { ${HIDE_SCROLLBAR} })` });
+    await page.evaluate(HIDE_SCROLLBAR);
 
     await sleep(800); // fonts, relayout and the first paint
-    const capture = await ScreenCapture.start(chrome.cdpUrl, (u) => u.startsWith(app.base), captureDir, { quality: 85, everyNthFrame: 2 });
+    // Every compositor frame. With every 2nd, a change that paints only once (the header's activity label going away,
+    // the end of a fade) can be dropped, and the clip shows the state before it until something else repaints.
+    const capture = await ScreenCapture.start(chrome.cdpUrl, (u) => u.startsWith(app.base), captureDir, { quality: 85, everyNthFrame: 1 });
     capture.who = 'human';
 
     const click = async (finder: string) => {
@@ -254,7 +263,10 @@ export async function loanScript(s: Scene, files: { payslips: string; contract: 
     await s.clickSel('[data-testid="next"]');
     const r = await pending;
     if (r.isError) throw new Error(`${name}: ${r.text}`);
-    s.say(`→ ${r.text.split('\n').find((l) => /saved/i.test(l))?.split('.')[0] ?? `${label} saved`}`);
+    // The result's first sentence, without the quotes of the JSON string around it. Split on ". " only, so
+    // "APR 11.2%" stays whole.
+    const line = r.text.split('\n').find((l) => /saved/i.test(l))?.trim().replace(/^"/, '');
+    s.say(`→ ${line?.split(/\.(?:\s|"?$)/)[0] ?? `${label} saved`}`);
     await sleep(1800);
   };
 

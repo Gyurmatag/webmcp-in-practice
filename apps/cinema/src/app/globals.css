@@ -137,6 +137,8 @@
   html {
     @apply font-sans;
     color-scheme: light;
+    /* Anything scrolled into view (links, focus, scrollIntoView) clears the sticky navy header. */
+    scroll-padding-top: 5rem;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

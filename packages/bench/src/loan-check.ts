@@ -95,6 +95,11 @@ try {
   }
   assertMode('B', await waitForApp(cdpUrl, 'B', BASE + START));
   const customer = (await CdpPage.open(cdpUrl, (u) => u.startsWith(BASE + START)))!;
+  // Chrome delivers no input to a hidden page: a covered or minimized window, or a sleeping display, makes the
+  // customer's clicks vanish. Say so, and emulate focus (as Playwright does) so the check still tests the app.
+  if ((await customer.evaluate<string>('document.visibilityState')) === 'hidden')
+    console.log('info the demo window is hidden (covered, minimized or the display is asleep); emulating focus for the clicks');
+  await customer.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const mcp = mcpServer('B', cdpUrl, work);
   await client.connect(new StdioClientTransport({ command: mcp.command, args: mcp.args, stderr: 'ignore' }));
   console.log(`## Demo 2 dry run through Playwright MCP · ${version}${ATTACH_CDP ? ` · attached to ${cdpUrl}` : ''}\n`);

@@ -10,6 +10,7 @@ test('cinema-showtimes: today\'s programme', async ({ page }) => {
 test('cinema-show-suggested: find_seats lights up two pairs on the seat map', async ({ page }) => {
   await page.goto(`/shows/${LIVE_SHOW}`);
   await page.webmcp.callTool('find_seats', { count: 2, area: 'middle' });
+  await expect(page.getByTestId('agent-activity')).toHaveCount(0); // the calls are done: no "is using …"
   await shoot(page, 'cinema-show-suggested');
 });
 
@@ -18,6 +19,7 @@ test('cinema-show-held: hold_seats held F9–F10; Confirm is the customer\'s', a
   await page.webmcp.callTool('find_seats', { count: 2, area: 'middle' });
   await page.webmcp.callTool('hold_seats', { show: LIVE_SHOW, seats: ['F9', 'F10'] });
   await expect(page.getByText('Held by your assistant', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('agent-activity')).toHaveCount(0); // the calls are done: no "is using …"
   await shoot(page, 'cinema-show-held');
 });
 
@@ -25,6 +27,9 @@ test('cinema-refund-filled: request_refund filled the form; Send request waits f
   await page.goto('/bookings');
   const call = page.webmcp.callTool('request_refund', { booking: 'B-2003', reason: "Can't make it" }).catch(() => null);
   await waitForToolSubmit(page.getByTestId('send-refund'));
+  // Chrome scrolled Send request into view, which leaves a booking row half under the header. Start at the last
+  // upcoming booking instead (its title just under the header), with Send request still in view.
+  await page.locator('[data-booking="B-2004"]').evaluate((row) => window.scrollBy(0, row.getBoundingClientRect().top - 40));
   await shoot(page, 'cinema-refund-filled');
   await page.getByTestId('send-refund').click();
   await call;
@@ -70,6 +75,7 @@ test.describe('next to DevTools (885×900)', () => {
     await page.goto(`/shows/${LIVE_SHOW}`);
     await page.webmcp.callTool('hold_seats', { show: LIVE_SHOW, seats: ['F9', 'F10'] });
     await expect(page.getByText('Held by your assistant', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('agent-activity')).toHaveCount(0); // the calls are done: no "is using …"
     await shoot(page, 'cinema-show-held-885');
   });
 });

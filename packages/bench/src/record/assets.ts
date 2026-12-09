@@ -99,7 +99,7 @@ if (only.has('demo1') || only.has('hook')) {
           poster: poster('backup-demo1.mp4'),
           format: 'mp4',
           layout: 'side-by-side',
-          title: 'Same task, two ways: two seats together for Friday 20:00, held',
+          title: 'Same task, two ways: hold two seats together for Friday 20:00',
           subtitle: `Replay of two real benchmark runs · ${model} · same prompt, same Playwright MCP · ${date}`,
           footer:
             "Replay: each agent's recorded browser tool calls, sent again at their original times to a fresh app (same seed); pauses are the model thinking.\n" +
