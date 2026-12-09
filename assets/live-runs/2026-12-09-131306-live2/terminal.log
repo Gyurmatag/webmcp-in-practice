@@ -1,0 +1,48 @@
+   0.00  
+   0.00  ▸ pnpm demo:chrome
+   0.00  The demo Chrome (WebMCP on) is already open (remote debugging on :9240). pnpm demo:reset brings its tabs back to the start; --restart reopens it.
+   0.00  
+   0.00  ▸ pnpm demo:tile --restore
+   0.00  ok   UI-automation Chrome (WebMCP off): 1440×900 at 80,93
+   0.00  ok   demo Chrome (WebMCP on): 1440×900 at 0,33
+   0.00  
+   0.00  ▸ pnpm demo:reset
+   0.00  ok   cinema (:3000) reseeded
+   0.00  ok   bank (:3001) reseeded
+   0.00  ok   cinema (UI automation) (:3002) reseeded
+   0.00  ok   demo Chrome (WebMCP on): cookies cleared, 5 app tab(s) reloaded
+   0.00  ok   UI-automation Chrome (WebMCP off): cookies cleared, 1 app tab(s) reloaded
+   0.00  
+   0.00  ▸ Agents
+   0.00  
+   0.00  claude-sonnet-5-5, the agent starts now
+   0.05  
+   3.19  WebMCP    3.2s  tabs {action: "list"}
+   3.87  WebMCP    3.9s  snapshot
+   4.47  WebMCP    4.5s  calculate_installment
+   4.47                  error: <tool_use_error>Error: No such tool available: mcp__browser__calculate_installment</tool_use_error>
+   5.45  WebMCP    5.5s  calculate_installment {amount: 3000000, term_months: 48, product: "car"}
+   7.60  WebMCP    7.6s  loan_details {amount: 3000000, term_months: 48, purpose: "car"}
+   7.60                  waiting for your click (30 s)
+  10.29                  clicked after 2.7 s
+  10.82  WebMCP   10.8s  snapshot
+  12.49  WebMCP   12.5s  personal_details {full_name: "Demo customer", date_of_birth: "1988-04-12", address: "Example utca 12, 1111 Budapest"…}
+  12.49                  waiting for your click (30 s)
+  15.19                  clicked after 2.7 s
+  17.64  WebMCP   17.6s  snapshot {depth: 1}
+  19.00  WebMCP   19.0s  income_details {employer: "Employer 1207", employment_type: "permanent", net_monthly_income: 720000, monthly_oblig…}
+  19.00                  waiting for your click (30 s)
+  19.03  WebMCP   19.0s  list_missing_documents
+  21.69                  clicked after 2.7 s
+  26.26  WebMCP   26.3s  done  The car loan would cost you **75,944 HUF a month**. That's under your 80,000 limit, so I started the applicat…
+  26.88  
+  26.89  WebMCP   25.5 s    10 model calls     164,625 tokens
+  26.89  
+  26.89  Streams: .demo/go/2026-12-09-131306-live2/
+  26.90  
+  28.90  Customer  uploads payslips.pdf
+  30.58  Customer  uploads dealer-quote.pdf
+  33.28  Customer  clicks Continue to review
+  33.44  Customer  Review and sign is on screen. Signing is the customer's.
+  34.95  
+  34.95  Application LA-1001: draft, on step 5 of 5 (Review and sign). Nothing is signed: signing is the customer's.

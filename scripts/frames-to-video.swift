@@ -366,7 +366,11 @@ func renderSingle(_ cv: Canvas, outMs: Double) {
             right -= cv.textWidth(badge, font(17)) + 24
         }
         if t >= end, let done = pane.doneText {
-            cv.pill(done, x: 28, y: fh + bandH / 2 - 22, font(20, bold: true), fg: WHITE, bg: GREEN, padX: 18, height: 44)
+            // What happens after the run (e.g. the customer's own steps): a second row under the done card
+            let after = (pane.toolLog ?? false) ? src.lastEvent(at: t).1.flatMap { $0.t > end ? $0 : nil } : nil
+            let shift: CGFloat = after == nil ? 0 : 30
+            cv.pill(done, x: 28, y: fh + bandH / 2 - 22 - shift, font(20, bold: true), fg: WHITE, bg: GREEN, padX: 18, height: 44)
+            if let ev = after { drawCaption(cv, ev.text, x: 28, center: fh + bandH / 2 + shift + 4, maxWidth: right - 28) }
         } else if pane.toolLog ?? false, let ev = src.lastEvent(at: t).1 {
             drawCaption(cv, ev.text, x: 28, center: fh + bandH / 2, maxWidth: right - 28)
         }

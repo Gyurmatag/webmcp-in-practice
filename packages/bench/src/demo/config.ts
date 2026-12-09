@@ -34,7 +34,8 @@ export const LIVE_SHOW = 'S-1062';
 
 /** What György asks in the live demos (DEMO.md §3 and §4). Live demo 1 is benchmark task 4, word for word. */
 export const LIVE1_PROMPT = 'Find two seats together for the space drama on Friday at 20:00, in the middle rows, and hold them.';
-export const LIVE2_PROMPT = "I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start the application.";
+export const LIVE2_PROMPT =
+  "I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start the application and fill in what you can from my profile. I'll check each step and click Next.";
 
 export const url = (port: number, route = '') => `http://localhost:${port}${route}`;
 

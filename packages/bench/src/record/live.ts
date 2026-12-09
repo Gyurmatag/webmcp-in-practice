@@ -12,7 +12,10 @@
  * in assets/live-runs/ with the terminal log, so each video says which run it is.
  *
  *   node src/record/live.ts demo1   →  assets/demo1-live.mp4 and assets/hook-ui-automation-live.mp4 (its UI side)
- *   node src/record/live.ts demo2   →  assets/demo2-live.mp4
+ *   node src/record/live.ts demo2   →  assets/demo2-live-full.mp4 (#35: the agent fills steps 1 to 3, then the harness,
+ *                                      as the customer, uploads the documents and opens Review and sign; lines that
+ *                                      start with "Customer" show in the band after the agent's done card)
+ *                                      (a take recorded before #35 renders as assets/demo2-live.mp4)
  *   node src/record/live.ts --render <take.json>   lays out a recorded take again (no model, no browser)
  *
  * Needs pnpm demo:start and both demo Chromes (pnpm demo:chrome, pnpm demo:chrome:ui), as the live demos do.
@@ -36,6 +39,8 @@ interface Take {
   runId: string;
   zero: number;
   score: Partial<Record<Side, Score>>;
+  /** Demo 2 since #35: the run goes on to Review and sign (the customer's part after the agent). */
+  full?: boolean;
 }
 
 const saved = process.argv[2] === '--render' ? (JSON.parse(fs.readFileSync(path.resolve(process.argv[3] ?? ''), 'utf8')) as Take) : undefined;
@@ -76,6 +81,7 @@ const sides: { side: Side; cdp: string; match: (u: string) => boolean }[] =
       ];
 
 let zero = saved?.zero ?? 0;
+const full = saved ? saved.full === true : demo === 'demo2';
 let runId = saved?.runId ?? '';
 const score = new Map<Side, Score>(Object.entries(saved?.score ?? {}) as [Side, Score][]);
 
@@ -196,6 +202,7 @@ if (!saved) {
     runId,
     zero,
     score: Object.fromEntries(score),
+    ...(demo === 'demo2' ? { full: true } : {}),
   };
   fs.writeFileSync(path.join(WORK, `live-${demo}-${stamp}.take.json`), JSON.stringify(take, null, 1));
   fs.writeFileSync(path.join(keep, 'take.json'), JSON.stringify(take, null, 1));
@@ -220,6 +227,12 @@ for (const s of sides) {
     if (call && t > 0 && call[1] === s.side) {
       last = /^done\b/.test(call[2]!) ? undefined : { t, text: call[2]!.trim() };
       if (last) f.events.push(last);
+      continue;
+    }
+    const customer = /^Customer {2}(.*)$/.exec(line);
+    if (customer && t > 0 && s.side === 'WebMCP') {
+      last = { t, text: `Customer: ${customer[1]!.trim()}` };
+      f.events.push(last);
       continue;
     }
     const error = /^\s+error: (.*)$/.exec(line);
@@ -286,6 +299,26 @@ if (demo === 'demo1') {
           },
         ],
         tailMs: 2000,
+      },
+      WORK,
+    ),
+  );
+} else if (full) {
+  // The agent's part ends at its done card (timer stops); the customer's part goes on until Review and sign is on screen
+  const lastCustomer = printed.filter((p) => /^Customer {2}/.test(p.line)).at(-1);
+  if (!lastCustomer) throw new Error('No "Customer" lines in terminal.log: the run did not reach the customer\'s part.');
+  results.push(
+    render(
+      {
+        out: out('demo2-live-full.mp4'),
+        poster: poster('demo2-live-full.mp4'),
+        format: 'mp4',
+        layout: 'single',
+        band: true,
+        badge: `Live model run · ${model} · real time · the customer's clicks and uploads by the harness`,
+        panes: [{ ...pane('WebMCP'), doneText: `Assistant done in ${(score.get('WebMCP')!.ms / 1000).toFixed(1)} s · ${score.get('WebMCP')!.calls} model calls` }],
+        durationMs: lastCustomer.t + 1500,
+        tailMs: 3000,
       },
       WORK,
     ),

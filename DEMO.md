@@ -83,12 +83,13 @@ are in `assets/live-runs/` (its README says which take is which). The old replay
 |---|---|---|---|
 | hook | 4 | `hook-ui-automation-live.mp4` (20.1 s) | The UI-automation agent on task 4 (the live demo 1 prompt), real time: snapshots, clicks on F9 and F10, Hold, then checks. "Seats held after 18.1 s · 10 model calls". The UI side of the demo 1 take below. |
 | 1 | 19 intro, 20 video | `demo1-live.mp4` (21.1 s) | Both agents at once, same prompt, side by side. UI automation 18.1 s, 10 model calls, 189,547 tokens, 11 browser tool calls. WebMCP 11.4 s, 5 model calls, 63,903 tokens: `tabs` (list, select), `find_seats`, `hold_seats`. Both hold F9 and F10 for Space drama, Fri 11 Dec, 20:00; nothing is booked until the customer confirms. |
-| 2 | 30 intro, 31 video | `demo2-live.mp4` (17.9 s) | The loan agent: its first `calculate_installment` call fails (it used the page's own tool name, not the client's `webmcp_` one; the real error shows), the retry gives 75,944 HUF a month, under 80,000, so `loan_details` fills step 1; the harness clicks Next as the customer; the draft LA-1001 is on step 2 of 5, nothing signed. 14.9 s, 7 model calls, 101,935 tokens. |
+| 2 | 30 intro, 31 video | `demo2-live-full.mp4` (37.9 s) | The loan agent with the #35 prompt (below), up to Review and sign. Its first `calculate_installment` call fails (it used the page's own tool name, not the client's `webmcp_` one; the real error shows); the retry gives 75,944 HUF a month, under 80,000. Then `loan_details`, `personal_details` and `income_details` fill steps 1 to 3 from the profile; after each, the harness clicks Next as the customer (2.7 s after the page asks). On step 4 the agent lists the two missing documents and hands over: "Assistant done in 25.5 s · 10 model calls" (164,625 tokens, 10 tool calls). Then the customer's part, by the harness, shown under the done card: uploads payslips.pdf and dealer-quote.pdf (made-up files), clicks Continue to review; Review and sign is on screen, nothing signed. |
 
 The earlier videos, kept for reference:
 
 | Demo | Video | What it shows |
 |---|---|---|
+| 2 | `demo2-live.mp4` (17.9 s) | Live run with the earlier prompt (ends with "start the application"): the failed first call, then 75,944 HUF, `loan_details` fills step 1, Next clicked by the harness; draft LA-1001 on step 2 of 5. 14.9 s, 7 model calls, 101,935 tokens. |
 | 1 | `backup-demo1.mp4` (18.4 s) | The same task, two ways, side by side: two real benchmark runs of task 4 replayed (8 Dec). UI automation 15.4 s, 8 model calls, 152k tokens; WebMCP 11.8 s, 6 calls, 90k. Both hold F9 and F10 for Space drama, Fri 11 Dec, 20:00. The cinema looks as it did then, before the 9 Dec design pass (a light header instead of the navy one). |
 | 2 | `backup-demo2.mp4` (63.4 s) | The loan application, a scripted replay (no model): `calculate_installment` gives 75,944 HUF a month (APR 11.2 %), `check_eligibility`, steps 1–3 filled with a Next click each, `list_missing_documents`; then the customer uploads, signs with the one-time code and submits. |
 
@@ -136,18 +137,18 @@ pnpm demo:live2 --go
 1. It opens the demo window if it is closed, puts the windows back to their normal layout if live demo 1 tiled
    them, runs `demo:reset`, and starts the agent with the prompt:
 
-   > I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start the application.
+   > I need 3 million forints for a car, over 4 years. What would I pay a month? If it's under 80,000, start the application and fill in what you can from my profile. I'll check each step and click Next.
 
-2. Expected, from three real runs on 9 Dec:
-   1. `calculate_installment` gives 75,944 HUF a month (APR 11.2 %): under 80,000.
+2. Expected, from the recorded run on 9 Dec (`demo2-live-full.mp4`; one run with this prompt so far):
+   1. `calculate_installment` gives 75,944 HUF a month (APR 11.2 %): under 80,000. (The first call may fail with
+      "No such tool available" when the model uses the page's own tool name; it retries with the right one.)
    2. `loan_details` fills step 1, the terminal prints `waiting for your click (30 s)` and **Next** glows: click it
-      (section 5).
-   3. Then the agent stops and hands over. The prompt says "start the application", and it did. In 2 of 3 runs it
-      stopped here: step 2 is prefilled from the customer's profile, and it asks you to check it and click Next
-      yourself. In 1 of 3 it also filled step 2 with `personal_details` (click Next again), then stopped before the
-      income step and asked whether the profile's income figures are current.
-   4. The terminal ends with `Application LA-1001: draft, on step 2 of 5` (or 3). Nothing is signed: signing stays
-      with the customer. Clicking Next on the prefilled step yourself is a good closing beat.
+      (section 5). The same for `personal_details` (step 2) and `income_details` (step 3): **three Next clicks**.
+   3. On step 4 (Documents) the agent lists what is missing (payslips, the dealer quote) and hands over: it cannot
+      upload files. The terminal prints `Your turn as the customer: upload the documents from .demo/documents/ …`.
+   4. **Your part:** upload `payslips.pdf` and `dealer-quote.pdf` from `.demo/documents/` (made-up files, written by
+      `demo:live2`), click **Continue to review**. Review and sign is on screen: stop there. Nothing is signed;
+      signing stays with the customer.
 
    To continue the conversation ("Yes, they're right, go on"), use the interactive `pnpm demo:agent bank` instead of
    `--go` and paste the prompt; then answer the agent's question in the terminal.
