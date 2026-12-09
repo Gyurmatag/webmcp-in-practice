@@ -25,6 +25,7 @@ test('cinema: public headers, the notice, and the page tools', async ({ browser 
   expect(response?.url()).toMatch(/^https:/);
   expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow');
   await expect(page.getByTestId('demo-notice')).toContainText("Please don't enter real personal data");
+  expect(response?.headers()['origin-trial']).toBeTruthy();
   await toolsReady(page);
   expect((await page.webmcp.tools()).map((t) => t.name)).toContain('find_showtimes');
   expect(JSON.stringify(await page.webmcp.callTool('find_showtimes', { film: 'Space drama', when: 'Friday evening' }))).toContain('S-1062');
@@ -56,6 +57,7 @@ test('bank: the notice, the page tools, and separate data per visitor', async ({
   const response = await a.page.goto('/accounts');
   expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow');
   await expect(a.page.getByTestId('demo-notice')).toContainText("Please don't enter real personal or card data");
+  expect(response?.headers()['origin-trial']).toBeTruthy();
   await toolsReady(a.page);
   expect((await a.page.webmcp.tools()).map((t) => t.name)).toContain('get_accounts');
   await b.page.goto('/cards');
@@ -69,3 +71,20 @@ test('bank: the notice, the page tools, and separate data per visitor', async ({
   await a.context.close();
   await b.context.close();
 });
+
+for (const [app, url, tool] of [
+  ['cinema', `${CINEMA}/`, 'find_showtimes'],
+  ['bank', `${BANK}/accounts`, 'get_accounts'],
+] as const) {
+  test(`${app}: stock Chrome without the WebMCP flag gets the page tools (origin trial) @stock`, async ({ browser }) => {
+    const { page, context } = await visitor(browser, url);
+    await page.goto(url);
+    await toolsReady(page);
+    const names = await page.evaluate(async () => {
+      const mc = (document as unknown as { modelContext?: { getTools(): Promise<{ name: string }[]> } }).modelContext;
+      return mc ? (await mc.getTools()).map((t) => t.name) : null;
+    });
+    expect(names).toContain(tool);
+    await context.close();
+  });
+}

@@ -13,5 +13,10 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list']],
   use: { viewport: { width: 1440, height: 900 }, trace: 'retain-on-failure' },
-  projects: [{ name: 'webmcp', use: { browserName: 'chromium', launchOptions: { args: ['--enable-features=WebMCP'] } } }],
+  projects: [
+    { name: 'webmcp', grepInvert: /@stock/, use: { browserName: 'chromium', launchOptions: { args: ['--enable-features=WebMCP'] } } },
+    // The installed Chrome, no flag: WebMCP comes from the shiwa.io origin-trial token (the Origin-Trial header).
+    // Playwright's page.webmcp needs the flag, so these tests ask document.modelContext itself.
+    { name: 'stock-chrome', grep: /@stock/, use: { browserName: 'chromium', channel: 'chrome' } },
+  ],
 });
