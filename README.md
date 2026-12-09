@@ -52,15 +52,20 @@ One week of shows (Mon 7 – Sun 13 Dec 2026, `APP_TODAY=2026-12-09`) on 4 scree
 purpose: the live demo 1 show (Space drama, Friday 20:00, `S-1062`) has few free pairs in the middle rows. Films are
 generic descriptions ("Space drama", "Family animation", …), not real titles.
 
-Each route registers its own tools (`app/**/*Tools.tsx`, `useWebMCPTools` from `packages/webmcp-kit`):
+The app registers one tool set for every page (`components/CinemaTools.tsx` in the layout, `useWebMCPTools` from
+`packages/webmcp-kit`), following Chrome's WebMCP best practices: static registration, the same definitions on every
+page, one batch per state change, all or nothing. Tools that default to the show or film on screen read it when
+called (`lib/on-screen.ts`); nothing page-specific is in a definition.
 
-| Route | Tools (signed in) | Guest |
-|---|---|---|
-| `/` | `find_showtimes`, `find_seats`, `list_bookings` (all read-only) | the same |
-| `/shows/<id>` | `find_seats`, `get_film` (read-only, untrusted content), `hold_seats` | `find_seats`, `get_film` |
-| `/bookings` | `list_bookings`, `cancel_booking` (consequential), the declarative form `request_refund` | `list_bookings` |
-| `/films/<id>` | `get_film` | `get_film` |
-| `/audit` | none: served with `Permissions-Policy: tools=()` | none |
+| State | Tools |
+|---|---|
+| Signed in, any page | `find_showtimes`, `find_seats`, `list_bookings`, `get_film` (read-only; `get_film` untrusted content), `hold_seats`, `cancel_booking` (consequential) |
+| Guest, any page | the four read-only tools |
+| `/bookings`, signed in | also the declarative form `request_refund` (with the rest, in the same change: `useToolForm`) |
+| `/audit` | none: served with `Permissions-Policy: tools=()` |
+
+`hold_seats` works from any page: it creates the hold, opens that show's seat map and returns once the hold is on
+screen, where the customer confirms it.
 
 Nothing an agent does is committed without the customer:
 - `hold_seats` creates a hold, a proposal: "Held for you, not paid. Nothing is booked until you confirm." No tool
@@ -207,10 +212,12 @@ then **Sign and submit** with the mock SCA code: a human button, never a tool).
 | `personal_details` | declarative form, no `toolautosubmit` | step 2 only | |
 | `income_details` | declarative form, no `toolautosubmit` | step 3 only | |
 
-Each step form is self-contained and registered only while its step is on screen. Its submit handler saves the step
-and, when the assistant filled it, answers the pending call with `respondWith`: what was saved and which form is on
-screen now (with the profile values to fill it with), so the agent re-lists the tools and goes on. The customer clicks
-Next every time. The read-only tools never write: an empty application is stored only at the customer's first Next.
+Each step form is self-contained and registered only while its step is on screen. A step's surface (its form and
+the four read-only tools) appears at once, on a page load and on a step change (`useToolForm`). Its submit handler
+saves the step and, when the assistant filled it, answers the pending call with `respondWith`: what was saved and
+which form is on screen now (with the profile values to fill it with), so the agent re-lists the tools and goes on.
+The customer clicks Next every time. The read-only tools never write: an empty application is stored only at the
+customer's first Next.
 
 Products (fictional, fixed rates, whole forints): **Car loan** 9.9 % nominal, 1.5 % disbursement fee, 1–20 million
 HUF; **Personal loan** 13.9 %, no fee, 0.2–10 million HUF; 12–84 months. The live demo (slide 35): "I need 3 million

@@ -25,7 +25,7 @@ export function accountsTools(ui: { openReview(url: string): void }) {
   const draftTransfer = defineTool({
     name: 'draft_transfer',
     description:
-      'Prepare a bank transfer to a saved payee for the user to review. It never sends money: it returns a plan_id and opens a review screen where the user confirms with a one-time code. Use when the user asks to pay, send or transfer money. Different values create a new plan.',
+      'Prepare a bank transfer to a saved payee for the user to review. It returns a plan_id and opens a review screen, where the user confirms with a one-time code and the money moves. Use when the user asks to pay, send or transfer money. Different values create a new plan.',
     input: DraftTransferInput,
     annotations: { consequentialHint: true },
     async execute(input, { signal }) {

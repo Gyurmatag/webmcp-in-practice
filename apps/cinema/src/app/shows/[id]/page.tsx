@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Page, PageTitle } from '@/components/common';
+import { OnScreen } from '@/components/OnScreen';
 import { formatDayLong, formatHuf } from '@/domain/calendar';
 import { ServiceError } from '@/server/errors';
 import { showDetail } from '@/server/services/catalog';
 import { openHold } from '@/server/services/holds';
 import { currentUser } from '@/server/session';
 import { SeatMap } from './SeatMap';
-import { ShowTools } from './ShowTools';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +34,7 @@ export default async function ShowPage({ params }: { params: Promise<{ id: strin
   const otherHold = hold && hold.show !== show.show ? hold : null;
   return (
     <Page>
-      <ShowTools show={show.show} film={show.film} filmId={show.film_id} when={`${show.day} ${show.time}`} />
+      <OnScreen show={show.show} film={show.film} filmId={show.film_id} when={`${show.day} ${show.time}`} />
       <PageTitle
         title={show.film}
         back={{ href: show.date ? `/?day=${show.date}` : '/', label: 'Showtimes' }}

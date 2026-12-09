@@ -88,7 +88,7 @@ export async function findSeats(user: User, input: FindSeatsInput): Promise<Seat
   const what = `${input.count} seat${input.count === 1 ? '' : 's'}${together && input.count > 1 ? ' together' : ''}`;
   let next: string;
   if (options.length) {
-    next = `To set seats aside, call hold_seats on ${page} with show ${s.show} and one option's seats. A hold is not a booking: the customer confirms it on the seat map.`;
+    next = `To set seats aside, call hold_seats with show ${s.show} and one option's seats: it opens the seat map, where the customer confirms the hold. A hold is not a booking.`;
   } else if (freeInArea >= input.count && together) {
     next = `No ${what} in the ${area ?? 'hall'}: ${freeInArea} single seats are free there, but not side by side. Try another area, together: false, or another show.`;
   } else {

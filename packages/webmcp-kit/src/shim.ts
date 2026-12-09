@@ -13,6 +13,16 @@ export function isWebMCPAvailable(): boolean {
   return typeof getModelContext()?.registerTool === 'function';
 }
 
+/**
+ * False under `Permissions-Policy: tools=()`, where registerTool rejects: such a page registers nothing. Builds whose
+ * policy list doesn't know `tools` yet count as allowed.
+ */
+export function toolsAllowed(): boolean {
+  if (typeof document === 'undefined') return false;
+  const policy = (document as Document & { featurePolicy?: { features(): string[]; allowsFeature(feature: string): boolean } }).featurePolicy;
+  return policy?.features().includes('tools') ? policy.allowsFeature('tools') : true;
+}
+
 /** Declarative forms: the SubmitEvent gains `agentInvoked` and `respondWith()`. */
 export interface AgentSubmitEvent extends SubmitEvent {
   readonly agentInvoked?: boolean;

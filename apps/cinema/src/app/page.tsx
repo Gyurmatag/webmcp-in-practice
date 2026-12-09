@@ -4,7 +4,6 @@ import { BOOKABLE_DAYS, TODAY, dayOfMonth, formatDay, weekdayShort } from '@/dom
 import type { Showtime } from '@/domain/types';
 import { films, programme } from '@/server/services/catalog';
 import { currentUser } from '@/server/session';
-import { HomeTools } from './HomeTools';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +19,6 @@ export default async function ShowtimesPage({ searchParams }: { searchParams: Pr
 
   return (
     <Page>
-      <HomeTools />
       <PageTitle title="Showtimes" subtitle={`This week, ${formatDay(BOOKABLE_DAYS[0]!)} – ${formatDay(BOOKABLE_DAYS.at(-1)!)}. Pick a time to choose your seats.`} />
 
       <nav className="mb-10 flex gap-1.5" aria-label="Day" data-testid="day-strip">

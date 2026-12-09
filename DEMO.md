@@ -112,7 +112,7 @@ pnpm demo:live1 --go
 
 3. Expected, as in the benchmark (task 4) and the rehearsal:
    - **Left, UI automation:** it navigates, snapshots and clicks seats one by one.
-   - **Right, WebMCP:** `find_seats`, then `hold_seats` on the show page.
+   - **Right, WebMCP:** `find_seats`, then `hold_seats`, which opens the show's seat map if the agent isn't there yet.
    - Both end with F9 and F10 held for Space drama, Fri 11 Dec, 20:00: "Held for you, not paid. Nothing is booked
      until you confirm."
 4. The scoreboard prints. Then **click Confirm** in the right window: that books it (the agent never does).

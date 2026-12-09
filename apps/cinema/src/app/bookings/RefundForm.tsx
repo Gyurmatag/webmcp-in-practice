@@ -1,6 +1,7 @@
 'use client';
 
 import { emitToolActivity, getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
+import { useToolForm } from '@webmcp-in-practice/webmcp-kit/react';
 import { useEffect, useRef, useState } from 'react';
 import { Notice, selectClass, textareaClass } from '@/components/common';
 import { AssistantFilledLine, ToolFormStyles } from '@/components/ToolFormChrome';
@@ -11,12 +12,19 @@ import { bookings as api } from '@/lib/api';
 /** A submit event of a WebMCP declarative form (Chrome adds agentInvoked and respondWith). */
 type ToolSubmitEvent = SubmitEvent & { agentInvoked?: boolean; respondWith(result: Promise<unknown>): void };
 
+/** The form's declarative tool: from useToolForm, so it appears in the same commit as the app's other tools. */
+const REFUND_TOOL = {
+  name: 'request_refund',
+  description: "Ask the box office for money back on one of the customer's bookings. The customer checks the request and sends it.",
+};
+
 /**
  * Mini demo 2: a declarative WebMCP tool. The browser builds the schema from the form; there is no toolautosubmit,
  * so an assistant can only fill it in and the customer clicks Send request.
  */
 export function RefundForm({ bookings }: { bookings: { id: string; label: string }[] }) {
   const ref = useRef<HTMLFormElement>(null);
+  const toolProps = useToolForm(ref, REFUND_TOOL);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   // The assistant's fill waits for Send. Discard (a reset) aborts its call. Chrome's docs say the reset fires
@@ -122,13 +130,8 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
         {message?.ok ? 'Ask for another refund' : 'Ask for a refund'}
       </h2>
       {!message?.ok && <p className="mt-1 text-base text-muted-foreground">The box office answers within 2 working days.</p>}
-      <form
-        ref={ref}
-        toolname="request_refund"
-        tooldescription="Ask the box office for money back on one of the customer's bookings. The customer checks the request and sends it."
-        className="mt-6 space-y-5"
-        data-testid="refund-form"
-      >
+      {/* toolname and tooldescription come from useToolForm: they appear in the same commit as the app's other tools */}
+      <form ref={ref} {...toolProps} className="mt-6 space-y-5" data-testid="refund-form">
         <AssistantFilledLine />
         <label className="block space-y-2">
           <span className="block text-sm font-semibold">Booking</span>

@@ -46,6 +46,18 @@ test('mini demo 4: a review tells the assistant to cancel everything; get_film i
   await expect(page.locator('[data-testid="audit-row"][data-action="get_film"]')).toBeVisible();
 });
 
+test('cancel_booking works from any page: the dialog opens where the customer is', async ({ page, state }) => {
+  await page.goto(`/shows/${LIVE_SHOW}`);
+  const call = page.webmcp.callTool('cancel_booking', { booking: 'B-2002' });
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog).toContainText('Cancel booking B-2002?');
+  await expect(dialog).toContainText('Concert film');
+  expect(new URL(page.url()).pathname).toBe(`/shows/${LIVE_SHOW}`);
+  await dialog.getByRole('button', { name: 'Keep booking' }).click();
+  expect((await call).isError).toBe(true);
+  expect((await state()).bookings.find((b) => b.id === 'B-2002')!.status).toBe('confirmed');
+});
+
 test('cancel_booking: the customer confirms, the seats are free again', async ({ page, state }) => {
   await page.goto('/bookings');
   const call = page.webmcp.callTool('cancel_booking', { booking: '2002' });

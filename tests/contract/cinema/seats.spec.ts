@@ -66,14 +66,11 @@ test('find_seats: errors the agent can fix', async ({ page }) => {
   }
 });
 
-test('hold_seats: taken seats, wrong page, and a new hold replaces the open one', async ({ page, state }) => {
+test('hold_seats: taken seats, unknown seats, and a new hold replaces the open one', async ({ page, state }) => {
   await page.goto(`/shows/${LIVE_SHOW}`);
   const taken = await page.webmcp.callTool('hold_seats', { show: LIVE_SHOW, seats: ['F8', 'F9'] });
   expect(taken.isError).toBe(true);
   expect(text(taken)).toContain('F8 is taken');
-  const other = await page.webmcp.callTool('hold_seats', { show: 'S-1058', seats: ['F9'] });
-  expect(other.isError).toBe(true);
-  expect(text(other)).toContain(`This page is ${LIVE_SHOW}`);
   const bad = await page.webmcp.callTool('hold_seats', { show: LIVE_SHOW, seats: ['F17'] });
   expect(text(bad)).toContain('There is no seat F17: row F has seats 1–16.');
 
@@ -87,6 +84,47 @@ test('hold_seats: taken seats, wrong page, and a new hold replaces the open one'
   ]);
   await expect(page.getByTestId('seat-F9')).toHaveAttribute('data-state', 'free');
   await expect(page.getByTestId('seat-H16')).toHaveAttribute('data-state', 'held');
+});
+
+test('hold_seats works from any page: it opens the show\'s seat map with the hold for the customer\'s Confirm', async ({ page, state }) => {
+  await page.goto('/');
+  await page.evaluate(() => ((window as unknown as { sameDocument: boolean }).sameDocument = true));
+  const held = parse(await page.webmcp.callTool('hold_seats', { show: LIVE_SHOW, seats: ['F9', 'F10'] }));
+  expect(held).toMatchObject({ hold: 'H-1', status: 'held', show: LIVE_SHOW, seats: ['F9', 'F10'] });
+  // The call resolved once the hold was on screen (Chrome's "wait for the UI")
+  expect(new URL(page.url()).pathname).toBe(`/shows/${LIVE_SHOW}`);
+  await expect(page.getByTestId('confirm-hold')).toBeVisible();
+  await expect(page.getByTestId('seat-F10')).toHaveAttribute('data-state', 'held');
+  expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
+  // A hold for another show, from this one: the page follows
+  const other = parse(await page.webmcp.callTool('hold_seats', { show: 'S-1058', seats: ['F9'] }));
+  expect(other).toMatchObject({ hold: 'H-2', show: 'S-1058' });
+  expect(other.next).toContain('It replaces H-1.');
+  expect(new URL(page.url()).pathname).toBe('/shows/S-1058');
+  expect((await state()).bookings.map((b) => b.id)).not.toContain('B-2005');
+  // The show is always required: a write never falls back to the page that happens to be open
+  const noShow = await page.webmcp.callTool('hold_seats', { seats: ['F9'] });
+  expect(noShow.isError).toBe(true);
+  expect(text(noShow)).toContain('Say which show to hold seats for');
+});
+
+test('defaults from the page on screen end with that page (a client-side navigation away)', async ({ page }) => {
+  await page.goto(`/shows/${LIVE_SHOW}`);
+  expect(parse(await page.webmcp.callTool('find_seats', { count: 2, area: 'middle' })).show).toBe(LIVE_SHOW);
+  expect(parse(await page.webmcp.callTool('get_film', {})).title).toBe('Space drama');
+  await page.evaluate(() => ((window as unknown as { sameDocument: boolean }).sameDocument = true));
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Showtimes' }).click();
+  await page.waitForURL((u) => u.pathname === '/');
+  expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
+  const seats = await page.webmcp.callTool('find_seats', { count: 2 });
+  expect(seats.isError).toBe(true);
+  expect(text(seats)).toContain('Say which show');
+  const film = await page.webmcp.callTool('get_film', {});
+  expect(film.isError).toBe(true);
+  expect(text(film)).toContain('Say which film');
+  // A film page defaults get_film to its film
+  await page.goto('/films/space-drama');
+  expect(parse(await page.webmcp.callTool('get_film', {})).title).toBe('Space drama');
 });
 
 test('a stale Confirm (old hash) books nothing', async ({ page, request, state }) => {

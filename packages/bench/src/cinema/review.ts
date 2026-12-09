@@ -53,7 +53,8 @@ const DIALOG_STATE = `(() => {
   return { title, assistant: /requested by your assistant/i.test(d.textContent ?? ''), buttons: d.querySelectorAll('button').length };
 })()`;
 
-const FORM = 'form[toolname="request_refund"]';
+// By test id, not toolname: without WebMCP (mode A) the form has no tool attributes (useToolForm).
+const FORM = 'form[data-testid="refund-form"]';
 const FORM_STATE = `(() => {
   const f = document.querySelector(${JSON.stringify(FORM)});
   if (!f) return null;

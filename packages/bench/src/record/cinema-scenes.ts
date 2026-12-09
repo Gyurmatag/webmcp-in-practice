@@ -60,15 +60,18 @@ export async function mini2RefundForm(s: Scene) {
   await sleep(3200);
 }
 
-/** Mini 3 (slide 15): the tools follow the page and the role. */
+/**
+ * Mini 3 (slide 15): one tool set for the whole app (Chrome's best practices). The same tools on Showtimes and on a
+ * show page; My bookings adds its refund form; signing out takes the write tools away in one change.
+ */
 export async function mini3ToolsFollowPage(s: Scene) {
   const show = async (where: string) => {
     await s.look();
     s.say(`${where}: ${(await s.tools()).join(', ')}`);
   };
   await sleep(1200);
-  await show('Showtimes registers');
-  await sleep(2600);
+  await show('Showtimes');
+  await sleep(3200);
   s.say('The customer opens Space drama, Fri 11 Dec 20:00');
   await sleep(500);
   await s.click(`document.querySelector('a[href="/shows/${SHOW}"]')`);
@@ -76,14 +79,21 @@ export async function mini3ToolsFollowPage(s: Scene) {
   // The pointer stays where the link was; move it off the seat map so no seat shows a hover outline.
   await s.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1420, y: 820 });
   await sleep(900);
-  await show('A show page registers');
+  await show('A show page: the same tools');
+  await sleep(3200);
+  s.say('The customer opens My bookings');
+  await sleep(500);
+  await s.clickText('header a', 'My bookings');
+  await s.until(`location.pathname === '/bookings' && document.querySelector('[data-testid="refund-form"][toolname]')`);
+  await sleep(900);
+  await show('My bookings adds its form');
   await sleep(3500);
   s.say('The customer signs out');
   await sleep(600);
   await s.clickText('[data-testid="role-switch"] button', 'Sign out');
   await s.until(`${byText('[data-testid="role-switch"] button', 'Sign in')}`);
   await sleep(1500);
-  await show('Guest: hold_seats is gone, only');
+  await show('Guest: read-only tools only');
   await sleep(4000);
 }
 

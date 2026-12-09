@@ -1,6 +1,7 @@
 'use client';
 
 import { type AgentSubmitEvent, toolError } from '@webmcp-in-practice/webmcp-kit';
+import { useToolForm } from '@webmcp-in-practice/webmcp-kit/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Notice, selectClass } from '@/components/common';
@@ -9,12 +10,16 @@ import { useToast } from '@/components/Toasts';
 import { AssistantFilledLine, ToolFormStyles } from '@/components/ToolFormChrome';
 import { cards } from '@/lib/api';
 
+/** The form's declarative tool: from useToolForm, so it appears in the same commit as the page's other tools. */
+const REPORT_LOST_CARD = { name: 'report_lost_card', description: 'Block a lost or stolen card.' };
+
 /**
  * Declarative WebMCP tool. The browser builds the schema from the form; there is no
  * toolautosubmit, so an agent can only fill it in. The user clicks "Block card".
  */
 export function ReportLostCardForm({ options }: { options: { id: string; label: string }[] }) {
   const ref = useRef<HTMLFormElement>(null);
+  const toolProps = useToolForm(ref, REPORT_LOST_CARD);
   const router = useRouter();
   const toast = useToast();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -50,7 +55,7 @@ export function ReportLostCardForm({ options }: { options: { id: string; label: 
   return (
     <>
     <ToolFormStyles />
-    <form ref={ref} toolname="report_lost_card" tooldescription="Block a lost or stolen card." className="space-y-5" data-testid="report-lost-card">
+    <form ref={ref} {...toolProps} className="space-y-5" data-testid="report-lost-card">
       <AssistantFilledLine>Your assistant filled this in. Check it, then block the card yourself.</AssistantFilledLine>
       <label className="block space-y-2">
         <span className="block text-sm font-semibold">Card</span>

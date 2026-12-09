@@ -30,7 +30,7 @@ async function fillRefundForm(ctx: AgentContext, values: { booking: string; reas
   const page = (await CdpPage.open(ctx.cdpUrl, (u) => u.startsWith(ctx.baseUrl)))!;
   try {
     await page.evaluate(`(() => {
-      const f = document.querySelector('form[toolname="request_refund"]');
+      const f = document.querySelector('form[data-testid="refund-form"]'); // no toolname without WebMCP
       const set = (name, value) => { const el = f.elements.namedItem(name); el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
       set('booking', ${JSON.stringify(values.booking)});
       set('reason', ${JSON.stringify(values.reason)});

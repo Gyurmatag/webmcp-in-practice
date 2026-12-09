@@ -1,22 +1,39 @@
-// Mini demo 3: the tools follow the page and the role. A guest gets the read-only tools only.
+// One app-level tool set, the same on every page (Chrome's best practices: static registration). Only state changes
+// it: the role (a guest gets the read-only tools only) and the refund form on /bookings.
 import { LIVE_SHOW, expect, signInAs, test, toolNames, toolsReady } from './fixtures';
 
 /** Chrome's recommendations (packages/webmcp-kit/src/budgets.ts). */
 const BUDGETS = { name: 30, description: 500, paramDescription: 150 };
 
+const CUSTOMER_TOOLS = ['cancel_booking', 'find_seats', 'find_showtimes', 'get_film', 'hold_seats', 'list_bookings'];
+const GUEST_TOOLS = ['find_seats', 'find_showtimes', 'get_film', 'list_bookings'];
 const SIGNED_IN = {
-  '/': ['find_seats', 'find_showtimes', 'list_bookings'],
-  [`/shows/${LIVE_SHOW}`]: ['find_seats', 'get_film', 'hold_seats'],
-  '/bookings': ['cancel_booking', 'list_bookings', 'request_refund'],
-  '/films/space-drama': ['get_film'],
+  '/': CUSTOMER_TOOLS,
+  [`/shows/${LIVE_SHOW}`]: CUSTOMER_TOOLS,
+  '/bookings': [...CUSTOMER_TOOLS, 'request_refund'].sort(),
+  '/films/space-drama': CUSTOMER_TOOLS,
 };
 const GUEST = {
-  '/': ['find_seats', 'find_showtimes', 'list_bookings'],
-  [`/shows/${LIVE_SHOW}`]: ['find_seats', 'get_film'],
-  '/bookings': ['list_bookings'],
+  '/': GUEST_TOOLS,
+  [`/shows/${LIVE_SHOW}`]: GUEST_TOOLS,
+  '/bookings': GUEST_TOOLS,
+  '/films/space-drama': GUEST_TOOLS,
 };
 
-test('signed in: each page registers its own tools', async ({ page }) => {
+/** Counts toolchange events and records the tool list each one leaves behind. */
+async function watchToolChanges(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __changes: string[] };
+    w.__changes = [];
+    const mc = (document as unknown as { modelContext?: EventTarget & { getTools(): Promise<{ name: string }[]> } }).modelContext;
+    mc?.addEventListener('toolchange', async () => {
+      w.__changes.push((await mc.getTools()).map((t) => t.name).sort().join(','));
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { __changes: string[] }).__changes);
+}
+
+test('signed in: the same tools on every page; /bookings adds its refund form', async ({ page }) => {
   for (const [path, names] of Object.entries(SIGNED_IN)) {
     await page.goto(path);
     expect(await toolNames(page), path).toEqual(names);
@@ -40,13 +57,39 @@ test('guest: read-only tools only, and the server refuses writes too', async ({ 
   }
 });
 
-test('switching to guest in the header unregisters hold_seats', async ({ page }) => {
+test('every page registers the same definitions: nothing page-specific in them', async ({ page }) => {
+  const definitions = async (path: string) => {
+    await page.goto(path);
+    await toolsReady(page);
+    return JSON.stringify((await page.webmcp.tools()).filter((t) => t.name !== 'request_refund'));
+  };
+  const home = await definitions('/');
+  for (const path of [`/shows/${LIVE_SHOW}`, '/shows/S-1058', '/bookings', '/films/space-drama']) expect(await definitions(path), path).toBe(home);
+});
+
+test('switching to guest in the header unregisters hold_seats and cancel_booking, as one change', async ({ page }) => {
+  const changes = await watchToolChanges(page);
   await page.goto(`/shows/${LIVE_SHOW}`);
-  expect(await toolNames(page)).toContain('hold_seats');
+  await toolsReady(page);
+  expect(await toolNames(page)).toEqual(CUSTOMER_TOOLS);
+  const before = (await changes()).length;
   await page.getByTestId('role-switch').getByRole('button', { name: 'Sign out' }).click();
-  await expect.poll(() => toolNames(page)).toEqual(['find_seats', 'get_film']);
+  await expect.poll(() => toolNames(page)).toEqual(GUEST_TOOLS);
   await page.getByTestId('role-switch').getByRole('button', { name: 'Sign in' }).click();
-  await expect.poll(() => toolNames(page)).toEqual(['find_seats', 'get_film', 'hold_seats']);
+  await expect.poll(() => toolNames(page)).toEqual(CUSTOMER_TOOLS);
+  // Each role change swaps only the write tools, in one batch: every list an observer saw is a whole set; the
+  // read-only tools never left
+  await expect.poll(async () => (await changes()).slice(before).at(-1)).toBe(CUSTOMER_TOOLS.join(','));
+  for (const seen of (await changes()).slice(before)) expect([GUEST_TOOLS.join(','), CUSTOMER_TOOLS.join(',')], seen).toContain(seen);
+});
+
+test('a full page load shows the whole surface at once, the refund form included', async ({ page }) => {
+  const changes = await watchToolChanges(page);
+  await page.goto('/bookings');
+  await toolsReady(page);
+  await expect.poll(() => toolNames(page)).toEqual(SIGNED_IN['/bookings']);
+  await page.waitForTimeout(300);
+  for (const seen of await changes()) expect(seen, 'a half surface was visible').toBe(SIGNED_IN['/bookings'].join(','));
 });
 
 test('annotations and Chrome\'s size budgets', async ({ page }) => {
@@ -80,10 +123,15 @@ test('annotations and Chrome\'s size budgets', async ({ page }) => {
 });
 
 test('the audit log turns page tools off with Permissions-Policy: tools=()', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const response = await page.goto('/audit');
   expect(response?.headers()['permissions-policy']).toBe('tools=()');
   await expect(page.webmcp.tools()).rejects.toThrow(/disallowed by permissions policy/);
   await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
+  // The app sees the policy and doesn't try to register (no rejected registrations, no rollback errors)
+  await page.waitForTimeout(300);
+  expect(errors).toEqual([]);
 });
 
 test('the header link to the audit log loads it afresh, so its policy applies', async ({ page }) => {
@@ -102,13 +150,20 @@ test('leaving the audit log is a full page load too: the next page has its tools
   expect(await toolNames(page)).toEqual(SIGNED_IN['/']);
 });
 
-test('a client-side route change swaps the tools: / to a show page', async ({ page }) => {
+test('a client-side route change keeps the tools: / to a show page, no toolchange', async ({ page }) => {
+  const changes = await watchToolChanges(page);
   await page.goto('/?day=2026-12-11');
+  await toolsReady(page);
+  await page.waitForTimeout(300);
   await page.evaluate(() => ((window as unknown as { sameDocument: boolean }).sameDocument = true));
+  const before = (await changes()).length;
   await page.locator(`a[href="/shows/${LIVE_SHOW}"]`).first().click();
   await page.waitForURL((u) => u.pathname === `/shows/${LIVE_SHOW}`);
-  await expect.poll(() => toolNames(page)).toEqual(SIGNED_IN[`/shows/${LIVE_SHOW}`]);
-  // Still the same document: the old route's tools were unregistered by their AbortSignal, not by a page load
+  await expect(page.getByTestId('seat-map')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await toolNames(page)).toEqual(SIGNED_IN[`/shows/${LIVE_SHOW}`]);
+  expect(await changes(), 'the tool list changed on a route change').toHaveLength(before);
+  // Still the same document: a client-side navigation, not a page load
   expect(await page.evaluate(() => (window as unknown as { sameDocument?: boolean }).sameDocument)).toBe(true);
 });
 

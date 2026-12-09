@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Manrope } from 'next/font/google';
+import { CinemaTools } from '@/components/CinemaTools';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Header } from '@/components/Header';
 import { RoleProvider } from '@/components/RoleContext';
@@ -27,6 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Header />
             <div className="min-w-0">{children}</div>
             <ConfirmDialog />
+            <CinemaTools />
             <WebMCPRuntime />
           </ToastProvider>
         </RoleProvider>

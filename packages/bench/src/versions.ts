@@ -83,7 +83,8 @@ export async function collectVersions(o: { browser?: 'bundled' | 'chrome'; chrom
     webmcp_spec: await specRevision(o.at),
     node: process.version,
     app_commit: sh('git', ['rev-parse', '--short', 'HEAD']),
-    app_dirty: (sh('git', ['status', '--porcelain', '--', `apps/${o.app ?? 'dispatch'}`]) ?? '').length > 0,
+    // Uncommitted changes in the app (all apps when none is named) or in the WebMCP kit every app uses
+    app_dirty: (sh('git', ['status', '--porcelain', '--', o.app ? `apps/${o.app}` : 'apps', 'packages/webmcp-kit']) ?? '').length > 0,
     collected_at: new Date().toISOString(),
   };
 }

@@ -44,7 +44,7 @@ banking demo (Chrome DevTools MCP in B); they are not comparable with these.
 |---|---|---|
 | MCP server | Playwright MCP 0.0.86 with `--no-webmcp`: its 25 default tools | the same Playwright MCP, page tools on (the default) |
 | Browser | Chrome for Testing 159, `--disable-features=WebMCP` | the same binary, `--enable-features=WebMCP` |
-| Page tools | none (`document.modelContext` is undefined; checked before every run) | registered per route (checked before every run) |
+| Page tools | none (`document.modelContext` is undefined; checked before every run) | registered by the page (checked before every run) |
 
 Both servers attach over CDP to a Chrome the harness launches fresh for each run, already open at `/board`.
 
@@ -54,10 +54,11 @@ it reads the page's WebMCP tools and offers each one as an MCP tool of its own, 
 "N webmcp tools available on the page". The list follows the page, including client-side route changes: on
 `/jobs/1042` the agent has `webmcp_get_job`, `webmcp_find_free_slots` and `webmcp_cancel_job`, back on `/board`
 the board's four. Playwright MCP prefixes each description (`[READ-ONLY]`, `[UNTRUSTED …]` for
-`untrustedContentHint`) and reports errors as `isError`. Claude Code refreshes its tool list on that notification
-in `-p` mode (code.claude.com/docs/en/mcp, "Dynamic tool updates"); the harness turns tool search off
-(`ENABLE_TOOL_SEARCH=false`) so every tool definition is in context, in both modes. Until the agent's first look
-at the page, B has the same 25 tools as A.
+`untrustedContentHint`) and reports errors as `isError`. The cinema registers one set on every page (Chrome's
+best practices), so there the list changes only with the role and the refund form on `/bookings`. Claude Code
+refreshes its tool list on that notification in `-p` mode (code.claude.com/docs/en/mcp, "Dynamic tool updates");
+the harness turns tool search off (`ENABLE_TOOL_SEARCH=false`) so every tool definition is in context, in both
+modes. Until the agent's first look at the page, B has the same 25 tools as A.
 
 `--tool-search` runs with Claude Code's default tool search instead (`ToolSearch` on, MCP tools deferred; its calls
 count in `turns` and `tool_calls`). Its default folder ends in `-tool-search-<model>-n<N>`, and a folder never mixes

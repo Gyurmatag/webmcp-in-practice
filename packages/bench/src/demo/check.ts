@@ -4,7 +4,7 @@
  *
  *   1. the three demo servers answer, both windows are open;
  *   2. after demo:reset, the WebMCP window: with DevTools closed (as the live agents' start does), Playwright MCP lists only the app tabs,
- *      cinema / offers its three page tools, and webmcp_find_seats finds F9–F10 for live demo 1;
+ *      cinema / offers the app's six tools (the same on every page), and webmcp_find_seats finds F9–F10 for live demo 1;
  *   3. UI-automation window: no page tools, no document.modelContext (live demo 1, left side);
  *   4. the loan script through Playwright MCP in the demo window, the harness clicking Next (live demo 2);
  *   5. pnpm demo:live1 --go and pnpm demo:live2 --go as dry runs: windows, reset, layout and the agents' start for
@@ -76,7 +76,8 @@ try {
   await client.callTool({ name: 'browser_tabs', arguments: { action: 'select', index: home?.index ?? 0 } });
   await client.callTool({ name: 'browser_snapshot', arguments: {} });
   const names = await pageTools(client);
-  ok(JSON.stringify(names) === JSON.stringify(['find_seats', 'find_showtimes', 'list_bookings']), `cinema / page tools: ${names.join(', ')}`);
+  const appTools = ['cancel_booking', 'find_seats', 'find_showtimes', 'get_film', 'hold_seats', 'list_bookings'];
+  ok(JSON.stringify(names) === JSON.stringify(appTools), `cinema / page tools: ${names.join(', ')}`);
   const seats = (await client.callTool({ name: `${PAGE_TOOL_PREFIX}find_seats`, arguments: { film: 'space drama', when: 'Friday 20:00', count: 2, area: 'middle' } })) as ToolResult;
   const out = text(seats);
   ok(!seats.isError && /"F9",\s*"F10"/.test(out) && out.includes('S-1062'), `webmcp_find_seats(space drama, Friday 20:00, 2, middle): ${(/\[\s*"F9",\s*"F10"\s*\]/.exec(out)?.[0] ?? out.slice(0, 120)).replace(/\s+/g, '')} in S-1062`);

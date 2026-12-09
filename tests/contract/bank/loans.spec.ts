@@ -1,5 +1,6 @@
 // Demo 2 (slides 33–35): the loan application on /loans/apply. Four read-only tools on every step; steps 1–3 are
-// declarative forms registered only while the step is on screen; Sign and submit is the customer's button alone.
+// declarative forms registered only while the step is on screen, together with the page's other tools; Sign and
+// submit is the customer's button alone.
 import type { Page } from '@playwright/test';
 import { OTHER_SESSION } from './sessions';
 import { expect, test, text, toolNames, toolsReady } from './fixtures';
@@ -135,6 +136,29 @@ test('the agent fills steps 1–3, the customer clicks Next each time; tools fol
   await expectTools(page, IMPERATIVE);
   await expect(page.getByText('Filled in by your assistant')).toHaveCount(3);
   await expect(page.getByTestId('review-installment')).toContainText('75,944');
+});
+
+test("each step's surface appears at once: a page load and a step change never show a half set", async ({ page, state }) => {
+  // Every list a toolchange observer sees, as sorted names (Chrome's best practices: register a state's tools together)
+  await page.addInitScript(() => {
+    const w = window as unknown as { __changes: string[] };
+    w.__changes = [];
+    const mc = (document as unknown as { modelContext?: EventTarget & { getTools(): Promise<{ name: string }[]> } }).modelContext;
+    mc?.addEventListener('toolchange', async () => {
+      w.__changes.push((await mc.getTools()).map((t) => t.name).sort().join(','));
+    });
+  });
+  const changes = () => page.evaluate(() => (window as unknown as { __changes: string[] }).__changes);
+  const step = (n: number) => [...IMPERATIVE, FORM_TOOL[n]!].sort().join(',');
+  await page.goto('/loans/apply');
+  await expectTools(page, [...IMPERATIVE, 'loan_details']);
+  await page.waitForTimeout(300);
+  for (const seen of await changes()) expect(seen, 'page load').toBe(step(1));
+  const before = (await changes()).length;
+  await agentFills(page, 'loan_details', { amount: 3000000, term_months: 48, purpose: 'car' }, state);
+  await expectTools(page, [...IMPERATIVE, 'personal_details']);
+  await page.waitForTimeout(300);
+  for (const seen of (await changes()).slice(before)) expect([step(1), step(2)], 'step 1 → 2').toContain(seen);
 });
 
 test('no tool can submit the application', async ({ page, state }) => {

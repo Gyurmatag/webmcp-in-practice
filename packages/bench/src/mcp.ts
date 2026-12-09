@@ -16,7 +16,8 @@ export interface McpServer {
  * B: page tools on (the default), in a Chrome with --enable-features=WebMCP. After each navigation, snapshot or
  *    click, Playwright MCP reads the page's WebMCP tools and offers each one as an MCP tool of its own,
  *    `webmcp_<name>` (e.g. `webmcp_find_free_slots`), announced with `notifications/tools/list_changed`.
- *    They follow the page: a route change (also a client-side one) replaces them. (`browser_webmcp_list` /
+ *    They follow the page: when its tools change (a route change on the dispatch board, also a client-side one;
+ *    on the cinema only the role and the refund form), the list changes. (`browser_webmcp_list` /
  *    `browser_webmcp_call` exist only for the Playwright CLI, not as MCP tools.)
  */
 export function mcpServer(mode: Mode, cdpUrl: string, runDir: string): McpServer {

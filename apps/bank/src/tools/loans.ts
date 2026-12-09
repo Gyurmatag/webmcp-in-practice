@@ -12,7 +12,7 @@ export function loanTools(ui: { showQuote(quote: Quote): void }) {
     name: 'calculate_installment',
     description:
       'Monthly installment, APR (THM) and total cost of a loan for an amount, a term and a product. Use it before applying, ' +
-      'for example to check whether a loan fits a monthly budget. The page’s calculator shows the result; nothing is recorded.',
+      'for example to check whether a loan fits a monthly budget. The page’s calculator shows the result.',
     input: QuoteInput,
     annotations: { readOnlyHint: true },
     async execute(input, { signal }) {
@@ -26,7 +26,7 @@ export function loanTools(ui: { showQuote(quote: Quote): void }) {
     name: 'check_eligibility',
     description:
       'Soft check whether the customer is likely to get a loan, from what the bank knows about them (income, existing ' +
-      'repayments, employment, age). No credit bureau, not a decision, nothing recorded. Without arguments it checks the loan ' +
+      'repayments, employment, age). An estimate for planning; the bank decides on the application itself. Without arguments it checks the loan ' +
       'in the current application.',
     input: EligibilityInput,
     annotations: { readOnlyHint: true },
@@ -51,7 +51,7 @@ export function loanTools(ui: { showQuote(quote: Quote): void }) {
     name: 'list_missing_documents',
     description:
       'Which documents the current application still needs and which the bank already has on file. Use it once the loan ' +
-      'is chosen (step 1), to tell the customer what to upload. Only the customer can upload documents.',
+      'is chosen (step 1), to tell the customer what to upload. The customer uploads them on the Documents step.',
     input: EmptyInput,
     annotations: { readOnlyHint: true },
     async execute(_input, { signal }) {

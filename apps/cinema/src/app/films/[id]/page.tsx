@@ -5,7 +5,7 @@ import { Page, PageTitle } from '@/components/common';
 import { ServiceError } from '@/server/errors';
 import { film as loadFilm, programme } from '@/server/services/catalog';
 import { currentUser } from '@/server/session';
-import { FilmTools } from './FilmTools';
+import { OnScreen } from '@/components/OnScreen';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +32,7 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
     // Room below the reviews, so "This week" can sit just under the header with the reviews in view.
     <Page className="pb-36">
       <div className="max-w-[880px]">
-      <FilmTools film={film.id} title={film.title} />
+      <OnScreen filmId={film.id} film={film.title} />
       <PageTitle title={film.title} back={{ href: '/', label: 'Showtimes' }} subtitle={`${film.genre} · ${film.runtime} min · ${film.rating === 'All ages' ? 'All ages' : `Age ${film.rating}`}`} />
       <p className="max-w-[640px] text-xl leading-8">{film.description}</p>
 

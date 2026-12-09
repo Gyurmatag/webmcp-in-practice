@@ -1,4 +1,4 @@
-export { getModelContext, isWebMCPAvailable, type AgentSubmitEvent } from './shim';
+export { getModelContext, isWebMCPAvailable, toolsAllowed, type AgentSubmitEvent } from './shim';
 export { ToolError, toolError, isToolErrorResult, type ToolErrorResult } from './errors';
 export { defineTool, toInputSchema, formatIssues, type ToolSpec, type DefinedTool } from './define';
 export { instrumentTool } from './instrument';

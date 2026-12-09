@@ -43,7 +43,7 @@
       {
         "role": "user",
         "type": "message",
-        "content": "Hold F9 and F10 for me."
+        "content": "I'm on the seat map of show S-1062. Hold F9 and F10 for me."
       }
     ],
     "expectedCall": [
@@ -81,7 +81,7 @@
       {
         "role": "user",
         "type": "message",
-        "content": "Find two seats together in the middle rows and hold the best pair."
+        "content": "I'm on the seat map of show S-1062. Find two seats together in the middle rows and hold the best pair."
       }
     ],
     "expectedCall": [

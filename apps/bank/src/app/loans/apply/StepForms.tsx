@@ -1,6 +1,7 @@
 'use client';
 
 import { type AgentSubmitEvent, getModelContext, toolError } from '@webmcp-in-practice/webmcp-kit';
+import { useToolForm } from '@webmcp-in-practice/webmcp-kit/react';
 import { useEffect, useRef, useState } from 'react';
 import { AssistantFilledLine } from '@/components/ToolFormChrome';
 import { Notice, inputClass, selectClass } from '@/components/common';
@@ -11,6 +12,25 @@ import { loans } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 type StepName = 'details' | 'personal' | 'income';
+
+/** Each step's declarative tool: from useToolForm, so it appears in the same commit as the page's other tools. */
+const STEP_TOOLS: Record<StepName, { name: string; description: string }> = {
+  details: {
+    name: 'loan_details',
+    description:
+      'Step 1 of the loan application: amount, term and purpose. Fills the form; the customer checks it and clicks Next.',
+  },
+  personal: {
+    name: 'personal_details',
+    description:
+      "Step 2 of the loan application: the applicant's personal details, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next.",
+  },
+  income: {
+    name: 'income_details',
+    description:
+      "Step 3 of the loan application: employment, net monthly income and existing repayments, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next.",
+  },
+};
 
 interface StepFormProps {
   app: ApplicationView;
@@ -26,6 +46,7 @@ interface StepFormProps {
  */
 function useStepForm(step: StepName, describe: (app: ApplicationView) => string, onSaved: (app: ApplicationView) => void) {
   const ref = useRef<HTMLFormElement>(null);
+  const toolProps = useToolForm(ref, STEP_TOOLS[step]);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef({ describe, onSaved });
   latest.current = { describe, onSaved };
@@ -56,7 +77,7 @@ function useStepForm(step: StepName, describe: (app: ApplicationView) => string,
     return () => form.removeEventListener('submit', onSubmit);
   }, [step]);
 
-  return { ref, error };
+  return { ref, toolProps, error };
 }
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
@@ -125,7 +146,7 @@ const nextDocuments = (app: ApplicationView) => {
 
 /** Step 1: amount, term, purpose. The calculator beside it follows every change, also the assistant's. */
 export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { onChange(values: { amount: string; term_months: string; purpose: string }): void }) {
-  const { ref, error } = useStepForm('details', nextPersonal, onSaved);
+  const { ref, toolProps, error } = useStepForm('details', nextPersonal, onSaved);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -154,8 +175,7 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
   return (
     <form
       ref={ref}
-      toolname="loan_details"
-      tooldescription="Step 1 of the loan application: amount, term and purpose. Fills the form; the customer checks it and clicks Next."
+      {...toolProps}
       className="space-y-5 xl:space-y-6"
       data-testid="loan-details"
     >
@@ -190,13 +210,12 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
 
 /** Step 2: prefilled from the profile; the customer checks. */
 export function PersonalDetailsForm({ app, onSaved, onBack }: StepFormProps) {
-  const { ref, error } = useStepForm('personal', nextIncome, onSaved);
+  const { ref, toolProps, error } = useStepForm('personal', nextIncome, onSaved);
   const v = app.personal ?? app.prefill.personal;
   return (
     <form
       ref={ref}
-      toolname="personal_details"
-      tooldescription="Step 2 of the loan application: the applicant's personal details, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
+      {...toolProps}
       className="space-y-5 xl:space-y-6"
       data-testid="personal-details"
     >
@@ -228,13 +247,12 @@ export function PersonalDetailsForm({ app, onSaved, onBack }: StepFormProps) {
 
 /** Step 3: employer, employment type, net income, existing repayments. */
 export function IncomeDetailsForm({ app, onSaved, onBack }: StepFormProps) {
-  const { ref, error } = useStepForm('income', nextDocuments, onSaved);
+  const { ref, toolProps, error } = useStepForm('income', nextDocuments, onSaved);
   const v = app.income ?? app.prefill.income;
   return (
     <form
       ref={ref}
-      toolname="income_details"
-      tooldescription="Step 3 of the loan application: employment, net monthly income and existing repayments, prefilled from the bank's profile. Fills the form; the customer checks it and clicks Next."
+      {...toolProps}
       className="space-y-5 xl:space-y-6"
       data-testid="income-details"
     >

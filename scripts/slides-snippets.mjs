@@ -16,26 +16,26 @@ const OUT = path.join(ROOT, 'docs/slides-snippets.md');
 const SNIPPETS = [
   {
     id: 'a',
-    title: 'Tools per route: `useWebMCPTools` and the show page\'s tools',
-    note: 'Each route registers its own tools with one AbortController; leaving the route aborts it, and the tools are gone. The effect depends on the tools array itself, so each page keeps it stable (`useMemo`, or a constant). The show page offers `hold_seats` only to a signed-in customer.',
+    title: 'One tool set for the whole app: `useWebMCPTools` and the cinema\'s tools',
+    note: 'The cinema registers its tools in the layout, with the same definitions on every page (Chrome\'s best practices: register statically, all at once). The read-only tools are a constant, registered once. Only the state-dependent part changes, as one batch: `hold_seats` and `cancel_booking` for a signed-in customer. If one registration fails, its whole batch is rolled back. Each array stays stable (a constant, or `useMemo`): a new array re-registers.',
     parts: [
-      ['packages/webmcp-kit/src/react.ts', [[12, 16], [19, 27]]],
-      ['apps/cinema/src/app/shows/[id]/ShowTools.tsx', [[10, 23]]],
+      ['packages/webmcp-kit/src/react.ts', [[12, 15], [17, 28]]],
+      ['apps/cinema/src/components/CinemaTools.tsx', [[10, 11], [18, 31]]],
     ],
   },
   {
     id: 'b',
     title: '`hold_seats`: a hold is a proposal',
-    note: 'No `consequentialHint`: holding books nothing, and no tool books. Only the customer\'s Confirm click on the seat map books, and that click is bound to the seats on screen.',
-    parts: [['apps/cinema/src/tools/cinema.ts', [[61, 66], [75, 75], [80, 84]]]],
+    note: 'No `consequentialHint`: holding books nothing, and no tool books. Only the customer\'s Confirm click on the seat map books, and that click is bound to the seats on screen. The tool opens that seat map and returns once the hold is on it.',
+    parts: [['apps/cinema/src/tools/cinema.ts', [[70, 75], [84, 84], [88, 93]]]],
   },
   {
     id: 'c',
     title: '`get_film` is untrusted content; `cancel_booking` asks the customer',
     note: 'The reviews are text other people wrote, so `get_film` carries `untrustedContentHint`. `cancel_booking` is consequential: the page asks, and "Keep booking" returns an error result that says nothing changed.',
     parts: [
-      ['apps/cinema/src/tools/cinema.ts', [[101, 107], [115, 115], [119, 120]]],
-      ['apps/cinema/src/tools/cinema.ts', [[137, 138], [145, 146], [156, 163]]],
+      ['apps/cinema/src/tools/cinema.ts', [[110, 118], [125, 125], [131, 131]]],
+      ['apps/cinema/src/tools/cinema.ts', [[149, 150], [158, 159], [169, 176]]],
     ],
   },
   {
