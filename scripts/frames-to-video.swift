@@ -235,8 +235,8 @@ final class Source {
         (cap.clicks ?? []).compactMap { c in
             let age = t - c.t
             if age >= -ARRIVE && age < 0 { return (c, age / ARRIVE) }
-            guard age >= 0 && age <= window else { return nil }
-            return changedNear(c, from: c.t, to: t) ? nil : (c, age / window)
+            guard age >= 0 && age <= window, t < ringEnd(c, window: window) else { return nil }
+            return (c, age / window)
         }
     }
 
@@ -258,21 +258,40 @@ final class Source {
         return thumbs[i]
     }
 
-    /// Whether most of the 80 × 80 CSS px around the click looks different at `to` than at the click.
-    private func changedNear(_ c: Click, from: Double, to: Double) -> Bool {
-        let a = index(at: from), b = index(at: to)
-        guard a != b, let ta = thumb(a), let tb = thumb(b), ta.w == tb.w, ta.h == tb.h else { return false }
-        let s = Double(ta.w) / Double(cap.width)
-        let cx = Int(c.x * s), cy = Int(c.y * s), r = max(4, Int(40 * s))
-        var changed = 0, total = 0
-        for y in max(0, cy - r)...min(ta.h - 1, cy + r) {
-            for x in max(0, cx - r)...min(ta.w - 1, cx + r) {
-                let i = y * ta.w + x // a bitmap context's first row is the image's top row
-                total += 1
-                if abs(Int(ta.px[i]) - Int(tb.px[i])) > 40 { changed += 1 }
+    private var ringEnds: [Double: Double] = [:]
+    /// When the click's ring stops: at the first captured frame after the click where the page under it, or the
+    /// page as a whole, looks different (another page, a dialog closing). Once ended, a ring doesn't come back.
+    private func ringEnd(_ c: Click, window: Double) -> Double {
+        if let hit = ringEnds[c.t] { return hit }
+        var end = c.t + window + 1
+        let a = index(at: c.t)
+        if let ta = thumb(a) {
+            var i = a + 1
+            while i < cap.frames.count && cap.frames[i].t <= c.t + window {
+                if let tb = thumb(i), tb.w == ta.w, tb.h == ta.h, changed(c, ta, tb) { end = cap.frames[i].t; break }
+                i += 1
             }
         }
-        return total > 0 && changed * 100 > total * 25
+        ringEnds[c.t] = end
+        return end
+    }
+
+    /// A third of the 80 × 80 CSS px around the click, or a tenth of the whole frame, differs clearly.
+    private func changed(_ c: Click, _ ta: (w: Int, h: Int, px: [UInt8]), _ tb: (w: Int, h: Int, px: [UInt8])) -> Bool {
+        let differs = { (i: Int) in abs(Int(ta.px[i]) - Int(tb.px[i])) > 16 }
+        var whole = 0
+        for i in 0..<ta.px.count where differs(i) { whole += 1 }
+        if whole * 10 > ta.px.count { return true }
+        let s = Double(ta.w) / Double(cap.width)
+        let cx = Int(c.x * s), cy = Int(c.y * s), r = max(4, Int(40 * s))
+        var near = 0, total = 0
+        for y in max(0, cy - r)...min(ta.h - 1, cy + r) {
+            for x in max(0, cx - r)...min(ta.w - 1, cx + r) {
+                total += 1 // a bitmap context's first row is the image's top row
+                if differs(y * ta.w + x) { near += 1 }
+            }
+        }
+        return total > 0 && near * 3 > total
     }
 }
 
@@ -576,14 +595,25 @@ if config.format == "mp4" {
     try gif.write(to: outURL)
 }
 
-/// A palette of `size` colours: the 48 most frequent exactly (flat UI surfaces and text), the rest by weighted median cut.
+/// A palette of `size` colours: the apps' key colours and the 48 most frequent exactly (flat surfaces and text),
+/// the rest by median cut that favours colourful minorities (blue and green text edges) over large flat areas.
 func gifPalette(_ hist: [UInt32], size: Int) -> [Int] {
+    // The apps' accent and text colours (CLAUDE.md, globals.css), kept exact even where they cover few pixels.
+    // A local, not a global: this script's globals are set up in file order, after the code that calls this.
+    let keyColors = [0xFFFAF6, 0xEFEAE6, 0x0E1126, 0xE51F40, 0xBD0B28, 0x1F36E5, 0x0EB30B, 0x0A7F08, 0x5F606D, 0x000000, 0xFFFFFF]
     var colors: [(c: Int, n: Int)] = []
     for c in 0..<hist.count where hist[c] > 0 { colors.append((c, Int(hist[c]))) }
     colors.sort { $0.n > $1.n }
-    let exact = Array(colors.prefix(min(48, size)))
     if colors.count <= size { return colors.map { $0.c } }
-    var rest = Array(colors.dropFirst(exact.count))
+    // Each key colour as it was captured: the most frequent colour within a few levels of it.
+    var exactSet = Set<Int>()
+    for key in keyColors {
+        let near = colors.first { abs(($0.c >> 16) - (key >> 16)) <= 4 && abs(($0.c >> 8) & 255 - (key >> 8) & 255) <= 4 && abs($0.c & 255 - key & 255) <= 4 }
+        if let near { exactSet.insert(near.c) }
+    }
+    for x in colors.prefix(48) { exactSet.insert(x.c) }
+    let exact = colors.filter { exactSet.contains($0.c) }
+    var rest = colors.filter { !exactSet.contains($0.c) }
     func ch(_ c: Int, _ a: Int) -> Int { (c >> (16 - 8 * a)) & 255 }
     // Boxes are ranges of `rest`; split the one with the largest population × longest side.
     var boxes: [Range<Int>] = [0..<rest.count]
@@ -593,7 +623,7 @@ func gifPalette(_ hist: [UInt32], size: Int) -> [Int] {
         for i in b { pop += rest[i].n; for a in 0..<3 { let v = ch(rest[i].c, a); lo[a] = min(lo[a], v); hi[a] = max(hi[a], v) } }
         let sides = (0..<3).map { hi[$0] - lo[$0] }
         let axis = sides.firstIndex(of: sides.max()!)!
-        return (pop * sides[axis], axis)
+        return (Int(Double(pop).squareRoot() * 16) * sides[axis], axis)
     }
     while boxes.count < size - exact.count {
         var bestI = -1, best = (0, 0)

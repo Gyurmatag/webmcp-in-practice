@@ -40,7 +40,7 @@ export async function mini2RefundForm(s: Scene) {
   s.say('request_refund({ booking: "B-2003", reason: "Can\'t make it", note: "Working late on Thursday" })');
   const pending = s.call('request_refund', args);
   await s.until(glowing('[data-testid="send-refund"]'));
-  await sleep(1200);
+  await sleep(2600); // long enough to read the call
   s.say('The form is filled and Send request glows: no toolautosubmit, so the call waits for the customer');
   await sleep(2800);
   s.say('The customer checks it and clicks Send request');
