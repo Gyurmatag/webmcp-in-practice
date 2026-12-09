@@ -1,5 +1,8 @@
-/** The cookie that keeps a visitor's own copy of the demo data (a browser session cookie). */
-export const VISITOR_COOKIE = 'demo_visitor';
+/**
+ * The cookie that keeps a visitor's own copy of the demo data (a browser session cookie). The __Host- prefix makes
+ * the browser accept it only with Secure, Path=/ and no Domain, so no other shiwa.io subdomain can set or shadow it.
+ */
+export const VISITOR_COOKIE = '__Host-demo_visitor';
 export const VISITOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export type SqlValue = string | number | null;

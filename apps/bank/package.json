@@ -9,9 +9,9 @@
     "build:test": "NEXT_DIST_DIR=.next-test next build",
     "start:test": "NEXT_DIST_DIR=.next-test BANK_DEV_ENDPOINTS=1 BANK_DB_PATH=.data/test.db next start --port 3100",
     "typecheck": "next typegen && tsc -p tsconfig.json",
-    "build:cf": "DEMO_PUBLIC=1 opennextjs-cloudflare build",
+    "build:cf": "node ../../packages/cloudflare-kit/deploy-guard.mjs && DEMO_PUBLIC=1 opennextjs-cloudflare build",
     "preview:cf": "opennextjs-cloudflare preview",
-    "deploy:cf": "DEMO_PUBLIC=1 opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "deploy:cf": "pnpm build:cf && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.20",

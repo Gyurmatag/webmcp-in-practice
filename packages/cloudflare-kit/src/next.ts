@@ -21,7 +21,7 @@ interface VisitorDbNamespace {
 /** The Durable Object that holds this request's visitor's data. */
 export async function visitorDb(): Promise<VisitorDbRpc> {
   const id = (await cookies()).get(VISITOR_COOKIE)?.value;
-  // The Worker gives every request a visitor id before Next.js sees it, so this is a bug, not a visitor
+  // The Worker lets only requests with a valid visitor id through to Next.js, so this is a bug, not a visitor
   if (!id || !VISITOR_ID.test(id)) throw new Error('This request has no visitor id');
   const { VISITOR_DB } = getCloudflareContext().env as unknown as { VISITOR_DB: VisitorDbNamespace };
   return VISITOR_DB.get(VISITOR_DB.idFromName(id));

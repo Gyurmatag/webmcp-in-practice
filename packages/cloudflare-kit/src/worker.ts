@@ -6,7 +6,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { VISITOR_COOKIE, VISITOR_ID, type SqlValue, type Statement } from './shared';
 
 export interface Seed {
-  /** CREATE statements separated by semicolons (none inside a statement). */
+  /** The CREATE statements; run as one script. */
   schema: string;
   /** Bump it and every visitor's data is seeded again on their next request. */
   version: string;
@@ -51,7 +51,7 @@ export function visitorDbClass(seed: Seed) {
           .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND substr(name, 1, 7) != 'sqlite_' AND substr(name, 1, 4) != '_cf_'")
           .toArray();
         for (const { name } of tables) this.#sql.exec(`DROP TABLE "${name}"`);
-        for (const statement of seed.schema.split(';').map((s) => s.trim()).filter(Boolean)) this.#sql.exec(statement);
+        this.#sql.exec(seed.schema);
         seed.seed((sql, ...params) => this.#sql.exec(sql, ...params).toArray());
       });
     }
@@ -67,7 +67,8 @@ export function visitorDbClass(seed: Seed) {
 
     first(sql: string, params: SqlValue[] = []) {
       this.#prepare();
-      return this.#sql.exec(sql, ...params).toArray()[0] ?? null;
+      const row = this.#sql.exec(sql, ...params).next();
+      return row.done ? null : row.value;
     }
 
     run(sql: string, params: SqlValue[] = []) {
@@ -95,9 +96,10 @@ export function visitorDbClass(seed: Seed) {
 
     /** Idle for IDLE_MS: delete this visitor's data. */
     override async alarm(): Promise<void> {
-      await this.ctx.storage.deleteAll();
+      // First, so a call that runs while the data is deleted seeds a fresh copy instead of finding no tables
       this.#ready = false;
       this.#alarmSetAt = 0;
+      await this.ctx.storage.deleteAll();
     }
   };
 }
@@ -109,30 +111,57 @@ export interface DemoEnv {
 
 type Handler = { fetch(request: Request, env: never, ctx: ExecutionContext): Response | Promise<Response> };
 
+const ROBOTS = 'User-agent: *\nDisallow: /\n';
+
+/** The request's cookies as name/value pairs, in order (values as sent). */
+function cookiePairs(request: Request): [string, string][] {
+  return (request.headers.get('cookie') ?? '')
+    .split(';')
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const eq = p.indexOf('=');
+      return eq < 0 ? [p, ''] : [p.slice(0, eq), p.slice(eq + 1)];
+    });
+}
+
+/** noindex and the origin-trial tokens, on every response. */
+function publicHeaders(response: Response, env: DemoEnv): Response {
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  for (const token of (env.ORIGIN_TRIAL_TOKENS ?? '').split(/[\s,]+/).filter(Boolean)) response.headers.append('Origin-Trial', token);
+  return response;
+}
+
 /**
- * Wraps OpenNext's handler: every request gets a visitor id (a session cookie, issued on the first request and
- * passed on to Next.js on that same request), and every response gets noindex and the origin-trial tokens.
+ * Wraps OpenNext's handler. Only a request with a valid visitor cookie reaches Next.js (and so a visitor's Durable
+ * Object, which seeds its data on first use). Without one the Worker answers itself: a GET or HEAD is sent back to
+ * the same URL with a new visitor id in the cookie (a browser follows that at once), anything else gets 403. So a
+ * client that keeps no cookies, such as a crawler or a script, can't make the demo seed data. Every response gets
+ * noindex and the origin-trial tokens; /robots.txt disallows everything.
  */
 export function demoWorker<Env extends DemoEnv>(handler: Handler): ExportedHandler<Env> {
   return {
     async fetch(request, env, ctx) {
-      const pairs = (request.headers.get('cookie') ?? '').split(';').map((p) => p.trim()).filter(Boolean);
-      const mine = (p: string) => p.startsWith(`${VISITOR_COOKIE}=`);
-      const current = pairs.find(mine)?.slice(VISITOR_COOKIE.length + 1);
-      let forward: Request = request;
-      let issued: string | undefined;
-      if (!current || !VISITOR_ID.test(current)) {
-        issued = crypto.randomUUID();
-        const headers = new Headers(request.headers);
-        headers.set('cookie', [...pairs.filter((p) => !mine(p)), `${VISITOR_COOKIE}=${issued}`].join('; '));
-        forward = new Request(request, { headers });
+      const url = new URL(request.url);
+      if (url.pathname === '/robots.txt') return publicHeaders(new Response(ROBOTS, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }), env);
+
+      const pairs = cookiePairs(request);
+      const id = pairs.find(([name, value]) => name === VISITOR_COOKIE && VISITOR_ID.test(value))?.[1];
+      if (!id) {
+        const noStore = { 'Cache-Control': 'no-store' };
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          return publicHeaders(new Response('This demo needs cookies. Reload the page and try again.', { status: 403, headers: { ...noStore, 'Content-Type': 'text/plain; charset=utf-8' } }), env);
+        }
+        const response = new Response(null, { status: 307, headers: { ...noStore, Location: url.toString() } });
+        response.headers.append('Set-Cookie', `${VISITOR_COOKIE}=${crypto.randomUUID()}; Path=/; HttpOnly; Secure; SameSite=Lax`);
+        return publicHeaders(response, env);
       }
-      const response = await handler.fetch(forward, env as never, ctx);
-      const out = new Response(response.body, response);
-      if (issued) out.headers.append('Set-Cookie', `${VISITOR_COOKIE}=${issued}; Path=/; HttpOnly; Secure; SameSite=Lax`);
-      out.headers.set('X-Robots-Tag', 'noindex, nofollow');
-      for (const token of (env.ORIGIN_TRIAL_TOKENS ?? '').split(/[\s,]+/).filter(Boolean)) out.headers.append('Origin-Trial', token);
-      return out;
+
+      // Exactly one visitor cookie reaches Next.js: the one checked here
+      const headers = new Headers(request.headers);
+      headers.set('cookie', [...pairs.filter(([name]) => name !== VISITOR_COOKIE).map(([name, value]) => `${name}=${value}`), `${VISITOR_COOKIE}=${id}`].join('; '));
+      const response = await handler.fetch(new Request(request, { headers }), env as never, ctx);
+      return publicHeaders(new Response(response.body, response), env);
     },
   };
 }

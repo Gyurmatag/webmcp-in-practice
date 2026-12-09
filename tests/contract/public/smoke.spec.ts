@@ -72,6 +72,27 @@ test('bank: the notice, the page tools, and separate data per visitor', async ({
   await b.context.close();
 });
 
+for (const [app, base] of [
+  ['cinema', CINEMA],
+  ['bank', BANK],
+] as const) {
+  test(`${app}: without the visitor cookie the Worker answers itself; robots.txt disallows all`, async ({ playwright }) => {
+    const http = await playwright.request.newContext({ baseURL: base });
+    const page = await http.get('/', { maxRedirects: 0 });
+    expect(page.status()).toBe(307);
+    expect(page.headers()['location']).toBe(`${base}/`);
+    expect(page.headers()['set-cookie']).toMatch(/^__Host-demo_visitor=[0-9a-f-]{36}; Path=\/; HttpOnly; Secure; SameSite=Lax$/);
+    expect(page.headers()['x-robots-tag']).toBe('noindex, nofollow');
+    const post = await http.post('/api/holds', { data: {}, maxRedirects: 0 });
+    expect(post.status()).toBe(403);
+    expect(post.headers()['set-cookie']).toBeUndefined();
+    const robots = await http.get('/robots.txt', { maxRedirects: 0 });
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain('Disallow: /');
+    await http.dispose();
+  });
+}
+
 for (const [app, url, tool] of [
   ['cinema', `${CINEMA}/`, 'find_showtimes'],
   ['bank', `${BANK}/accounts`, 'get_accounts'],

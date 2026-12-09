@@ -9,6 +9,6 @@ import { SCHEMA_SQL, SEED_VERSION, seedDatabase } from './src/server/seed';
 
 export default demoWorker(handler);
 
-/** One instance per visitor, by the demo_visitor cookie (wrangler.jsonc: VISITOR_DB). A class declaration, so
+/** One instance per visitor, by the visitor cookie (wrangler.jsonc: VISITOR_DB). A class declaration, so
  * wrangler's export check sees it. */
 export class VisitorDb extends visitorDbClass({ schema: SCHEMA_SQL, version: SEED_VERSION, seed: (run) => seedDatabase(run) }) {}

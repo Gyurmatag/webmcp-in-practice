@@ -1,10 +1,11 @@
 import 'server-only';
 import { getDb, localDb, resetDatabase } from '../db';
+import { onWorkers } from '@webmcp-in-practice/cloudflare-kit/next';
 import { forbidden } from '../errors';
 
-/** Dev-only endpoints (CINEMA_DEV_ENDPOINTS=1): reset the seed, and a DB probe for tests and the benchmark. */
+/** Dev-only endpoints (CINEMA_DEV_ENDPOINTS=1, never on the public deploy): reset the seed, and a DB probe for tests and the benchmark. */
 export function assertDevEndpoints(): void {
-  if (process.env.CINEMA_DEV_ENDPOINTS !== '1') throw forbidden('Dev endpoints are off. Start the app with CINEMA_DEV_ENDPOINTS=1.');
+  if (onWorkers() || process.env.CINEMA_DEV_ENDPOINTS !== '1') throw forbidden('Dev endpoints are off. Start the app with CINEMA_DEV_ENDPOINTS=1.');
 }
 
 export function reset(): { ok: true } {
