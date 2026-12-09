@@ -74,12 +74,17 @@ const MONEY_INPUT = cn(
   inputClass,
   'tabular pr-14 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
 );
-function Huf() {
+/** A unit inside the right edge of a field ("HUF", "months"). */
+function Unit({ children }: { children: string }) {
   return (
     <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm font-semibold text-muted-foreground" aria-hidden>
-      HUF
+      {children}
     </span>
   );
+}
+
+function Huf() {
+  return <Unit>HUF</Unit>;
 }
 
 function Actions({ onBack, error }: { onBack?(): void; error: string | null }) {
@@ -156,14 +161,17 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
     >
       <AssistantFilledLine>Your assistant filled this in. Check it, then click Next.</AssistantFilledLine>
       <div className="grid grid-cols-2 gap-6">
-        <Field label="Amount" hint={<><span className="whitespace-nowrap">Car loan 1–20 million,</span> <span className="whitespace-nowrap">personal loan 0.2–10 million</span></>}>
+        <Field label="Amount">
           <span className="relative block">
             <input type="number" name="amount" required min={1} className={MONEY_INPUT} defaultValue={app.offer?.amount ?? ''} toolparamdescription="Loan amount in HUF, e.g. 3000000" />
             <Huf />
           </span>
         </Field>
-        <Field label="Term (months)" hint={`${MIN_TERM} to ${MAX_TERM} months`}>
-          <input type="number" name="term_months" required min={MIN_TERM} max={MAX_TERM} className={inputClass} defaultValue={app.offer?.term_months ?? ''} toolparamdescription="Term in months, 12 to 84 (4 years = 48)" />
+        <Field label={`Term (${MIN_TERM}–${MAX_TERM})`}>
+          <span className="relative block">
+            <input type="number" name="term_months" required min={MIN_TERM} max={MAX_TERM} className={cn(MONEY_INPUT, 'pr-20')} defaultValue={app.offer?.term_months ?? ''} toolparamdescription="Term in months, 12 to 84 (4 years = 48)" />
+            <Unit>months</Unit>
+          </span>
         </Field>
       </div>
       <Field label="Purpose">
@@ -171,8 +179,8 @@ export function LoanDetailsForm({ app, onSaved, onChange }: StepFormProps & { on
           <option value="" disabled>
             Choose a purpose
           </option>
-          <option value="car">Buying a car (car loan)</option>
-          <option value="other">Something else (personal loan)</option>
+          <option value="car">Car</option>
+          <option value="other">Something else</option>
         </select>
       </Field>
       <Actions error={error} />
@@ -198,7 +206,8 @@ export function PersonalDetailsForm({ app, onSaved, onBack }: StepFormProps) {
           <input name="full_name" required className={inputClass} defaultValue={v.full_name} toolparamdescription="As on the identity document" />
         </Field>
         <Field label="Date of birth">
-          <input type="date" name="date_of_birth" required className={inputClass} defaultValue={v.date_of_birth} />
+          {/* A text field: a date field would show the browser's own order (04/12/1988 in a US-English Chrome). */}
+          <input name="date_of_birth" required pattern="\d{4}-\d{2}-\d{2}" placeholder="YYYY-MM-DD" inputMode="numeric" className={cn(inputClass, 'tabular')} defaultValue={v.date_of_birth} toolparamdescription="YYYY-MM-DD, e.g. 1988-04-12" />
         </Field>
       </div>
       <Field label="Home address">
@@ -251,7 +260,7 @@ export function IncomeDetailsForm({ app, onSaved, onBack }: StepFormProps) {
             <Huf />
           </span>
         </Field>
-        <Field label="Existing repayments per month" hint="Loans, credit cards, leasing; 0 if none">
+        <Field label="Existing repayments per month">
           <span className="relative block">
             <input type="number" name="monthly_obligations" required min={0} className={MONEY_INPUT} defaultValue={v.monthly_obligations} toolparamdescription="Monthly repayments of existing loans and cards in HUF, 0 if none" />
             <Huf />

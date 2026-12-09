@@ -29,7 +29,8 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
   const shows = (await programme()).filter((s) => s.film_id === film.id && !s.past);
   const days = [...new Set(shows.map((s) => s.date))];
   return (
-    <Page className="max-w-[880px]">
+    <Page>
+      <div className="max-w-[880px]">
       <FilmTools film={film.id} title={film.title} />
       <PageTitle title={film.title} back={{ href: '/', label: 'Showtimes' }} subtitle={`${film.genre} · ${film.runtime} min · ${film.rating === 'All ages' ? 'All ages' : `Age ${film.rating}`}`} />
       <p className="max-w-[640px] text-xl leading-8">{film.description}</p>
@@ -72,6 +73,7 @@ export default async function FilmPage({ params }: { params: Promise<{ id: strin
           ))}
         </ul>
       </section>
+      </div>
     </Page>
   );
 }

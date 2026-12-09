@@ -116,7 +116,7 @@ export function TransferActions({ planId, summary, editHref }: Props) {
               {error}
             </Notice>
           )}
-          <div className="-mx-6 mt-6 -mb-6 flex justify-end gap-3 rounded-b-2xl border-t bg-accent/60 px-6 py-4">
+          <div className="mt-6 flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>
               Cancel
             </Button>

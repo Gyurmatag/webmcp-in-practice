@@ -98,10 +98,16 @@ test('no tool can move money: nothing confirms, sends or executes a transfer', a
 test('tools follow the route: navigating unregisters the old ones', async ({ page }) => {
   await page.goto('/accounts');
   expect(await toolNames(page)).toEqual(['draft_transfer', 'get_accounts', 'list_payees']);
-  await page.getByRole('link', { name: 'Cards' }).click(); // client-side navigation, no reload
-  await expect(page).toHaveURL(/\/cards$/);
-  await expect.poll(() => toolNames(page)).toEqual(['freeze_card', 'report_lost_card', 'unfreeze_card']);
-  await page.getByRole('link', { name: 'Payees' }).click();
-  await expect.poll(() => toolNames(page)).toEqual([]);
+  await page.getByRole('link', { name: 'Loans' }).click(); // client-side navigation, no reload
+  await expect(page).toHaveURL(/\/loans\/apply$/);
+  await expect.poll(() => toolNames(page)).toEqual(['calculate_installment', 'check_eligibility', 'compare_loan_offers', 'list_missing_documents', 'loan_details']);
+  await page.getByRole('link', { name: 'Overview' }).click();
+  await expect(page).toHaveURL(/\/accounts$/);
+  await expect.poll(() => toolNames(page)).toEqual(ROUTES['/accounts']);
   await toolsReady(page);
+});
+
+test('the navigation has two items: Overview and Loans', async ({ page }) => {
+  await page.goto('/accounts');
+  await expect(page.locator('aside nav a')).toHaveText(['Overview', 'Loans']);
 });

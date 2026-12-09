@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const DISPATCH_PORT = Number(process.env.DISPATCH_PORT ?? 3200);
 const BANK_PORT = Number(process.env.BANK_PORT ?? 3100);
+const CINEMA_PORT = Number(process.env.CINEMA_PORT ?? 3210);
 
 /**
  * Review screenshots of both demo apps (not a test suite): `pnpm screens` writes 1440×900 PNGs at device scale 2
@@ -22,23 +22,23 @@ export default defineConfig({
     launchOptions: { args: ['--enable-features=WebMCP'] },
   },
   projects: [
-    { name: 'dispatch', testMatch: 'dispatch.shot.ts', use: { baseURL: `http://localhost:${DISPATCH_PORT}` } },
     { name: 'bank', testMatch: 'bank.shot.ts', use: { baseURL: `http://localhost:${BANK_PORT}` } },
+    { name: 'cinema', testMatch: 'cinema.shot.ts', use: { baseURL: `http://localhost:${CINEMA_PORT}` } },
   ],
   webServer: [
     {
-      command: 'pnpm --filter dispatch build && pnpm --filter dispatch start:test',
+      command: 'pnpm --filter bank build:test && pnpm --filter bank start:test',
       cwd: '../..',
-      url: `http://localhost:${DISPATCH_PORT}/board`,
+      url: `http://localhost:${BANK_PORT}/accounts`,
       reuseExistingServer: true,
       timeout: 240_000,
       stdout: 'ignore',
       stderr: 'pipe',
     },
     {
-      command: 'pnpm --filter bank build:test && pnpm --filter bank start:test',
+      command: 'pnpm --filter cinema build:test && pnpm --filter cinema start:test',
       cwd: '../..',
-      url: `http://localhost:${BANK_PORT}/accounts`,
+      url: `http://localhost:${CINEMA_PORT}/`,
       reuseExistingServer: true,
       timeout: 240_000,
       stdout: 'ignore',

@@ -24,7 +24,7 @@ export function ToolFormStyles() {
 /** The one line that says the assistant filled the form in and waits for the person. Put it first inside the form. */
 export function AssistantFilledLine({ children }: { children: React.ReactNode }) {
   return (
-    <p data-tool-line className="hidden rounded-lg bg-blue/[0.06] px-4 py-2.5 text-base font-semibold text-blue" role="status">
+    <p data-tool-line className="hidden text-base font-semibold text-blue" role="status">
       {children}
     </p>
   );

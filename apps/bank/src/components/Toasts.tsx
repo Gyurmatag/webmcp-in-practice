@@ -1,6 +1,5 @@
 'use client';
 
-import { BotIcon, CircleAlertIcon, CircleCheckIcon, InfoIcon } from 'lucide-react';
 import { useCallback } from 'react';
 import { toast as sonner } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
@@ -14,24 +13,19 @@ export interface Toast {
   ttl?: number;
 }
 
-const TONES = {
-  agent: { icon: BotIcon, color: 'text-blue' },
-  success: { icon: CircleCheckIcon, color: 'text-green' },
-  error: { icon: CircleAlertIcon, color: 'text-red' },
-  info: { icon: InfoIcon, color: 'text-navy' },
-} as const;
+/** The title's colour carries the tone: blue for what the assistant did. No icons. */
+const TONES = { agent: 'text-blue', success: 'text-green', error: 'text-red-dark', info: 'text-foreground' } as const;
 
-/** Toasts on sonner (shadcn/ui), rendered with our own card so the tone stays readable at a glance. */
+/** Toasts on sonner (shadcn/ui), rendered with our own card, bottom right, clear of the steps and their buttons. */
 export function useToast() {
   return useCallback((t: Toast) => {
-    const { icon: Icon, color } = TONES[t.tone ?? 'info'];
+    const color = TONES[t.tone ?? 'info'];
     sonner.custom(
       (id) => (
-        <div data-testid="toast" data-tone={t.tone ?? 'info'} className="flex w-[360px] items-start gap-3 rounded-xl bg-popover px-4 py-3 text-popover-foreground shadow-lg ring-1 ring-foreground/8">
-          <Icon className={cn('mt-0.5 size-4 shrink-0', color)} aria-hidden />
+        <div data-testid="toast" data-tone={t.tone ?? 'info'} className="flex w-[340px] items-start gap-3 rounded-xl bg-popover px-4 py-3 text-popover-foreground shadow-md ring-1 ring-foreground/8">
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold">{t.title}</div>
-            {t.body && <div className="mt-0.5 text-base text-foreground/80">{t.body}</div>}
+            <div className={cn('text-sm font-bold', color)}>{t.title}</div>
+            {t.body && <div className="mt-0.5 text-base text-foreground">{t.body}</div>}
           </div>
           {t.action && (
             <button
@@ -56,7 +50,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
-      <Toaster position="bottom-right" expand visibleToasts={4} offset={24} gap={8} />
+      <Toaster position="bottom-right" expand visibleToasts={3} offset={24} gap={8} />
     </>
   );
 }

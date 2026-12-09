@@ -89,11 +89,11 @@ function Row({ b, muted, children }: { b: BookingView; muted?: boolean; children
           </Link>
         </h3>
         <p className="mt-1 text-base text-muted-foreground">
-          {b.day} · {b.time} · {b.screen}
+          <span className="font-semibold text-foreground tabular">{b.booking}</span> · {b.day} · {b.time} · {b.screen}
         </p>
         {b.refund && (
           <p className="mt-1 text-sm text-muted-foreground" data-testid="refund-status">
-            Refund request {b.refund.request}: {b.refund.status === 'pending' ? 'waiting for the box office' : b.refund.status}
+            {b.refund.status === 'pending' ? `Refund request ${b.refund.request} sent` : `Refund request ${b.refund.request}: ${b.refund.status}`}
           </p>
         )}
       </div>
@@ -101,7 +101,6 @@ function Row({ b, muted, children }: { b: BookingView; muted?: boolean; children
         <p className="text-xl font-semibold tabular">{formatSeats(b.seats)}</p>
         <p className="text-sm text-muted-foreground tabular">{formatHuf(b.total)}</p>
       </div>
-      <p className="w-16 text-sm text-muted-foreground tabular">{b.booking}</p>
       <div className="flex w-24 justify-end">{children}</div>
     </li>
   );

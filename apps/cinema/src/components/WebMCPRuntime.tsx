@@ -9,8 +9,10 @@ import { useToast } from './Toasts';
 
 /**
  * Page-wide WebMCP plumbing: an audit log entry for every execute() call (refused ones too), the
- * browser's toolactivated / toolcancel events, toasts for what the assistant did, and a refresh of
- * the server-rendered data whenever something changed.
+ * browser's toolactivated / toolcancel events, a toast when the assistant changed something, and a refresh
+ * of the server-rendered data whenever something changed. A call that failed, or that the customer declined or
+ * cancelled, gets no toast: its message is for the assistant, and the customer's own click needs no echo.
+ * The audit log keeps all of them.
  */
 export function WebMCPRuntime() {
   const toast = useToast();
@@ -23,19 +25,19 @@ export function WebMCPRuntime() {
     const stopActivity = onToolActivity((event) => {
       if (event.type === 'end') {
         audit.record({ tool: event.tool, ok: event.ok, ms: event.ms, input: event.input, ...(event.message ? { message: event.message.slice(0, 500) } : {}) });
-        if (!event.ok) toast({ tone: 'error', title: `Your assistant · ${event.tool} didn’t go through`, body: event.message, ttl: 7000 });
       }
       // Chrome 159 fires toolactivated for imperative tools too; only a declarative form waits for the user.
       if (event.type === 'activated' && isDeclarative(event.tool))
         audit.record({ tool: event.tool, ok: true, ms: 0, event: 'activated', message: 'form filled by the assistant, waiting for the user' });
       if (event.type === 'cancel') {
         audit.record({ tool: event.tool, ok: false, ms: 0, event: 'cancel', message: 'cancelled' });
-        toast({ tone: 'info', title: `${event.tool} cancelled`, body: 'Nothing was saved.' });
       }
     });
     const stopChanged = on('changed', (change) => {
       router.refresh();
-      if (change.by === 'assistant' && change.text) toast({ tone: 'agent', title: change.what === 'hold' ? 'Your assistant held seats' : 'Your assistant', body: change.text });
+      // A refund is sent by the customer's own click on the form, which shows the result in place.
+      const title = change.what === 'hold' ? 'Seats held by your assistant' : change.what === 'booking' ? 'Booking cancelled' : null;
+      if (change.by === 'assistant' && change.text && title) toast({ tone: 'agent', title, body: change.text });
     });
     return () => {
       stopEvents();

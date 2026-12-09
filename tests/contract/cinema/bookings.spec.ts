@@ -96,7 +96,7 @@ test('request_refund: no toolautosubmit; Cancel ends the call with an error, sen
     (e: Error) => e.message,
   );
   await expect.poll(() => form.getByRole('button', { name: 'Send request' }).evaluate((b) => b.matches(':tool-submit-active'))).toBe(true);
-  await form.getByRole('button', { name: 'Cancel' }).click();
+  await form.getByRole('button', { name: 'Discard' }).click();
   expect(await call).toMatch(/abort/i);
   await expect.poll(async () => (await state()).audit.filter((a) => a.action === 'request_refund · cancel').length).toBe(1);
   await page.waitForTimeout(300);

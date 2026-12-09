@@ -14,7 +14,7 @@ export default async function ApplyPage() {
   const application = await getApplication(user.id);
   return (
     <>
-      <PageHeader title="Apply for a loan" subtitle="Car loan or personal loan, 12 to 84 months. Your assistant can fill in the steps; you check each one and sign." />
+      <PageHeader title="Apply for a loan" subtitle="Your assistant can fill in the steps. You check each one and sign." />
       <Main>
         <LoanWizard initial={application} />
       </Main>

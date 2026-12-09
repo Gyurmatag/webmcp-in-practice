@@ -52,7 +52,7 @@ export const selectClass = selectClassName;
 /** The one-time code field of the SCA dialogs: a single native input (people and tests type into it) styled as a code. */
 export const codeInputClass = cn(
   inputClassName,
-  'h-14 pl-[0.6em] text-center text-2xl font-bold tracking-[0.6em] tabular placeholder:font-normal placeholder:text-foreground/25 focus-visible:border-red focus-visible:ring-red/20',
+  'h-14 pl-[0.6em] text-center text-2xl font-bold tracking-[0.6em] tabular placeholder:font-normal placeholder:text-foreground/25 focus-visible:border-navy focus-visible:ring-navy/15',
 );
 export const CODE_PLACEHOLDER = '••••••';
 

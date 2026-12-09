@@ -21,6 +21,7 @@ import {
   type Purpose,
   type Quote,
 } from '@/domain/loans';
+import { formatDate } from '@/domain/dates';
 import { formatAmount } from '@/domain/money';
 import { loans } from '@/lib/api';
 import { loanTools } from '@/tools/loans';
@@ -73,11 +74,8 @@ export function LoanWizard({ initial }: { initial: ApplicationView }) {
       {/* The review step shows the whole offer itself: no calculator beside it */}
       {/* Side by side when there is room; next to DevTools (about 885 px) the calculator sits above the form */}
       <div className={cn('mt-6 grid items-start gap-5 xl:mt-8 xl:gap-6', app.step !== 5 && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
-        <Panel
-          className="max-xl:[--card-spacing:--spacing(5)]"
-          title={<span className="text-xl">{STEPS[app.step - 1]}</span>}
-          aside={<span className="text-sm text-muted-foreground tabular">Application {app.id}</span>}
-        >
+        {/* No title: the stepper above already names the step. */}
+        <Panel className="max-xl:[--card-spacing:--spacing(5)]" aria-label={STEPS[app.step - 1]}>
           {app.step === 1 && <LoanDetailsForm key={`1-${app.id}`} app={app} onSaved={saved} onChange={onDetailsChange} />}
           {app.step === 2 && <PersonalDetailsForm key={`2-${app.id}`} app={app} onSaved={saved} onBack={() => goTo(1)} />}
           {app.step === 3 && <IncomeDetailsForm key={`3-${app.id}`} app={app} onSaved={saved} onBack={() => goTo(2)} />}
@@ -90,20 +88,20 @@ export function LoanWizard({ initial }: { initial: ApplicationView }) {
   );
 }
 
-/** Five short bars with the step names under them: done in navy, the current step in red, the rest quiet. */
+/** Five equal bars with the step names under them, in full: done in navy, the current step in red, the rest quiet. */
 function Stepper({ step }: { step: number }) {
   return (
-    <ol className="flex gap-3" data-testid="stepper">
+    <ol className="grid grid-cols-5 gap-3" data-testid="stepper">
       {STEPS.map((label, i) => {
         const n = i + 1;
         const state = n < step ? 'done' : n === step ? 'current' : 'todo';
         return (
-          <li key={label} className="flex-auto" aria-current={state === 'current' ? 'step' : undefined}>
+          <li key={label} className="min-w-0" aria-current={state === 'current' ? 'step' : undefined}>
             <span
               className={cn('block h-1 rounded-full transition-colors duration-300', state === 'done' && 'bg-navy', state === 'current' && 'bg-red', state === 'todo' && 'bg-foreground/10')}
               aria-hidden
             />
-            <span className={cn('mt-2.5 block text-sm font-semibold whitespace-nowrap', state === 'todo' && 'text-muted-foreground')}>
+            <span className={cn('mt-2.5 block text-sm leading-snug font-semibold text-balance', state === 'todo' && 'text-muted-foreground')}>
               {label}
               {state === 'done' && <span className="sr-only"> (done)</span>}
             </span>
@@ -115,8 +113,9 @@ function Stepper({ step }: { step: number }) {
 }
 
 /**
- * The loan figures. Beside the form when there is room. Next to DevTools (below xl) it sits above the form: in full on
- * step 1, and from step 2 on (the loan is saved by then) as one line, so each step still fits a 900 px high window.
+ * Your loan: amount, term and the monthly payment, nothing else (the review step shows the full offer). Beside the
+ * form when there is room. Next to DevTools (below xl) it sits above the form: in full on step 1, and from step 2 on
+ * (the loan is saved by then) as one line, so each step still fits a 900 px high window.
  */
 function Calculator({ shown, compact }: { shown: Shown; compact: boolean }) {
   const byAssistant = shown?.source === 'assistant';
@@ -129,28 +128,20 @@ function Calculator({ shown, compact }: { shown: Shown; compact: boolean }) {
       </div>
       <div data-testid="calculator" data-source={shown?.source ?? 'none'} className={cn('mt-5', line && 'max-xl:mt-0')}>
         {!shown ? (
-          <p className="text-base text-muted-foreground">Enter an amount, a term and a purpose to see the monthly installment.</p>
+          <p className="text-base text-muted-foreground">Your monthly payment shows here.</p>
         ) : (
-          <div className={cn('grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-10 xl:block', line && 'max-xl:block')}>
-            <div className={cn(line && 'max-xl:flex max-xl:items-center max-xl:justify-between max-xl:gap-6')}>
-              <div className={cn('text-sm text-muted-foreground', line && 'max-xl:text-base')}>
-                <span className={cn('hidden font-semibold text-foreground', line && 'max-xl:inline')}>Your loan: </span>
-                {shown.quote.product_name} · {huf(shown.quote.amount)} · {shown.quote.term_months} months
-              </div>
-              <div className={cn('mt-4 text-sm text-muted-foreground', line && 'max-xl:hidden')}>Monthly installment</div>
+          <div className={cn(line && 'max-xl:flex max-xl:items-center max-xl:justify-between max-xl:gap-6')}>
+            <dl className={cn('grid grid-cols-2 gap-6', line && 'max-xl:flex max-xl:gap-6')}>
+              <Figure label="Amount" value={huf(shown.quote.amount)} line={!!line} />
+              <Figure label="Term" value={`${shown.quote.term_months} months`} line={!!line} />
+            </dl>
+            <div className={cn('mt-6 border-t pt-5', line && 'max-xl:mt-0 max-xl:border-0 max-xl:pt-0')}>
+              <div className={cn('text-sm text-muted-foreground', line && 'max-xl:hidden')}>Monthly payment</div>
               <div data-testid="installment" key={`${shown.quote.monthly_installment}-${shown.source}`} className="flex items-baseline gap-2 animate-in fade-in-0 duration-300">
                 <BigAmount value={shown.quote.monthly_installment} currency="HUF" className={cn('mt-1.5 text-5xl', line && 'max-xl:mt-0 max-xl:text-2xl')} />
                 <span className={cn('hidden text-sm text-muted-foreground', line && 'max-xl:inline')}>a month</span>
               </div>
             </div>
-            <dl className={cn('-my-2 divide-y text-sm xl:my-0 xl:mt-6 xl:border-t', line && 'max-xl:hidden')}>
-              {/* Below xl the rate and the fee wait for the review step, so step 1 fits next to DevTools */}
-              <CalcRow label="Interest rate (fixed)" value={`${shown.quote.nominal_rate_pct.toFixed(1)}%`} className="max-xl:hidden" />
-              <CalcRow label="APR (THM)" value={`${shown.quote.apr_pct.toFixed(1)}%`} testId="apr" />
-              <CalcRow label="Disbursement fee" value={huf(shown.quote.fee)} className="max-xl:hidden" />
-              <CalcRow label="Total repayable" value={huf(shown.quote.total_repayable)} />
-              <CalcRow label="Total cost of the loan" value={huf(shown.quote.total_cost)} />
-            </dl>
           </div>
         )}
       </div>
@@ -158,13 +149,11 @@ function Calculator({ shown, compact }: { shown: Shown; compact: boolean }) {
   );
 }
 
-function CalcRow({ label, value, testId, className }: { label: string; value: string; testId?: string; className?: string }) {
+function Figure({ label, value, line }: { label: string; value: string; line: boolean }) {
   return (
-    <div className={cn('flex justify-between gap-4 py-2 xl:py-2.5', className)}>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="tabular text-right font-semibold" data-testid={testId}>
-        {value}
-      </dd>
+    <div>
+      <dt className={cn('text-sm text-muted-foreground', line && 'max-xl:sr-only')}>{label}</dt>
+      <dd className={cn('mt-1 tabular text-lg font-semibold', line && 'max-xl:mt-0 max-xl:text-base')}>{value}</dd>
     </div>
   );
 }
@@ -182,13 +171,12 @@ function DocumentsStep({ app, onChange, onBack, onNext }: { app: ApplicationView
   };
   return (
     <div className="space-y-6" data-testid="documents-step">
-      <p className="text-base text-muted-foreground">Upload what is missing. Documents the bank already has are on file.</p>
-      <ul className="divide-y border-y">
+      <ul className="divide-y">
         {app.documents.map((d) => (
           <li key={d.type} className="flex items-center justify-between gap-4 py-3.5" data-testid={`doc-${d.type}`} data-status={d.status}>
             <div className="min-w-0">
               <div className="font-semibold">{d.label}</div>
-              <div className={cn('truncate text-sm', d.status === 'missing' ? 'font-semibold text-red-dark' : 'text-muted-foreground')}>
+              <div className={cn('text-sm break-words', d.status === 'missing' ? 'font-semibold text-red-dark' : 'text-muted-foreground')}>
                 {d.status === 'on_file' ? 'On file at the bank' : d.status === 'uploaded' ? `Uploaded: ${d.file_name}` : 'Missing'}
               </div>
             </div>
@@ -207,8 +195,7 @@ function DocumentsStep({ app, onChange, onBack, onNext }: { app: ApplicationView
         <Button type="button" variant="outline" size="lg" onClick={onBack}>
           Back
         </Button>
-        {missing.length > 0 && <span className="ml-auto text-sm text-muted-foreground">{missing.length} missing</span>}
-        <Button type="button" size="lg" className={cn('min-w-32', missing.length === 0 && 'ml-auto')} disabled={missing.length > 0} onClick={onNext} data-testid="to-review">
+        <Button type="button" size="lg" className="ml-auto min-w-32" disabled={missing.length > 0} onClick={onNext} data-testid="to-review">
           Continue to review
         </Button>
       </div>
@@ -218,9 +205,9 @@ function DocumentsStep({ app, onChange, onBack, onNext }: { app: ApplicationView
 
 function Row({ label, value, testId, numeric }: { label: string; value: React.ReactNode; testId?: string; numeric?: boolean }) {
   return (
-    <div className="flex justify-between gap-6 py-2 text-sm">
+    <div className="flex justify-between gap-6 py-1 text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={cn('text-right font-semibold', numeric && 'tabular')} data-testid={testId}>
+      <dd className={cn('text-right font-semibold', numeric && 'tabular whitespace-nowrap')} data-testid={testId}>
         {value}
       </dd>
     </div>
@@ -230,11 +217,10 @@ function Row({ label, value, testId, numeric }: { label: string; value: React.Re
 function ReviewSection({ title, byAssistant, children }: { title: string; byAssistant?: boolean; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-lg">
-        <span className="whitespace-nowrap">{title}</span>
-        {byAssistant && <span className="font-sans text-sm font-semibold whitespace-nowrap text-blue">Filled in by your assistant</span>}
-      </h3>
-      <dl className="mt-2 divide-y border-t">{children}</dl>
+      {/* The label sits under the title, the same at every width. */}
+      <h3 className="text-lg">{title}</h3>
+      {byAssistant && <p className="text-sm font-semibold text-blue">Filled in by your assistant</p>}
+      <dl className="mt-2">{children}</dl>
     </section>
   );
 }
@@ -272,19 +258,22 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
       <div className="grid grid-cols-2 gap-x-8 gap-y-7 xl:gap-x-14">
         <div className="space-y-8">
           <ReviewSection title="Your offer" byAssistant={by(1)}>
+            <div className="flex items-baseline gap-2 pb-3" data-testid="review-installment">
+              <BigAmount value={offer.monthly_installment} currency="HUF" className="text-3xl" />
+              <span className="text-sm text-muted-foreground">a month</span>
+            </div>
             <Row label="Product" value={offer.product_name} />
             <Row numeric label="Amount" value={huf(offer.amount)} testId="review-amount" />
             <Row numeric label="Term" value={`${offer.term_months} months`} />
-            <Row numeric label="Monthly installment" value={huf(offer.monthly_installment)} testId="review-installment" />
             <Row numeric label="Interest rate (fixed)" value={`${offer.nominal_rate_pct.toFixed(1)}%`} />
-            <Row numeric label="APR (THM)" value={`${offer.apr_pct.toFixed(1)}%`} />
+            <Row numeric label="APR" value={`${offer.apr_pct.toFixed(1)}%`} />
             <Row numeric label="Disbursement fee" value={huf(offer.fee)} />
             <Row numeric label="Total repayable" value={huf(offer.total_repayable)} />
             <Row numeric label="Total cost of the loan" value={huf(offer.total_cost)} />
           </ReviewSection>
           <section>
             <h3 className="text-lg">Documents</h3>
-            <dl className="mt-2 space-y-1.5 border-t pt-3 text-sm">
+            <dl className="mt-2 space-y-1.5 text-sm">
               {(['on_file', 'uploaded'] as const).map((status) => {
                 const names = app.documents.filter((d) => d.status === status).map((d) => d.label);
                 return names.length ? (
@@ -300,7 +289,7 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
         <div className="space-y-8">
           <ReviewSection title="Personal details" byAssistant={by(2)}>
             <Row label="Name" value={personal.full_name} />
-            <Row label="Date of birth" value={personal.date_of_birth} />
+            <Row label="Date of birth" value={formatDate(personal.date_of_birth)} />
             <Row label="Address" value={personal.address} />
             <Row label="Phone" value={personal.phone} />
             <Row label="Email" value={personal.email} />
@@ -314,12 +303,12 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
         </div>
       </div>
 
-      <div className="flex items-center gap-6 border-t pt-6">
+      <div className="flex items-center gap-6 pt-2">
         <Button type="button" variant="outline" size="lg" onClick={onBack}>
           Back
         </Button>
         <p className="ml-auto text-right text-sm text-muted-foreground">
-          You sign with a code sent to your phone. <strong className="font-semibold text-foreground">Your assistant cannot do this step.</strong>
+          Only you can sign, <span className="whitespace-nowrap">with a code sent to your phone.</span>
         </p>
         <Button type="button" size="lg" onClick={open} data-testid="sign-and-submit">
           Sign and submit
@@ -382,7 +371,7 @@ function ReviewStep({ app, onBack, onSubmitted }: { app: ApplicationView; onBack
               {error}
             </Notice>
           )}
-          <div className="-mx-6 mt-6 -mb-6 flex justify-end gap-3 rounded-b-2xl border-t bg-accent/60 px-6 py-4">
+          <div className="mt-6 flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={() => dialog.current?.close()}>
               Cancel
             </Button>

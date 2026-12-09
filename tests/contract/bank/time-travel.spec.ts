@@ -42,7 +42,7 @@ async function fillAndNext(page: Page, tool: string, input: Record<string, unkno
 test('loan_details: the customer leaves the page before Next; the call ends with an error, nothing is saved', async ({ page, state }) => {
   await page.goto('/loans/apply');
   const { call } = await startFill(page, 'loan_details', DETAILS);
-  await page.getByRole('link', { name: 'Accounts' }).click();
+  await page.getByRole('link', { name: 'Overview' }).click();
   await expect(page).toHaveURL(/\/accounts$/);
   const outcome = await settled(call);
   expect(outcome, 'the call must not hang').not.toBe('still pending');

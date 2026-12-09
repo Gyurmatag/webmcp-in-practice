@@ -30,3 +30,4 @@ packages/bench/.evals/
 
 # Demo-day state: Chrome profiles, demo databases, logs, generated MCP configs (pnpm demo:*)
 .demo/
+.next-dev/

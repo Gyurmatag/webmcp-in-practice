@@ -115,7 +115,7 @@ export function SeatMap({ show, otherHold }: { show: ShowDetail; otherHold: Hold
 
   return (
     <div className="grid items-start gap-8 xl:grid-cols-[1fr_340px] xl:gap-10">
-      <Surface className="overflow-x-auto px-4 py-8 sm:px-8" data-testid="seat-map" aria-label="Seat map">
+      <Surface className="overflow-x-auto px-4 py-6 sm:px-8 xl:py-8" data-testid="seat-map" aria-label="Seat map">
         <div className="mx-auto w-fit">
           <Screen />
           <div className="mt-8 space-y-[6px]" role="grid" aria-label={`Seats, ${show.screen}`}>
@@ -152,9 +152,8 @@ export function SeatMap({ show, otherHold }: { show: ShowDetail; otherHold: Hold
                     );
                   })}
                 </div>
-                <span className="w-4 text-center text-sm font-semibold text-muted-foreground" aria-hidden>
-                  {row}
-                </span>
+                {/* keeps the seats centred under the screen */}
+                <span className="w-4" aria-hidden />
               </div>
             ))}
           </div>
@@ -169,11 +168,17 @@ export function SeatMap({ show, otherHold }: { show: ShowDetail; otherHold: Hold
         </div>
       </Surface>
 
-      <Surface className="space-y-5 xl:sticky xl:top-20" data-testid="hold-summary" data-hold={hold?.hold ?? ''} aria-live="polite">
+      {/* Next to the map on wide screens; above it, as a strip, when the window is narrow (next to DevTools). */}
+      <Surface
+        className="max-xl:order-first max-xl:flex max-xl:flex-wrap max-xl:items-center max-xl:gap-x-8 max-xl:gap-y-3 max-xl:py-5 xl:sticky xl:top-20 xl:space-y-5"
+        data-testid="hold-summary"
+        data-hold={hold?.hold ?? ''}
+        aria-live="polite"
+      >
         {booked ? (
           <>
             <h2 className="text-2xl">Booked</h2>
-            <p className="text-base">
+            <p className="text-base max-xl:flex-1">
               {booked.film}, {booked.day} {booked.time}. Seats <strong className="tabular">{formatSeats(booked.seats)}</strong>, booking{' '}
               <strong className="tabular" data-testid="booking-id">
                 {booked.booking}
@@ -186,43 +191,43 @@ export function SeatMap({ show, otherHold }: { show: ShowDetail; otherHold: Hold
           </>
         ) : hold && selected.length === 0 ? (
           <>
+            <h2 className="text-2xl max-xl:sr-only">Your seats</h2>
             <div>
-              <h2 className="text-2xl">Your seats</h2>
-              <p className="mt-1 text-base text-muted-foreground">Held for you, not paid. Nothing is booked until you confirm.</p>
+              <SeatsSummary seats={hold.seats} each={hold.price_each} />
+              {hold.created_by === 'assistant' && <p className="mt-2 text-sm font-semibold text-blue">Held by your assistant</p>}
             </div>
-            <SeatsSummary seats={hold.seats} each={hold.price_each} />
-            {hold.created_by === 'assistant' && <p className="text-sm font-semibold text-blue">Held by your assistant</p>}
-            <div className="flex flex-col gap-2">
-              <Button size="lg" className="h-12 text-base" onClick={confirm} disabled={pending} data-testid="confirm-hold">
+            <div className="flex gap-2 max-xl:ml-auto xl:flex-col">
+              <Button size="lg" className="h-12 px-6 text-base" onClick={confirm} disabled={pending} data-testid="confirm-hold">
                 Confirm
               </Button>
-              <Button size="lg" variant="ghost" onClick={release} disabled={pending}>
+              <Button size="lg" variant="ghost" className="h-12" onClick={release} disabled={pending}>
                 Release seats
               </Button>
             </div>
+            <p className="text-sm text-muted-foreground max-xl:basis-full">Held for you, not paid. Nothing is booked until you confirm.</p>
           </>
         ) : selected.length ? (
           <>
-            <h2 className="text-2xl">Your seats</h2>
+            <h2 className="text-2xl max-xl:sr-only">Your seats</h2>
             <SeatsSummary seats={selected} each={show.price} />
             {(otherHold || hold) && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground max-xl:basis-full">
                 Holding these replaces the seats you hold now ({formatSeats((otherHold ?? hold)!.seats)}
                 {otherHold ? `, ${otherHold.film} ${otherHold.day} ${otherHold.time}` : ''}).
               </p>
             )}
-            <div className="flex flex-col gap-2">
-              <Button size="lg" className="h-12 text-base" onClick={() => holdSelected(selected)} disabled={pending} data-testid="hold-selected">
+            <div className="flex gap-2 max-xl:ml-auto xl:flex-col">
+              <Button size="lg" className="h-12 px-6 text-base" onClick={() => holdSelected(selected)} disabled={pending} data-testid="hold-selected">
                 Hold {selected.length === 1 ? 'this seat' : `${selected.length} seats`}
               </Button>
-              <Button size="lg" variant="ghost" onClick={() => setSelected([])} disabled={pending}>
+              <Button size="lg" variant="ghost" className="h-12" onClick={() => setSelected([])} disabled={pending}>
                 Clear
               </Button>
             </div>
           </>
         ) : (
           <>
-            <h2 className="text-2xl">Your seats</h2>
+            <h2 className="text-2xl max-xl:sr-only">Your seats</h2>
             {signedIn ? (
               <p className="text-base text-muted-foreground">Pick seats on the map. Nothing is booked until you confirm.</p>
             ) : (
@@ -234,7 +239,7 @@ export function SeatMap({ show, otherHold }: { show: ShowDetail; otherHold: Hold
               </>
             )}
             {otherHold && (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground max-xl:basis-full">
                 You hold {formatSeats(otherHold.seats)} for{' '}
                 <Link href={`/shows/${otherHold.show}`} className="font-semibold text-foreground underline-offset-4 hover:underline">
                   {otherHold.film}, {otherHold.day} {otherHold.time}
@@ -246,7 +251,7 @@ export function SeatMap({ show, otherHold }: { show: ShowDetail; otherHold: Hold
         )}
 
         {suggested && !booked && (hold ? selected.length > 0 : true) && (
-          <div className="space-y-2 pt-1" data-testid="suggestions">
+          <div className="space-y-2 xl:pt-1" data-testid="suggestions">
             <h3 className="text-base font-semibold text-blue">Your assistant suggests</h3>
             {suggested.options.length ? (
               <ol className="space-y-1">
@@ -303,7 +308,7 @@ function Screen() {
       <svg viewBox="0 0 400 28" className="h-6 w-[78%]" preserveAspectRatio="none">
         <path d="M4 24 Q200 -6 396 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" className="text-foreground/25" />
       </svg>
-      <span className="mt-1 text-sm font-semibold tracking-[0.2em] text-muted-foreground uppercase">Screen</span>
+      <span className="mt-1 text-sm font-semibold text-muted-foreground">Screen</span>
     </div>
   );
 }

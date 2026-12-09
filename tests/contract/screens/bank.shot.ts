@@ -43,6 +43,30 @@ async function toReview(page: Page) {
   await expect(page.getByTestId('review-step')).toBeVisible();
 }
 
+test('bank-overview: the accounts overview', async ({ page }) => {
+  await page.goto('/accounts');
+  await shoot(page, 'bank-overview');
+});
+
+test('bank-loan-start: the loan application, step 1 empty', async ({ page }) => {
+  await page.goto('/loans/apply');
+  await shoot(page, 'bank-loan-start');
+});
+
+test('bank-loan-step2: personal details filled by the assistant', async ({ page }) => {
+  await page.goto('/loans/apply');
+  await agentStep(page, 'loan_details');
+  await agentFills(page, 'personal_details');
+  await shoot(page, 'bank-loan-step2');
+});
+
+test('bank-loan-documents: step 4, the customer uploads what is missing', async ({ page }) => {
+  await page.goto('/loans/apply');
+  for (const tool of ['loan_details', 'personal_details', 'income_details']) await agentStep(page, tool);
+  await expect(page.getByTestId('documents-step')).toBeVisible();
+  await shoot(page, 'bank-loan-documents');
+});
+
 test('bank-loan-step1: the assistant calculated and filled step 1; Next waits for the customer', async ({ page }) => {
   await page.goto('/loans/apply');
   await page.webmcp.callTool('calculate_installment', { amount: 3000000, term_months: 48, product: 'car' });

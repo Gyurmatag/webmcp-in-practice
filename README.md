@@ -214,7 +214,7 @@ Next every time. The read-only tools never write: an empty application is stored
 
 Products (fictional, fixed rates, whole forints): **Car loan** 9.9 % nominal, 1.5 % disbursement fee, 1–20 million
 HUF; **Personal loan** 13.9 %, no fee, 0.2–10 million HUF; 12–84 months. The live demo (slide 35): "I need 3 million
-forints for a car, over 4 years…" → car loan, 48 months, **75,944 HUF a month**, APR (THM) 11.2 %, total cost 690,312
+forints for a car, over 4 years…" → car loan, 48 months, **75,944 HUF a month**, APR 11.2 %, total cost 690,312
 HUF (the personal loan would be 81,829 a month). Eligibility: repayments up to 50 % of net income, at least 3 months
 in the current job, at most 70 years old at the end of the term.
 
@@ -228,6 +228,9 @@ in the current job, at most 70 years old at the end of the term.
 | `/statements` | `get_statement` (downloads the PDF in the page) | read-only |
 | `/transfers/[plan_id]` | `get_transfer_status` | read-only |
 | `/loans/apply` | see the table above | |
+
+The navigation shows two items, **Overview** (`/accounts`) and **Loans**: live demo 2 uses only the loan application.
+The other routes keep working (the contract tests and the benchmark use them); they are just not in the sidebar.
 
 Tools register when the route mounts and unregister (abort) when it unmounts. No tool can move money:
 `draft_transfer` stores a plan bound to a SHA-256 hash of the exact values and opens the review screen; only the user's

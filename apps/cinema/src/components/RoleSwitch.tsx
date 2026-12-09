@@ -23,12 +23,12 @@ export function RoleSwitch() {
 
   return (
     <div className="flex items-center gap-3 text-sm whitespace-nowrap" data-testid="role-switch" data-role={role}>
-      <span className="hidden text-muted-foreground lg:inline">{signedIn ? 'Demo customer' : 'Browsing as a guest'}</span>
+      <span className="hidden text-white/65 lg:inline">{signedIn ? 'Demo customer' : 'Browsing as a guest'}</span>
       <button
         type="button"
         onClick={toggle}
         disabled={pending}
-        className="rounded-md px-2 py-1 font-semibold text-foreground transition-[color,transform] outline-none hover:text-red-dark focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-[0.97] disabled:opacity-50"
+        className="rounded-md px-2 py-1 font-semibold text-white transition-[color,transform] outline-none hover:text-white/75 focus-visible:ring-2 focus-visible:ring-white/50 active:scale-[0.97] disabled:opacity-50"
       >
         {signedIn ? 'Sign out' : 'Sign in'}
       </button>

@@ -4,7 +4,6 @@ import { emitToolActivity, getModelContext, toolError } from '@webmcp-in-practic
 import { useEffect, useRef, useState } from 'react';
 import { Notice, selectClass, textareaClass } from '@/components/common';
 import { AssistantFilledLine, ToolFormStyles } from '@/components/ToolFormChrome';
-import { useToast } from '@/components/Toasts';
 import { Button } from '@/components/ui/button';
 import { REFUND_REASONS } from '@/domain/schemas';
 import { bookings as api } from '@/lib/api';
@@ -18,12 +17,11 @@ type ToolSubmitEvent = SubmitEvent & { agentInvoked?: boolean; respondWith(resul
  */
 export function RefundForm({ bookings }: { bookings: { id: string; label: string }[] }) {
   const ref = useRef<HTMLFormElement>(null);
-  const toast = useToast();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // The assistant's fill waits for Send. Cancel (a reset) aborts its call. Chrome's docs say the reset fires
+  // The assistant's fill waits for Send. Discard (a reset) aborts its call. Chrome's docs say the reset fires
   // toolcancel, but Chrome 159 fires none, so if no toolcancel for this form follows within a moment, report the
-  // customer's cancel ourselves: the audit log and the toast show it once either way.
+  // customer's cancel ourselves, so the audit log shows it once either way.
   useEffect(() => {
     const form = ref.current!;
     let agentFillPending = false;
@@ -84,7 +82,8 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
           { agent: form.dataset.lastSubmitAgentInvoked === 'true' }, // the audit log says the assistant filled it
         );
         setMessage({ ok: true, text: result.message });
-        toast({ tone: 'success', title: `Refund request ${result.refund} sent`, body: result.message });
+        // Chrome focuses Send request when an assistant fills the form, so the focus ring would stay after the click.
+        if (document.activeElement instanceof HTMLElement && form.contains(document.activeElement)) document.activeElement.blur();
         // Reset only after the agent's call resolved: a form.reset() while the call is pending aborts it (Chrome 159).
         setTimeout(() => form.reset(), 0);
         return result;
@@ -108,15 +107,21 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
       form.removeEventListener('submit', mark);
       form.removeEventListener('submit', onSubmit as EventListener);
     };
-  }, [toast]);
+  }, []);
 
   return (
     <section className="mt-16 max-w-[560px]" aria-labelledby="refund-title">
       <ToolFormStyles />
+      {/* A sent request gets its own confirmation; the empty form below is clearly for another one. */}
+      {message?.ok && (
+        <p className="mb-10 text-lg font-semibold text-green-dark" role="status" data-testid="refund-message">
+          {message.text}
+        </p>
+      )}
       <h2 id="refund-title" className="text-2xl">
-        Ask for a refund
+        {message?.ok ? 'Ask for another refund' : 'Ask for a refund'}
       </h2>
-      <p className="mt-1 text-base text-muted-foreground">The box office answers within 2 working days.</p>
+      {!message?.ok && <p className="mt-1 text-base text-muted-foreground">The box office answers within 2 working days.</p>}
       <form
         ref={ref}
         toolname="request_refund"
@@ -153,8 +158,8 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
           <span className="block text-sm font-semibold">Note</span>
           <textarea name="note" rows={3} maxLength={500} className={textareaClass} toolparamdescription='Anything the box office should know. Required for "Other"' />
         </label>
-        {message && (
-          <Notice tone={message.ok ? 'success' : 'error'} role="status" data-testid="refund-message">
+        {message && !message.ok && (
+          <Notice tone="error" role="status" data-testid="refund-message">
             {message.text}
           </Notice>
         )}
@@ -165,11 +170,8 @@ export function RefundForm({ bookings }: { bookings: { id: string; label: string
           {/* no toolautosubmit */}
           {/* Only while the assistant's fill waits: the reset ends its call with an error and sends nothing */}
           <Button type="reset" size="lg" variant="ghost" data-tool-cancel className="hidden">
-            Cancel
+            Discard
           </Button>
-          <span data-tool-idle className="text-sm text-muted-foreground">
-            Nothing is sent until you click Send request.
-          </span>
         </div>
       </form>
     </section>
