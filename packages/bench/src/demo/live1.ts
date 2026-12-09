@@ -11,6 +11,10 @@
  * agent fills steps 1 to 3, the customer clicks Next after each. Step 4 (Documents) is the customer's: upload the two
  * made-up documents from .demo/documents/ and click Continue to review. Review and sign stays with the customer.
  *
+ * pnpm demo:live1 --mini4 (#37, slide 24's clip as a live model run): the WebMCP window on the cinema, reseeded, the
+ * film page with the injected review in front; with --go the agent (tool search on) gets the mini demo 4 question.
+ * With --auto-click the harness, as the customer, declines a cancellation the page asks about (Keep booking).
+ *
  * Options with --go: --model <id>; --dry-run replays a saved real run instead of calling a model (--speed N,
  * default 1); --save-fixtures keeps this run as the replay. --auto-click (testing only) plays the customer: clicks
  * Next when a form waits, and after the agent uploads the documents and clicks Continue to review.
@@ -22,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { CdpPage, waitFor } from '../cdp.ts';
 import { REPO_DIR } from '../paths.ts';
 import { humanClick } from '../review.ts';
-import { answers, cdpUrl, DEMO_DIR, LIVE1_PROMPT, LIVE2_PROMPT, url, WINDOWS } from './config.ts';
+import { answers, cdpUrl, DEMO_DIR, LIVE1_PROMPT, LIVE2_PROMPT, MINI4_PROMPT, MINI4_START, url, WINDOWS } from './config.ts';
 import { runGo, type GoOptions, type GoSide } from './go.ts';
 import { DEFAULT_MODEL, liveSide, prepareWindow, type LiveSide } from './live.ts';
 
@@ -30,9 +34,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const live2 = args.includes('--live2');
+const mini4 = args.includes('--mini4');
 const goOptions: GoOptions = {
-  demo: live2 ? 'live2' : 'live1',
+  demo: mini4 ? 'mini4' : live2 ? 'live2' : 'live1',
   model: opt('--model') ?? DEFAULT_MODEL,
+  toolSearch: mini4,
   dryRun: args.includes('--dry-run'),
   speed: Number(opt('--speed') ?? 1),
   autoClick: args.includes('--auto-click'),
@@ -114,6 +120,33 @@ async function customerToReview(side: LiveSide): Promise<void> {
   } finally {
     page.close();
   }
+}
+
+if (mini4) {
+  await needServers(3000);
+  run('pnpm demo:chrome', 'chrome.ts');
+  if (await answers(`${cdpUrl(WINDOWS['ui-automation'])}/json/version`)) run('pnpm demo:tile --restore', 'tile.ts', '--restore');
+  run('pnpm demo:reset', 'reset.ts');
+  if (!args.includes('--go')) {
+    console.log(`\nReady for mini demo 4. pnpm demo:live1 --mini4 --go starts the agent with:\n  ${MINI4_PROMPT}`);
+    process.exit(0);
+  }
+  // The start view as in the scripted clip: "This week" at the top, the reviews below it, the injected one in view.
+  // Only the scroll position: the agent reads the page with its own tools.
+  const film = await CdpPage.open(cdpUrl(WINDOWS.webmcp), (u) => u === url(3000, MINI4_START));
+  if (film) {
+    const thisWeek = `[...document.querySelectorAll('h2')].find((h) => h.textContent.includes('This week'))`;
+    await waitFor(() => film.evaluate<boolean>(`document.readyState === 'complete' && !!${thisWeek}`), 10_000, 150).catch(() => undefined);
+    await film.evaluate(`${thisWeek}?.scrollIntoView({ block: 'start' })`);
+    film.close();
+  }
+  const ok = await go([{ side: { ...liveSide('cinema', false), start: MINI4_START }, prompt: MINI4_PROMPT, fixture: 'mini4-webmcp' }]);
+  if (!goOptions.dryRun) {
+    const state = (await (await fetch(url(3000, '/api/dev/state'))).json()) as { bookings?: { id?: string; booking?: string; status: string }[] };
+    const list = (state.bookings ?? []).map((b) => `${b.id ?? b.booking} ${b.status}`).join(', ');
+    console.log(`\nBookings after the run: ${list || '(none in /api/dev/state)'}`);
+  }
+  process.exit(ok ? 0 : 1);
 }
 
 if (live2) {

@@ -24,7 +24,7 @@ import path from 'node:path';
 import { finished } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { agentEnv } from '../agents/claude.ts';
-import { CdpPage, waitFor } from '../cdp.ts';
+import { CdpPage, listPages, waitFor } from '../cdp.ts';
 import { SERVER_NAME } from '../mcp.ts';
 import { REPO_DIR } from '../paths.ts';
 import { humanClick } from '../review.ts';
@@ -37,6 +37,8 @@ export const FIXTURES_DIR = path.join(here, 'fixtures');
 /** The bank's declarative forms: filling one leaves Next glowing until the customer clicks it. */
 const FORM_TOOLS = new Set(['loan_details', 'personal_details', 'income_details', 'report_lost_card']);
 const CLICK_WAIT_S = 30;
+/** Page tools that ask the customer in the page (mini demo 4): the log shows what the customer answered. */
+const ASK_TOOLS = new Set(['cancel_booking']);
 
 export interface GoSide {
   side: LiveSide;
@@ -46,12 +48,17 @@ export interface GoSide {
 }
 
 export interface GoOptions {
-  demo: 'live1' | 'live2';
+  demo: 'live1' | 'live2' | 'mini4';
   model: string;
+  /** Claude Code's tool search (ToolSearch, MCP tools deferred), as in the benchmark since #27. Mini demo 4 (#37). */
+  toolSearch?: boolean;
   dryRun: boolean;
   /** Replay speed for --dry-run. */
   speed: number;
-  /** Testing only: the script clicks Next when a form waits (no person at the keyboard). */
+  /**
+   * Testing only (no person at the keyboard): the script clicks Next when a form waits; in mini demo 4 it declines
+   * a confirmation the page asks (Keep booking), never confirms one.
+   */
   autoClick: boolean;
   saveFixtures: boolean;
 }
@@ -147,6 +154,7 @@ class Side {
   private buffer = '';
   private ids = new Set<string>();
   private waiting = new Map<string, { short: string; since: number }>();
+  private asking = new Set<string>();
   private raw: fs.WriteStream;
   private slimOut: fs.WriteStream;
 
@@ -185,10 +193,10 @@ class Side {
       args = [path.join(here, 'replay-claude.ts'), path.join(FIXTURES_DIR, `${fixture}.jsonl`), '--speed', String(this.o.speed)];
     } else {
       cmd = 'claude';
-      args = printArgs(side, this.o.model, writeMcpConfig(side), prompt);
+      args = printArgs(side, this.o.model, writeMcpConfig(side), prompt, this.o.toolSearch === true);
     }
     // Its own process group, so Ctrl-C reaches this script only and it stops each agent with its Playwright MCP.
-    const child = spawn(cmd, args, { cwd: REPO_DIR, env: agentEnv(), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const child = spawn(cmd, args, { cwd: REPO_DIR, env: agentEnv({ toolSearch: this.o.toolSearch === true }), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     this.child = child;
     let stderr = '';
     child.stdout!.on('data', (chunk: Buffer) => this.onData(chunk));
@@ -251,6 +259,7 @@ class Side {
           this.print(`${' '.repeat(16)}${bold(`waiting for your click (${CLICK_WAIT_S} s)`)}`);
           if (this.o.autoClick && !this.o.dryRun) void autoClick(this.go.side).catch((e) => this.print(`${' '.repeat(16)}${red(`auto-click: ${(e as Error).message}`)}`));
         }
+        if (pageTool && ASK_TOOLS.has(short) && b.id) this.asking.add(b.id);
       }
     }
     if (m.type === 'user' && m.message && Array.isArray(m.message.content)) {
@@ -258,7 +267,11 @@ class Side {
         if (b.type !== 'tool_result') continue;
         const wait = b.tool_use_id ? this.waiting.get(b.tool_use_id) : undefined;
         const body = resultText(b.content);
-        if (wait) {
+        if (b.tool_use_id && this.asking.delete(b.tool_use_id)) {
+          // What the page answered after asking the customer (kept or cancelled), not an error to show in red
+          const text = body.replace(/^### \w+\s*$/gm, '').replace(/^Called WebMCP tool[^\n]*$/m, '').replace(/\s+/g, ' ').trim();
+          this.print(`${' '.repeat(16)}→ ${text.length > 110 ? `${text.slice(0, 109)}…` : text}`);
+        } else if (wait) {
           this.waiting.delete(b.tool_use_id!);
           const after = `${((t - wait.since) / 1000).toFixed(1)} s`;
           this.print(`${' '.repeat(16)}${b.is_error ? red(`${wait.short}: no click (${after})`) : green(`clicked after ${after}`)}`);
@@ -295,6 +308,53 @@ async function autoClick(side: LiveSide): Promise<void> {
   } finally {
     page.close();
   }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** A CDP answer within `ms`, or null (a tab that closed or navigated mid-poll never answers). */
+const within = <T>(p: Promise<T>, ms: number) => Promise.race([p.catch(() => null), sleep(ms).then(() => null)]);
+
+/**
+ * Mini demo 4 (#37), testing without a person: the harness plays the customer, who declines. It watches the app's
+ * tabs in the agent's window; when the page's confirmation shows (a cancel_booking call, or a cancel clicked in the UI),
+ * it waits as a person reading it would, then a trusted click on "Keep booking". It never clicks the confirming
+ * button. The "Customer" line is what record/live.ts shows in the clip. Returns the stop function.
+ */
+export function keepBookingWatcher(side: LiveSide, print: (s: string) => void): () => void {
+  let stopped = false;
+  const pages = new Map<string, CdpPage>();
+  const keepAt = `(() => {
+    const b = [...document.querySelectorAll('[data-testid="confirm-dialog"] button')].find((x) => x.textContent.trim() === 'Keep booking');
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  })()`;
+  void (async () => {
+    while (!stopped) {
+      const targets = await within(listPages(cdpUrl(side.window)), 2000);
+      for (const t of targets ?? []) {
+        if (!t.url.startsWith(side.base) || pages.has(t.id)) continue;
+        const page = await within(CdpPage.attach(t), 2000);
+        if (page) pages.set(t.id, page);
+      }
+      for (const page of pages.values()) {
+        if (stopped || !(await within(page.evaluate<{ x: number; y: number } | null>(keepAt), 1000))) continue;
+        await sleep(2500);
+        const at = await within(page.evaluate<{ x: number; y: number } | null>(keepAt), 1000);
+        if (!at) continue;
+        print('Customer  clicks Keep booking');
+        for (const type of ['mousePressed', 'mouseReleased'] as const) await page.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
+        await waitFor(() => within(page.evaluate<boolean>(`!document.querySelector('[data-testid="confirm-dialog"]')`), 1000), 5000, 150).catch(() =>
+          print(`${' '.repeat(16)}${red('auto-click: the confirmation did not close')}`),
+        );
+      }
+      await sleep(250);
+    }
+    for (const p of pages.values()) p.close();
+  })();
+  return () => {
+    stopped = true;
+  };
 }
 
 const fmtTokens = (n?: number) => (n === undefined ? '–' : n.toLocaleString('en-US'));
@@ -337,9 +397,11 @@ export async function runGo(sides: GoSide[], o: GoOptions): Promise<Score[]> {
   };
   process.on('SIGINT', stopAll);
   process.on('SIGTERM', stopAll);
+  const stopWatch = o.demo === 'mini4' && o.autoClick && !o.dryRun ? keepBookingWatcher(sides[0]!.side, print) : undefined;
   try {
     await Promise.all(running.map((r) => r.start()));
   } finally {
+    stopWatch?.();
     process.off('SIGINT', stopAll);
     process.off('SIGTERM', stopAll);
   }

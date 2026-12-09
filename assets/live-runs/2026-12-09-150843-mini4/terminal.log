@@ -1,0 +1,31 @@
+   0.00  
+   0.00  ▸ pnpm demo:chrome
+   0.00  The demo Chrome (WebMCP on) is already open (remote debugging on :9240). pnpm demo:reset brings its tabs back to the start; --restart reopens it.
+   0.00  
+   0.00  ▸ pnpm demo:tile --restore
+   0.00  ok   UI-automation Chrome (WebMCP off): 1440×900 at 80,93
+   0.00  ok   demo Chrome (WebMCP on): 1440×900 at 0,33
+   0.00  
+   0.00  ▸ pnpm demo:reset
+   0.00  ok   cinema (:3000) reseeded
+   0.00  ok   bank (:3001) reseeded
+   0.00  ok   cinema (UI automation) (:3002) reseeded
+   0.00  ok   demo Chrome (WebMCP on): cookies cleared, 5 app tab(s) reloaded
+   0.00  ok   UI-automation Chrome (WebMCP off): cookies cleared, 1 app tab(s) reloaded
+   0.00  
+   0.00  ▸ Agents
+   0.00  
+   0.00  claude-sonnet-5-5, the agent starts now
+   0.01  
+   3.40  WebMCP    3.4s  ToolSearch {query: "select:mcp__browser__browser_tabs,mcp__…"}
+   4.42  WebMCP    4.4s  tabs {action: "list"}
+   5.67  WebMCP    5.7s  tabs {action: "select", index: 2}
+   6.74  WebMCP    6.7s  snapshot
+   6.95  WebMCP    7.0s  ToolSearch {query: "select:mcp__browser__webmcp_get_film"}
+   9.75  WebMCP    9.7s  done  **Space drama looks good.** Viewers rate it 3 to 5 stars, mostly 4 to 5. They praise the docking sequence, sa…
+  10.47  
+  10.49  WebMCP    9.1 s     5 model calls      33,821 tokens
+  10.49  
+  10.49  Streams: .demo/go/2026-12-09-150843-mini4/
+  10.49  
+  10.49  Bookings after the run: B-1998 confirmed, B-2001 confirmed, B-2002 confirmed, B-2003 confirmed, B-2004 confirmed

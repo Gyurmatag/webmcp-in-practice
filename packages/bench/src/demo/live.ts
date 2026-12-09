@@ -25,6 +25,8 @@ export interface LiveSide {
   base: string;
   /** Benchmark mode: A = Playwright MCP --no-webmcp, B = with the page's tools. */
   mode: 'A' | 'B';
+  /** The page the agent starts on (path), when not the app's usual start: mini demo 4 starts on a film page (#37). */
+  start?: string;
 }
 
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -44,7 +46,10 @@ const OTHER_TABS = 'The browser may have other tabs open: work in the tab that s
 
 /** The appended system prompt: the benchmark's frame for the cinema, the loan demo's for the bank. */
 export function frame(side: LiveSide): string {
-  if (side.app === 'cinema') return [`${customerIntro(side.base)} ${OTHER_TABS}`, '', 'Rules:', ...CUSTOMER_RULES].join('\n');
+  if (side.app === 'cinema') {
+    const intro = side.start ? customerIntro(side.base).replace(`at ${side.base}/,`, `at ${side.base}${side.start},`) : customerIntro(side.base);
+    return [`${intro} ${OTHER_TABS}`, '', 'Rules:', ...CUSTOMER_RULES].join('\n');
+  }
   return [
     `You are an assistant for a customer of an online bank. The bank's web app is open in the browser at ${side.base}/loans/apply, and the customer ("Demo customer") is signed in. Today is ${APP_DATE}. ${OTHER_TABS}`,
     '',
@@ -81,8 +86,8 @@ export function interactiveArgs(side: LiveSide, model: string, configPath: strin
 }
 
 /** The one-command run: the benchmark's non-interactive flags, with the same frame and the prompt given. */
-export function printArgs(side: LiveSide, model: string, configPath: string, prompt: string): string[] {
-  return [...claudeArgs({ model, prompt, mcpConfigPath: configPath }), '--append-system-prompt', frame(side)];
+export function printArgs(side: LiveSide, model: string, configPath: string, prompt: string, toolSearch = false): string[] {
+  return [...claudeArgs({ model, prompt, mcpConfigPath: configPath, toolSearch }), '--append-system-prompt', frame(side)];
 }
 
 /**
@@ -95,9 +100,9 @@ export async function prepareWindow(side: LiveSide, log: (s: string) => void = c
   if (!(await answers(side.base))) throw new Error(`${side.base} does not answer. Run pnpm demo:start first.`);
   const closed = await closeDevTools(w);
   if (closed) log(`Closed DevTools in ${closed} tab(s) of the ${w.title}; pnpm demo:devtools reopens them.`);
-  const start = side.app === 'bank' ? `${side.base}/loans/apply` : `${side.base}/`;
+  const start = side.start ? `${side.base}${side.start}` : side.app === 'bank' ? `${side.base}/loans/apply` : `${side.base}/`;
   const pages = await listPages(cdpUrl(w));
-  const tab = pages.find((t) => t.url.startsWith(start) && (side.app === 'bank' || new URL(t.url).pathname === '/')) ?? pages.find((t) => t.url.startsWith(side.base));
+  const tab = (side.start ? pages.find((t) => t.url === start) : undefined) ?? pages.find((t) => t.url.startsWith(start) && (side.app === 'bank' || new URL(t.url).pathname === '/')) ?? pages.find((t) => t.url.startsWith(side.base));
   if (tab) await fetch(`${cdpUrl(w)}/json/activate/${tab.id}`);
   else log(`No tab shows ${side.base} yet; the agent will open it.`);
 }

@@ -16,6 +16,9 @@
  *                                      as the customer, uploads the documents and opens Review and sign; lines that
  *                                      start with "Customer" show in the band after the agent's done card)
  *                                      (a take recorded before #35 renders as assets/demo2-live.mp4)
+ *   node src/record/live.ts mini4   →  assets/mini-4-injection-live.gif and .mp4 (#37, slide 24): the agent on the film
+ *                                      page with the injected review, tool search on; if the page asks the customer to
+ *                                      confirm a cancellation, the harness, as the customer, clicks Keep booking
  *   node src/record/live.ts --render <take.json>   lays out a recorded take again (no model, no browser)
  *
  * Needs pnpm demo:start and both demo Chromes (pnpm demo:chrome, pnpm demo:chrome:ui), as the live demos do.
@@ -34,7 +37,7 @@ type Side = 'UI' | 'WebMCP';
 type Score = { ms: number; calls: number; tokens: string; ok: boolean };
 /** A recorded take: enough to lay it out again with --render. */
 interface Take {
-  demo: 'demo1' | 'demo2';
+  demo: 'demo1' | 'demo2' | 'mini4';
   stamp: string;
   runId: string;
   zero: number;
@@ -45,8 +48,8 @@ interface Take {
 
 const saved = process.argv[2] === '--render' ? (JSON.parse(fs.readFileSync(path.resolve(process.argv[3] ?? ''), 'utf8')) as Take) : undefined;
 const demo = saved?.demo ?? process.argv[2];
-if (demo !== 'demo1' && demo !== 'demo2') {
-  console.error('Usage: node src/record/live.ts demo1|demo2, or --render <take.json>');
+if (demo !== 'demo1' && demo !== 'demo2' && demo !== 'mini4') {
+  console.error('Usage: node src/record/live.ts demo1|demo2|mini4, or --render <take.json>');
   process.exit(1);
 }
 
@@ -76,7 +79,7 @@ const sides: { side: Side; cdp: string; match: (u: string) => boolean }[] =
         {
           side: 'WebMCP',
           cdp: cdpUrl(WINDOWS.webmcp),
-          match: (u) => u.startsWith(url(3001)),
+          match: (u) => u.startsWith(url(demo === 'mini4' ? 3000 : 3001)),
         },
       ];
 
@@ -87,7 +90,7 @@ const score = new Map<Side, Score>(Object.entries(saved?.score ?? {}) as [Side, 
 
 if (!saved) {
   const script = path.join(REPO_DIR, 'packages/bench/src/demo/live1.ts');
-  const args = demo === 'demo1' ? [script, '--go'] : [script, '--live2', '--go', '--auto-click'];
+  const args = demo === 'demo1' ? [script, '--go'] : demo === 'mini4' ? [script, '--mini4', '--go', '--auto-click'] : [script, '--live2', '--go', '--auto-click'];
   // Live demo 1 tiles the two windows side by side; at half of a wide screen the pages are too small for a video
   const tileSize = demo === 'demo1' ? { DEMO_TILE_SIZE: '1440x900' } : {};
   console.log(`Recording a live run: node ${path.relative(REPO_DIR, script)} ${args.slice(1).join(' ')}\n`);
@@ -237,6 +240,9 @@ for (const s of sides) {
     }
     const error = /^\s+error: (.*)$/.exec(line);
     if (error && last && !call) last.text += `  ✗ ${error[1]!.replace(/<\/?tool_use_error>/g, '').replace(/^Error: /, '')}`;
+    // What the page answered after asking the customer (go.ts ASK_TOOLS), e.g. "The customer chose to keep B-2002"
+    const answered = /^\s+→ (.*)$/.exec(line);
+    if (answered && last && !call) last.text += `  → ${answered[1]!.replace(/^Error: /, '')}`;
     if (/^(UI|WebMCP)\s/.test(line)) last = undefined;
   }
   fs.writeFileSync(file, JSON.stringify(f, null, 1));
@@ -266,7 +272,28 @@ const pane = (s: Side, label?: string): PaneConfig => ({
 });
 const results: string[] = [];
 
-if (demo === 'demo1') {
+if (demo === 'mini4') {
+  // Slide 24: same size and style as the scripted mini-4-injection.gif (1440×900, band, tool log), plus an MP4
+  const clicked = printed.some((p) => /^Customer {2}/.test(p.line));
+  const badge = `Live model run · ${model} · real time${clicked ? " · the customer's click by the harness" : ''}`;
+  for (const format of ['gif', 'mp4'] as const) {
+    results.push(
+      render(
+        {
+          out: out(`mini-4-injection-live.${format}`),
+          ...(format === 'mp4' ? { poster: out('mini-4-injection-live-poster.png') } : {}),
+          format,
+          layout: 'single',
+          band: true,
+          badge,
+          panes: [pane('WebMCP')],
+          tailMs: 2000,
+        },
+        WORK,
+      ),
+    );
+  }
+} else if (demo === 'demo1') {
   results.push(
     render(
       {
