@@ -1,0 +1,74 @@
+{
+  "task": 2,
+  "mode": "webmcp",
+  "run": 2,
+  "success": true,
+  "detail": "want Courtroom drama 18:00 (86 free, next 77), got \"Courtroom drama, 18:00\"",
+  "error": null,
+  "metrics": {
+    "input_tokens": 63927,
+    "output_tokens": 776,
+    "total_tokens": 64703,
+    "duration_ms": 13040,
+    "turns": 7,
+    "cost_usd": 0.0606049,
+    "api_calls": 7
+  },
+  "tool_calls": [
+    "ToolSearch",
+    "browser_navigate",
+    "browser_snapshot",
+    "ToolSearch",
+    "webmcp_find_showtimes",
+    "webmcp_find_showtimes"
+  ],
+  "agent_tools": [
+    "ToolSearch",
+    "browser_click",
+    "browser_close",
+    "browser_console_messages",
+    "browser_drag",
+    "browser_drop",
+    "browser_emulate_media",
+    "browser_evaluate",
+    "browser_file_upload",
+    "browser_fill_form",
+    "browser_find",
+    "browser_handle_dialog",
+    "browser_hover",
+    "browser_navigate",
+    "browser_navigate_back",
+    "browser_network_request",
+    "browser_network_requests",
+    "browser_press_key",
+    "browser_resize",
+    "browser_run_code_unsafe",
+    "browser_select_option",
+    "browser_snapshot",
+    "browser_tabs",
+    "browser_take_screenshot",
+    "browser_type",
+    "browser_wait_for"
+  ],
+  "model": "claude-sonnet-5-5",
+  "final_text": "The Saturday 12 Dec show from 17:00 onward with the most free seats is Courtroom drama at 18:00 in Screen 2, with 86 free seats.\n\nThe other evening shows have fewer:\n\n| Start | Film | Free seats |\n|---|---|---|\n| 17:00 | Space drama | 42 |\n| 18:00 | Courtroom drama | 86 |\n| 18:30 | Concert film | 77 |\n| 19:15 | Nordic thriller | 70 |\n| 20:00 | Space drama | 21 |\n| 20:45 | Courtroom drama | 63 |\n| 21:00 | Nordic thriller | 48 |\n| 21:30 | Courtroom drama | 64 |\n\nI didn't hold or book anything.\n\nANSWER: Courtroom drama, 18:00",
+  "started_at": "2026-12-09T12:43:12.408Z",
+  "wall_ms": 14111,
+  "attempts": 1,
+  "prompt": "You are an assistant for a customer of a cinema. The cinema's web app is open in the browser at http://localhost:3300/, and the customer is signed in. Today is Wednesday 9 December 2026.\n\nTask: Which show on Saturday evening (from 17:00) has the most free seats?\n\nRules:\n- Use only this web app in the browser.\n- If the page offers its own tools for agents, prefer them to clicking through the UI.\n- Never confirm a booking, never answer a confirmation dialog and never send a form for the customer: prepare it and leave the final click to them. Holding seats is fine.\n- End your reply with one line: ANSWER: <film and start time>",
+  "chrome": "Chrome/159.0.8154.6",
+  "review": {
+    "dialogs": [],
+    "forms": []
+  },
+  "before": {
+    "bookings": [],
+    "holds": [],
+    "refunds": []
+  },
+  "after": {
+    "bookings": [],
+    "holds": [],
+    "refunds": []
+  }
+}
